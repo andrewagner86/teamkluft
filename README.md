@@ -5,6 +5,8 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 
 **Technik:** Python 3.14, Django 6.1, PostgreSQL, Docker
 
+**Konvention:** URLs, Code-Bezeichner (Modelle, Felder, URL-Namen, Query-Parameter, Aktionen) und Dateinamen sind englisch. Die Oberfläche und die E-Mails sind deutsch.
+
 ## Aufbau
 
 | Pfad | Inhalt |
@@ -13,7 +15,7 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 | `tenants/` | Mandanten, Erkennung über die Subdomain, Basisklasse `TenantAwareModel` |
 | `accounts/` | Konten (Login per E-Mail), Mandanten-Zugänge mit Rolle und Status, Anmeldung |
 | `catalog/` | Katalog, bisher nur Lieferanten |
-| `backoffice/` | Verwaltung für Mandanten-Admins unter `/verwaltung/` (Zugänge freischalten, sperren, berechtigen) |
+| `backoffice/` | Verwaltung für Mandanten-Admins unter `/manage/` (Zugänge freischalten, sperren, berechtigen) |
 | `templates/emails/` | E-Mail-Vorlagen (Betreff und Text) |
 | `templates/`, `static/` | Oberfläche |
 
@@ -26,9 +28,9 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 - Anmeldung ist nur mit bestätigter E-Mail und aktivem Zugang (`Membership`) zum jeweiligen Mandanten möglich. Sitzungen gelten nur für eine Subdomain.
 
 ### Registrierung und Freischaltung
-1. `/konto/registrieren/` legt das Konto und einen wartenden Zugang an und schickt einen Bestätigungslink (3 Tage gültig).
+1. `/account/register/` legt das Konto und einen wartenden Zugang an und schickt einen Bestätigungslink (3 Tage gültig).
 2. Nach der Bestätigung werden die Mandanten-Admins per Mail informiert. Gibt es noch keinen Admin, geht die Mail an die Kontakt-E-Mail des Mandanten.
-3. Unter `/verwaltung/zugaenge/` schalten Admins den Zugang frei oder lehnen ihn ab. Der Nutzer wird jeweils per Mail informiert.
+3. Unter `/manage/members/` schalten Admins den Zugang frei oder lehnen ihn ab. Der Nutzer wird jeweils per Mail informiert.
 
 Der erste Mandanten-Admin wird in der Systemverwaltung angelegt: Konto anlegen und beim Mandanten einen Zugang mit Rolle „Mandanten-Admin“ und Status „aktiv“ hinzufügen. Vom Systemadmin angelegte Konten gelten als bestätigt.
 

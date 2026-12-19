@@ -38,25 +38,25 @@ class BackofficeTestCase(TestCase):
         return self.client.post(path, data or {}, headers={"host": host(sub)})
 
     def action(self, membership, action):
-        return self.post(f"/verwaltung/zugaenge/{membership.pk}/{action}/")
+        return self.post(f"/manage/members/{membership.pk}/{action}/")
 
 
 class AccessControlTests(BackofficeTestCase):
     def test_anonymous_redirected_to_login(self):
-        response = self.get("/verwaltung/zugaenge/")
-        self.assertRedirects(response, "/konto/anmelden/?next=/verwaltung/zugaenge/", fetch_redirect_response=False)
+        response = self.get("/manage/members/")
+        self.assertRedirects(response, "/account/login/?next=/manage/members/", fetch_redirect_response=False)
 
     def test_customer_forbidden(self):
         self.client.force_login(self.customer)
-        self.assertEqual(self.get("/verwaltung/zugaenge/").status_code, 403)
+        self.assertEqual(self.get("/manage/members/").status_code, 403)
         self.assertEqual(self.action(self.pending_membership, "approve").status_code, 403)
 
     def test_admin_of_other_tenant_forbidden(self):
         Membership.objects.create(user=self.customer, tenant=self.b, role=Role.ADMIN, status=Status.ACTIVE)
         self.client.force_login(self.customer)
         # Admin bei B, aber nur Besteller bei A
-        self.assertEqual(self.get("/verwaltung/zugaenge/").status_code, 403)
-        self.assertEqual(self.get("/verwaltung/zugaenge/", sub="verein-b").status_code, 200)
+        self.assertEqual(self.get("/manage/members/").status_code, 403)
+        self.assertEqual(self.get("/manage/members/", sub="verein-b").status_code, 200)
 
     def test_cannot_touch_membership_of_other_tenant(self):
         foreign = Membership.objects.create(user=self.pending, tenant=self.b)
@@ -67,13 +67,13 @@ class AccessControlTests(BackofficeTestCase):
 
     def test_actions_require_post(self):
         self.client.force_login(self.admin)
-        self.assertEqual(self.get(f"/verwaltung/zugaenge/{self.pending_membership.pk}/approve/").status_code, 405)
+        self.assertEqual(self.get(f"/manage/members/{self.pending_membership.pk}/approve/").status_code, 405)
 
     def test_admin_link_in_header_only_for_admins(self):
         self.client.force_login(self.customer)
-        self.assertNotContains(self.get("/"), "/verwaltung/")
+        self.assertNotContains(self.get("/"), "/manage/")
         self.client.force_login(self.admin)
-        self.assertContains(self.get("/"), "/verwaltung/")
+        self.assertContains(self.get("/"), "/manage/")
 
 
 class MemberListTests(BackofficeTestCase):
@@ -81,13 +81,13 @@ class MemberListTests(BackofficeTestCase):
         self.client.force_login(self.admin)
 
     def test_pending_shown_first_when_present(self):
-        response = self.get("/verwaltung/zugaenge/")
+        response = self.get("/manage/members/")
         self.assertEqual(response.context["status"], Status.PENDING)
         self.assertContains(response, "Nina Neu")
         self.assertNotContains(response, "Karl Kunde")
 
     def test_filter_and_counts(self):
-        response = self.get("/verwaltung/zugaenge/?status=active")
+        response = self.get("/manage/members/?status=active")
         self.assertContains(response, "Karl Kunde")
         self.assertNotContains(response, "Nina Neu")
         counts = {value: count for value, _, count in response.context["tabs"]}
@@ -97,7 +97,7 @@ class MemberListTests(BackofficeTestCase):
     def test_other_tenants_members_not_listed(self):
         stranger = make_user("fremd@example.org", first_name="Fritz", last_name="Fremd")
         Membership.objects.create(user=stranger, tenant=self.b, status=Status.ACTIVE)
-        self.assertNotContains(self.get("/verwaltung/zugaenge/?status=all"), "Fritz Fremd")
+        self.assertNotContains(self.get("/manage/members/?status=all"), "Fritz Fremd")
 
 
 class MemberActionTests(BackofficeTestCase):
@@ -111,7 +111,7 @@ class MemberActionTests(BackofficeTestCase):
         self.assertEqual(self.pending_membership.decided_by, self.admin)
         self.assertIsNotNone(self.pending_membership.decided_at)
         self.assertEqual(mail.outbox[-1].to, ["neu@example.org"])
-        self.assertIn(f"http://{host('verein-a')}/konto/anmelden/", mail.outbox[-1].body)
+        self.assertIn(f"http://{host('verein-a')}/account/login/", mail.outbox[-1].body)
 
     def test_reject(self):
         self.action(self.pending_membership, "reject")
@@ -161,8 +161,8 @@ class GrantAccessTests(BackofficeTestCase):
         other_user = make_user("andere@example.org", first_name="Olga")
         Membership.objects.create(user=other_user, tenant=self.b, status=Status.ACTIVE)
 
-        response = self.post("/verwaltung/zugaenge/berechtigen/", {"email": "Andere@Example.org", "role": Role.CUSTOMER})
-        self.assertRedirects(response, "/verwaltung/zugaenge/", fetch_redirect_response=False)
+        response = self.post("/manage/members/grant/", {"email": "Andere@Example.org", "role": Role.CUSTOMER})
+        self.assertRedirects(response, "/manage/members/", fetch_redirect_response=False)
         membership = Membership.objects.get(user=other_user, tenant=self.a)
         self.assertEqual(membership.status, Status.ACTIVE)
         self.assertEqual(membership.decided_by, self.admin)
@@ -171,20 +171,20 @@ class GrantAccessTests(BackofficeTestCase):
 
     def test_grant_as_admin_role(self):
         other_user = make_user("andere@example.org")
-        self.post("/verwaltung/zugaenge/berechtigen/", {"email": "andere@example.org", "role": Role.ADMIN})
+        self.post("/manage/members/grant/", {"email": "andere@example.org", "role": Role.ADMIN})
         self.assertEqual(Membership.objects.get(user=other_user, tenant=self.a).role, Role.ADMIN)
 
     def test_grant_approves_pending_membership(self):
-        self.post("/verwaltung/zugaenge/berechtigen/", {"email": "neu@example.org", "role": Role.CUSTOMER})
+        self.post("/manage/members/grant/", {"email": "neu@example.org", "role": Role.CUSTOMER})
         self.pending_membership.refresh_from_db()
         self.assertEqual(self.pending_membership.status, Status.ACTIVE)
 
     def test_unknown_email(self):
-        response = self.post("/verwaltung/zugaenge/berechtigen/", {"email": "gibtsnicht@example.org", "role": Role.CUSTOMER})
+        response = self.post("/manage/members/grant/", {"email": "gibtsnicht@example.org", "role": Role.CUSTOMER})
         self.assertContains(response, "kein Konto")
 
     def test_already_active(self):
-        response = self.post("/verwaltung/zugaenge/berechtigen/", {"email": "kunde@example.org", "role": Role.ADMIN})
+        response = self.post("/manage/members/grant/", {"email": "kunde@example.org", "role": Role.ADMIN})
         self.assertContains(response, "bereits einen aktiven Zugang")
         self.customer_membership.refresh_from_db()
         self.assertEqual(self.customer_membership.role, Role.CUSTOMER)
@@ -192,7 +192,7 @@ class GrantAccessTests(BackofficeTestCase):
     def test_blocked_not_reactivated_by_grant(self):
         self.customer_membership.status = Status.BLOCKED
         self.customer_membership.save()
-        response = self.post("/verwaltung/zugaenge/berechtigen/", {"email": "kunde@example.org", "role": Role.CUSTOMER})
+        response = self.post("/manage/members/grant/", {"email": "kunde@example.org", "role": Role.CUSTOMER})
         self.assertContains(response, "gesperrt")
         self.customer_membership.refresh_from_db()
         self.assertEqual(self.customer_membership.status, Status.BLOCKED)

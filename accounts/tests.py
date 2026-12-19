@@ -23,7 +23,7 @@ class LoginTests(TestCase):
 
     def login(self, sub, email="max@example.org"):
         return self.client.post(
-            "/konto/anmelden/", {"username": email, "password": PASSWORD}, headers={"host": host(sub)}
+            "/account/login/", {"username": email, "password": PASSWORD}, headers={"host": host(sub)}
         )
 
     def test_email_is_normalized(self):
@@ -65,10 +65,10 @@ class LoginTests(TestCase):
         self.user.save()
         response = self.login("verein-a")
         self.assertContains(response, "bestätige zuerst deine E-Mail-Adresse")
-        self.assertContains(response, 'href="/konto/bestaetigen/"')  # Link wird nicht maskiert
+        self.assertContains(response, 'href="/account/verify/"')  # Link wird nicht maskiert
 
     def test_wrong_password(self):
         response = self.client.post(
-            "/konto/anmelden/", {"username": "max@example.org", "password": "falsch"}, headers={"host": host("verein-a")}
+            "/account/login/", {"username": "max@example.org", "password": "falsch"}, headers={"host": host("verein-a")}
         )
         self.assertContains(response, "E-Mail oder Passwort ist falsch")

@@ -50,17 +50,17 @@ class RegistrationTests(TestCase):
         return self.client.get(path, headers={"host": host(sub)})
 
     def register(self, **overrides):
-        return self.post("/konto/registrieren/", registration_data(**overrides))
+        return self.post("/account/register/", registration_data(**overrides))
 
     def verification_link(self):
-        match = re.search(r"https?://[^/\s]+(/konto/bestaetigen/[^\s]+/)", mail.outbox[-1].body)
+        match = re.search(r"https?://[^/\s]+(/account/verify/[^\s]+/)", mail.outbox[-1].body)
         return match.group(1)
 
     # --- Registrierung -------------------------------------------------------
 
     def test_registration_creates_unverified_user_and_pending_membership(self):
         response = self.register()
-        self.assertRedirects(response, "/konto/registrieren/gesendet/", fetch_redirect_response=False)
+        self.assertRedirects(response, "/account/register/sent/", fetch_redirect_response=False)
 
         user = User.objects.get(email="lena@example.org")
         self.assertFalse(user.email_verified)
@@ -75,7 +75,7 @@ class RegistrationTests(TestCase):
         message = mail.outbox[0]
         self.assertEqual(message.to, ["lena@example.org"])
         self.assertIn("Verein A", message.from_email)
-        self.assertIn(f"http://{host('verein-a')}/konto/bestaetigen/", message.body)
+        self.assertIn(f"http://{host('verein-a')}/account/verify/", message.body)
 
     def test_registration_requires_privacy_and_matching_passwords(self):
         response = self.register(privacy_accepted="", password2="anders-als-vorher")
@@ -90,20 +90,20 @@ class RegistrationTests(TestCase):
 
     def test_existing_email_does_not_reveal_account(self):
         response = self.register(email="ADMIN@example.org")
-        self.assertRedirects(response, "/konto/registrieren/gesendet/", fetch_redirect_response=False)
+        self.assertRedirects(response, "/account/register/sent/", fetch_redirect_response=False)
         self.assertEqual(User.objects.filter(email="admin@example.org").count(), 1)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("bereits ein Konto", mail.outbox[0].body)
 
     def test_existing_account_of_other_tenant_gets_hint_but_no_membership(self):
-        response = self.post("/konto/registrieren/", registration_data(email="admin@example.org"), sub="verein-b")
+        response = self.post("/account/register/", registration_data(email="admin@example.org"), sub="verein-b")
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Membership.objects.filter(user=self.admin, tenant=self.other).exists())
         self.assertIn("noch keinen Zugang", mail.outbox[0].body)
 
     def test_registration_closed(self):
         Tenant.objects.filter(pk=self.tenant.pk).update(registration_open=False)
-        self.assertEqual(self.get("/konto/registrieren/").status_code, 403)
+        self.assertEqual(self.get("/account/register/").status_code, 403)
         self.assertEqual(self.register().status_code, 403)
         self.assertFalse(User.objects.filter(email="lena@example.org").exists())
 
@@ -120,7 +120,7 @@ class RegistrationTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["admin@example.org"])
         self.assertIn("Lena Muster", mail.outbox[0].body)
-        self.assertIn("/verwaltung/zugaenge/?status=pending", mail.outbox[0].body)
+        self.assertIn("/manage/members/?status=pending", mail.outbox[0].body)
 
         # Zweiter Klick: keine weitere Benachrichtigung
         self.get(link)
@@ -128,13 +128,13 @@ class RegistrationTests(TestCase):
 
     def test_admin_notification_falls_back_to_contact_email(self):
         Tenant.objects.filter(pk=self.other.pk).update(contact_email="vorstand@verein-b.de")
-        self.post("/konto/registrieren/", registration_data(), sub="verein-b")
+        self.post("/account/register/", registration_data(), sub="verein-b")
         link = self.verification_link()
         self.get(link, sub="verein-b")
         self.assertEqual(mail.outbox[-1].to, ["vorstand@verein-b.de"])
 
     def test_invalid_token(self):
-        response = self.get("/konto/bestaetigen/kaputt/")
+        response = self.get("/account/verify/kaputt/")
         self.assertEqual(response.status_code, 400)
 
     def test_expired_token(self):
@@ -152,16 +152,16 @@ class RegistrationTests(TestCase):
         user = User.objects.create_user("alt@example.org", PASSWORD)
         token = make_verification_token(user, self.tenant)
         User.objects.filter(pk=user.pk).update(email="neu@example.org")
-        self.assertEqual(self.get(f"/konto/bestaetigen/{token}/").status_code, 400)
+        self.assertEqual(self.get(f"/account/verify/{token}/").status_code, 400)
 
     def test_resend_verification(self):
         self.register()
         mail.outbox.clear()
-        self.post("/konto/bestaetigen/", {"email": "lena@example.org"})
+        self.post("/account/verify/", {"email": "lena@example.org"})
         self.assertEqual(len(mail.outbox), 1)
         # Unbekannte Adresse: gleiche Antwort, keine Mail
-        response = self.post("/konto/bestaetigen/", {"email": "niemand@example.org"})
-        self.assertRedirects(response, "/konto/registrieren/gesendet/", fetch_redirect_response=False)
+        response = self.post("/account/verify/", {"email": "niemand@example.org"})
+        self.assertRedirects(response, "/account/register/sent/", fetch_redirect_response=False)
         self.assertEqual(len(mail.outbox), 1)
 
     # --- Ganzer Ablauf -------------------------------------------------------
@@ -171,15 +171,15 @@ class RegistrationTests(TestCase):
         self.get(self.verification_link())
 
         login = {"username": "lena@example.org", "password": PASSWORD}
-        self.assertContains(self.post("/konto/anmelden/", login), "wartet noch auf die Freischaltung")
+        self.assertContains(self.post("/account/login/", login), "wartet noch auf die Freischaltung")
 
         membership = Membership.objects.get(user__email="lena@example.org")
         self.client.force_login(self.admin)
-        self.post(f"/verwaltung/zugaenge/{membership.pk}/approve/", {})
+        self.post(f"/manage/members/{membership.pk}/approve/", {})
         self.client.logout()
         self.assertIn("freigeschaltet", mail.outbox[-1].subject)
 
-        self.assertRedirects(self.post("/konto/anmelden/", login), "/", fetch_redirect_response=False)
+        self.assertRedirects(self.post("/account/login/", login), "/", fetch_redirect_response=False)
 
 
 class PasswordResetTests(TestCase):
@@ -190,11 +190,11 @@ class PasswordResetTests(TestCase):
 
     def test_reset_mail_uses_tenant_host_and_sender(self):
         response = self.client.post(
-            "/konto/passwort/vergessen/", {"email": "max@example.org"}, headers={"host": host("verein-a")}
+            "/account/password/reset/", {"email": "max@example.org"}, headers={"host": host("verein-a")}
         )
-        self.assertRedirects(response, "/konto/passwort/vergessen/gesendet/", fetch_redirect_response=False)
+        self.assertRedirects(response, "/account/password/reset/sent/", fetch_redirect_response=False)
         self.assertEqual(len(mail.outbox), 1)
         message = mail.outbox[0]
         self.assertIn("Verein A", message.from_email)
         self.assertIn("Verein A: Passwort zurücksetzen", message.subject)
-        self.assertIn(f"http://{host('verein-a')}/konto/passwort/neu/", message.body)
+        self.assertIn(f"http://{host('verein-a')}/account/password/reset/", message.body)
