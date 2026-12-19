@@ -7,6 +7,7 @@
   <div class="two-col">
     <div>
       {% if objects %}
+        <div class="table-scroll">
         <table class="table">
           <thead><tr>{% block columns %}<th>Name</th>{% endblock %}<th>Artikel</th><th></th></tr></thead>
           <tbody>
@@ -24,6 +25,7 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       {% else %}
         <p class="muted">{% block empty %}Noch keine Einträge.{% endblock %}</p>
       {% endif %}

@@ -9,6 +9,7 @@
 }
 
 * { box-sizing: border-box; }
+img { max-width: 100%; }
 
 body {
   margin: 0;
@@ -20,17 +21,41 @@ body {
 
 .site-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   padding: 0.75rem 1rem;
   background: var(--brand);
   color: #fff;
 }
 .site-header a, .site-header .link { color: #fff; }
-.site-header nav { display: flex; align-items: center; gap: 0.75rem; }
 .site-header form { margin: 0; }
-.brand { font-weight: 700; text-decoration: none; }
+.brand { flex: 1 1 0; min-width: 0; font-weight: 700; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-header .cart-link { white-space: nowrap; }
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.site-nav .user { opacity: 0.85; }
+.menu-toggle { padding: 0.3rem 0.7rem; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: var(--radius); background: none; color: #fff; font: inherit; cursor: pointer; }
+.menu-toggle::before { content: "☰ "; }
+.menu-toggle[aria-expanded="true"]::before { content: "✕ "; }
+
+/* Handy: Menüpunkte hinter dem Menü-Knopf, Warenkorb bleibt sichtbar. */
+@media (max-width: 47.99rem) {
+  .site-header.has-menu .site-nav {
+    display: none;
+    flex-basis: calc(100% + 2rem);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin: 0.25rem -1rem -0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  .site-header.has-menu.menu-open .site-nav { display: flex; }
+  .site-header.has-menu .site-nav > * { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.15); }
+  .site-header.has-menu .site-nav a, .site-header.has-menu .site-nav .link { text-decoration: none; display: block; width: 100%; text-align: left; }
+}
+@media (min-width: 48rem) {
+  .menu-toggle { display: none; }
+}
 
 .container { max-width: 48rem; margin: 0 auto; padding: 1.25rem 1rem; }
 
@@ -172,7 +197,7 @@ body {
 .msg-warning, .msg-error { background: #fbe9e7; }
 
 /* Auswertungen, Ausgabe */
-.table-scroll { overflow-x: auto; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .table-scroll .table input[type="date"], .table-scroll .table input[type="time"] { padding: 0.4rem; font: inherit; border: 1px solid #c9c9cf; border-radius: 6px; }
 .cash { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
 @media (min-width: 40rem) { .cash { grid-template-columns: repeat(4, 1fr); } }

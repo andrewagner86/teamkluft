@@ -65,6 +65,7 @@
     <form method="post" action="{% url 'backoffice:product_variants' product.pk %}">
       {% csrf_token %}
       {{ variant_formset.management_form }}
+      <div class="table-scroll">
       <table class="table">
         <thead><tr><th>Variante</th><th>Lieferbar</th><th>Artikelnummer</th><th>Fester Preis</th><th>Preis</th></tr></thead>
         <tbody>
@@ -79,6 +80,7 @@
           {% endfor %}
         </tbody>
       </table>
+      </div>
       <button type="submit" class="button">Varianten speichern</button>
     </form>
   </section>
@@ -114,6 +116,7 @@
   <section id="personalisierung" class="panel">
     <h2>Personalisierung</h2>
     {% if personalization_fields %}
+      <div class="table-scroll">
       <table class="table">
         <thead><tr><th>Bezeichnung</th><th>Schrift</th><th>Schreibweise</th><th>Farben</th><th>Aufpreis</th><th>Vorschau-Bereich</th></tr></thead>
         <tbody>
@@ -129,6 +132,7 @@
           {% endfor %}
         </tbody>
       </table>
+      </div>
     {% else %}
       <p class="muted">Dieser Artikel kann nicht personalisiert werden.</p>
     {% endif %}

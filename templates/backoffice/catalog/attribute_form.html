@@ -13,6 +13,7 @@
     <p class="help">In der Reihenfolge, in der sie im Shop erscheinen sollen. Leere Zeilen werden ignoriert, für mehr Zeilen einfach speichern.</p>
     {{ formset.management_form }}
     {% if formset.non_form_errors %}<div class="errors">{{ formset.non_form_errors }}</div>{% endif %}
+    <div class="table-scroll">
     <table class="table">
       <thead><tr><th>Wert</th><th>Reihenfolge</th>{% if attribute.pk %}<th>Löschen</th>{% endif %}</tr></thead>
       <tbody>
@@ -25,6 +26,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
     <div class="form-actions">
       <button type="submit" class="button">Speichern</button>
     </div>

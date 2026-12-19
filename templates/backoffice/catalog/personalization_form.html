@@ -18,6 +18,7 @@
       <p class="help">Eine Farbe: fest vorgegeben. Mehrere: der Besteller wählt aus.</p>
       {{ formset.management_form }}
       {% if formset.non_form_errors %}<div class="errors">{% for e in formset.non_form_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <div class="table-scroll">
       <table class="table">
         <thead><tr><th>Name</th><th>Farbe</th><th>Reihenfolge</th>{% if field.pk %}<th>Löschen</th>{% endif %}</tr></thead>
         <tbody>
@@ -31,6 +32,7 @@
           {% endfor %}
         </tbody>
       </table>
+      </div>
       <button type="submit" class="button">Speichern</button>
     </div>
 

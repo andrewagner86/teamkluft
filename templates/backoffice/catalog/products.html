@@ -9,6 +9,7 @@
     <a class="button" href="{% url 'backoffice:product_create' %}">Neuer Artikel</a>
   </div>
   {% if products %}
+    <div class="table-scroll">
     <table class="table">
       <thead><tr><th>Name</th><th>Kategorie</th><th>Grundpreis</th><th>Varianten</th><th>Status</th></tr></thead>
       <tbody>
@@ -23,6 +24,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   {% else %}
     <p class="muted">Noch keine Artikel. Lege vorher die Merkmale (z. B. Farbe, Größe) und einen Lieferanten an.</p>
   {% endif %}

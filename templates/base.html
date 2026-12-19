@@ -5,15 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ tenant.name|default:"Onlineshop" }}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/shop.css' %}">
+  <script src="{% static 'js/menu.js' %}" defer></script>
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="{% url 'home' %}">{{ tenant.name|default:"Onlineshop" }}</a>
-    <nav>
-      {% if membership %}
-        <a href="{% url 'my_orders' %}">Meine Bestellungen</a>
-        {% if current_round %}<a href="{% url 'cart' %}" class="cart-link">Warenkorb{% if cart_count %} <span class="badge">{{ cart_count }}</span>{% endif %}</a>{% endif %}
-      {% endif %}
+    {% if membership and current_round %}
+      <a href="{% url 'cart' %}" class="cart-link" aria-label="Warenkorb{% if cart_count %}, {{ cart_count }} Artikel{% endif %}">Warenkorb{% if cart_count %} <span class="badge">{{ cart_count }}</span>{% endif %}</a>
+    {% endif %}
+    <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="site-nav" hidden>Menü</button>
+    <nav id="site-nav" class="site-nav">
+      {% if membership %}<a href="{% url 'my_orders' %}">Meine Bestellungen</a>{% endif %}
       {% if membership.is_tenant_admin %}<a href="{% url 'backoffice:index' %}">Verwaltung</a>{% endif %}
       {% if user.is_authenticated %}
         <span class="user">{{ user.get_short_name }}</span>

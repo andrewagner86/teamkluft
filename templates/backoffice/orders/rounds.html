@@ -8,6 +8,7 @@
     <a class="button" href="{% url 'backoffice:round_create' %}">Neue Sammelbestellung</a>
   </div>
   {% if rounds %}
+    <div class="table-scroll">
     <table class="table">
       <thead><tr><th>Bezeichnung</th><th>Zeitraum</th><th>Status</th><th>Bestellungen</th></tr></thead>
       <tbody>
@@ -21,6 +22,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   {% else %}
     <p class="muted">Noch keine Sammelbestellung angelegt.</p>
   {% endif %}

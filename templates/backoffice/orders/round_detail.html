@@ -62,6 +62,7 @@
   <section class="panel">
     <h2>Auswertungen</h2>
     <p class="help">Enthalten nur abgeschickte Bestellungen, immer mit dem aktuellen Stand.</p>
+    <div class="table-scroll">
     <table class="table">
       <tbody>
         {% for slug, title in reports.items %}
@@ -76,6 +77,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   </section>
 
   <section class="panel">

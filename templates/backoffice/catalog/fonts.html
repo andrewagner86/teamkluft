@@ -13,6 +13,7 @@
   <div class="two-col">
     <div>
       {% if fonts %}
+        <div class="table-scroll">
         <table class="table">
           <thead><tr><th>Name</th><th>Beispiel</th><th>verwendet</th><th></th></tr></thead>
           <tbody>
@@ -30,6 +31,7 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       {% else %}
         <p class="muted">Noch keine Schrift hochgeladen. Für die Personalisierung brauchst du mindestens eine.</p>
       {% endif %}
