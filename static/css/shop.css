@@ -169,8 +169,16 @@ body {
 .size-chart img { max-width: 100%; }
 .personalization { border: 1px solid #e0e0e6; border-radius: var(--radius); padding: 0.75rem; margin: 0.75rem 0 0; display: grid; gap: 0.4rem; }
 .personalization input[type="text"] { font-size: 1.1rem; }
-.color-choice { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.color-option { display: flex; align-items: center; gap: 0.3rem; }
+.color-choice-label { margin: 0.75rem 0 0.35rem; font-size: 0.9rem; color: var(--muted); }
+.color-choice { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* Farbfeld statt sichtbarem Radio: ein weißer Farbpunkt sähe sonst aus wie ein zweites, leeres Radio. */
+.color-option { position: relative; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.8rem 0.4rem 0.45rem; border: 1px solid #c9c9cf; border-radius: 999px; background: #fff; cursor: pointer; }
+.color-option input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.color-option .color-dot { width: 1.5rem; height: 1.5rem; margin: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); border: 0; }
+.color-option .color-check { display: none; color: var(--brand); }
+.color-option:has(input:checked) { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); font-weight: 600; }
+.color-option:has(input:checked) .color-check { display: inline-block; }
+.color-option:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .pers-preview { position: relative; overflow: hidden; border-radius: 6px; background: #fff; }
 .pers-preview img { display: block; width: 100%; height: auto; }
 .pers-preview.neutral { aspect-ratio: 4 / 1; background: #e8e8ec; }

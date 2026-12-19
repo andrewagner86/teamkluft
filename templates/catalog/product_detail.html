@@ -45,12 +45,13 @@
               Höchstens {{ field.maxLength }} Zeichen.{% if field.surcharge != "0.00" %} Aufpreis {{ field.surcharge|euro }}.{% endif %}
             </p>
             {% if field.colors|length > 1 %}
-              <div class="color-choice" role="radiogroup" aria-label="Schriftfarbe">
+              <p class="color-choice-label" id="pers-{{ field.id }}-color-label">Schriftfarbe</p>
+              <div class="color-choice" role="radiogroup" aria-labelledby="pers-{{ field.id }}-color-label">
                 {% for color in field.colors %}
                   <label class="color-option">
                     <input type="radio" name="pers_{{ field.id }}_color" value="{{ color.hex }}" data-pers-color
                            {% if field.posted_color == color.hex or not field.posted_color and forloop.first %}checked{% endif %}>
-                    <span class="color-dot" style="background: {{ color.hex }}"></span> {{ color.name }}
+                    <span class="color-dot" style="background: {{ color.hex }}"></span><span>{{ color.name }}</span>{% icon "check" css="color-check" %}
                   </label>
                 {% endfor %}
               </div>
