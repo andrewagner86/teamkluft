@@ -1,0 +1,31 @@
+{% load static %}<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ tenant.name|default:"Onlineshop" }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/shop.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}">{{ tenant.name|default:"Onlineshop" }}</a>
+    <nav>
+      {% if user.is_authenticated %}
+        <span class="user">{{ user.get_short_name }}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="link">Abmelden</button></form>
+      {% else %}
+        <a href="{% url 'login' %}">Anmelden</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}<li class="msg msg-{{ message.tags }}">{{ message }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

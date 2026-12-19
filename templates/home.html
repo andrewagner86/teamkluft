@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h1>Willkommen bei {{ tenant.name }}</h1>
+  {% if membership %}
+    <p>Du bist angemeldet als <strong>{{ user.email }}</strong> ({{ membership.get_role_display }}).</p>
+    <p class="muted">Hier erscheinen bald die Artikel der laufenden Sammelbestellung.</p>
+  {% else %}
+    <p>Bitte melde dich an, um Vereinskleidung zu bestellen.</p>
+    <p><a class="button" href="{% url 'login' %}">Anmelden</a></p>
+  {% endif %}
+{% endblock %}

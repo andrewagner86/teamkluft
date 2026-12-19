@@ -1,0 +1,65 @@
+# onlineshop
+
+Mandantenfähiger Shop für Sammelbestellungen von Vereinskleidung (Arbeitstitel).
+Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
+
+**Technik:** Python 3.14, Django 6.1, PostgreSQL, Docker
+
+## Aufbau
+
+| Pfad | Inhalt |
+|---|---|
+| `config/` | Einstellungen, URLs für Mandanten (`urls_tenant.py`) und Systemadmin (`urls_system.py`) |
+| `tenants/` | Mandanten, Erkennung über die Subdomain, Basisklasse `TenantAwareModel` |
+| `accounts/` | Konten (Login per E-Mail), Mandanten-Zugänge mit Rolle und Status, Anmeldung |
+| `catalog/` | Katalog, bisher nur Lieferanten |
+| `templates/`, `static/` | Oberfläche |
+
+### Mandanten
+- `<slug>.<SHOP_BASE_DOMAIN>` ist der Shop eines Mandanten, `admin.<SHOP_BASE_DOMAIN>` die Systemverwaltung (Django-Admin).
+- Fachliche Modelle erben von `tenants.models.TenantAwareModel`:
+  - `Model.objects` liefert nur Daten des aktuellen Mandanten und wirft einen Fehler, wenn keiner aktiv ist.
+  - `Model.all_objects` ist ungefiltert, nur für Systemadmin und Verwaltungsbefehle.
+  - Außerhalb einer Anfrage: `with tenant_context(tenant): ...`
+- Anmeldung ist nur mit aktivem Zugang (`Membership`) zum jeweiligen Mandanten möglich. Sitzungen gelten nur für eine Subdomain.
+
+## Lokale Entwicklung (ohne Docker, mit SQLite)
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
+$env:DJANGO_DEBUG = "1"
+.\.venv\Scripts\python manage.py migrate
+.\.venv\Scripts\python manage.py createsuperuser
+.\.venv\Scripts\python manage.py runserver
+```
+
+- Systemverwaltung: http://admin.localhost:8000/. Dort einen Mandanten (z. B. Subdomain `verein-a`) und einen Zugang anlegen.
+- Shop: http://verein-a.localhost:8000/
+
+Subdomains von `localhost` funktionieren in Chrome, Firefox und Edge ohne Eintrag in der hosts-Datei.
+
+Tests:
+
+```powershell
+$env:DJANGO_DEBUG = "1"; .\.venv\Scripts\python manage.py test
+```
+
+## Betrieb mit Docker
+
+```sh
+cp .env.example .env    # SHOP_BASE_DOMAIN, DJANGO_SECRET_KEY, POSTGRES_PASSWORD setzen
+docker compose up -d --build
+docker compose exec web python manage.py createsuperuser
+```
+
+Beim Start laufen die Migrationen automatisch.
+
+Davor gehört ein Reverse Proxy (z. B. Traefik oder Caddy), der
+- für `*.SHOP_BASE_DOMAIN` ein Wildcard-Zertifikat hat (Let's Encrypt per DNS-Challenge),
+- auf Port `SHOP_PORT` weiterleitet und dabei den Host-Header unverändert lässt,
+- `X-Forwarded-Proto: https` setzt.
+
+Im DNS reicht ein Wildcard-Eintrag `*.SHOP_BASE_DOMAIN`. Für neue Mandanten muss dann nichts mehr geändert werden.
+
+**Backup:** Datenbank (`docker compose exec db pg_dump -U onlineshop onlineshop`) und Volume `media`.
