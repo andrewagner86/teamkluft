@@ -4,7 +4,7 @@
 {% block page_title %}Ausgabe – {{ order_round.name }}{% endblock %}
 
 {% block backoffice_content %}
-  <p><a href="{% url 'backoffice:round_detail' order_round.pk %}">← {{ order_round.name }}</a></p>
+  <p><a href="{% url 'backoffice:round_detail' order_round.pk %}">{% icon "arrow-left" %}{{ order_round.name }}</a></p>
   <h1>Ausgabe</h1>
 
   <div class="cash">
@@ -17,7 +17,7 @@
   <form method="get" class="handout-search">
     <input type="hidden" name="show" value="{{ show }}">
     <input type="search" name="q" value="{{ query }}" placeholder="Name, E-Mail oder Bestellnummer" aria-label="Suchen" autofocus>
-    <button type="submit" class="button">Suchen</button>
+    <button type="submit" class="button">{% icon "magnify" %}Suchen</button>
     {% if query %}<a href="?show={{ show }}">zurücksetzen</a>{% endif %}
   </form>
 

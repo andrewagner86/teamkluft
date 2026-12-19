@@ -31,7 +31,7 @@
             <label class="checkbox"><input type="checkbox" name="confirm_spelling" value="1" required>
               Ich habe die Schreibweise aller Namen geprüft. Personalisierte Artikel sind vom Umtausch ausgeschlossen.</label>
           {% endif %}
-          <button type="submit" class="button">Bestellung abschicken</button>
+          <button type="submit" class="button">{% icon "send" %}Bestellung abschicken</button>
         </form>
       {% endif %}
       {% if order.status == "submitted" %}

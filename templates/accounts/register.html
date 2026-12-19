@@ -9,7 +9,7 @@
     {% csrf_token %}
     {% url 'privacy' as privacy_url %}
     {% include "includes/form_fields.html" with checkbox_link=privacy_url %}
-    <button type="submit" class="button">Registrieren</button>
+    <button type="submit" class="button">{% icon "account-plus-outline" %}Registrieren</button>
   </form>
   <p>Schon registriert? <a href="{% url 'login' %}">Anmelden</a></p>
 {% endblock %}

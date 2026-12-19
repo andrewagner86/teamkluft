@@ -6,7 +6,7 @@
 {% block backoffice_content %}
   <div class="page-head">
     <h1>Artikel</h1>
-    <a class="button" href="{% url 'backoffice:product_create' %}">Neuer Artikel</a>
+    <a class="button" href="{% url 'backoffice:product_create' %}">{% icon "plus" %}Neuer Artikel</a>
   </div>
   {% if products %}
     <div class="table-scroll">

@@ -8,7 +8,7 @@
     {% csrf_token %}
     {% include "includes/form_fields.html" %}
     <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit" class="button">Anmelden</button>
+    <button type="submit" class="button">{% icon "login" %}Anmelden</button>
   </form>
   <p><a href="{% url 'password_reset' %}">Passwort vergessen?</a></p>
   {% if tenant.registration_open %}

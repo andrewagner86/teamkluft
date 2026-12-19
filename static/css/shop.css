@@ -35,8 +35,10 @@ body {
 .site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .site-nav .user { opacity: 0.85; }
 .menu-toggle { padding: 0.3rem 0.7rem; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: var(--radius); background: none; color: #fff; font: inherit; cursor: pointer; }
-.menu-toggle::before { content: "☰ "; }
-.menu-toggle[aria-expanded="true"]::before { content: "✕ "; }
+.menu-toggle { display: inline-flex; align-items: center; gap: 0.3rem; }
+.menu-toggle[hidden] { display: none; }
+.menu-toggle[aria-expanded="true"] .when-closed, .menu-toggle[aria-expanded="false"] .when-open { display: none; }
+.site-nav a, .site-nav .link, .site-nav .user, .site-header .cart-link { display: inline-flex; align-items: center; gap: 0.3rem; }
 
 /* Handy: Menüpunkte hinter dem Menü-Knopf, Warenkorb bleibt sichtbar. */
 @media (max-width: 47.99rem) {
@@ -51,7 +53,10 @@ body {
   }
   .site-header.has-menu.menu-open .site-nav { display: flex; }
   .site-header.has-menu .site-nav > * { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.15); }
-  .site-header.has-menu .site-nav a, .site-header.has-menu .site-nav .link { text-decoration: none; display: block; width: 100%; text-align: left; }
+  .site-header.has-menu .site-nav a, .site-header.has-menu .site-nav .link { text-decoration: none; display: flex; gap: 0.6rem; width: 100%; text-align: left; }
+  .site-header.has-menu .site-nav .user { display: flex; gap: 0.6rem; }
+  .wide-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .site-header .cart-link .icon { width: 1.5rem; height: 1.5rem; }
 }
 @media (min-width: 48rem) {
   .menu-toggle { display: none; }
@@ -218,3 +223,11 @@ body {
 .status-ok::before { content: "✓ "; }
 .log { list-style: none; padding: 0; margin: 0; font-size: 0.9rem; }
 .log li { padding: 0.3rem 0; border-bottom: 1px solid #ececf0; }
+
+/* Pictogramme (Material Design Icons, inline per {% icon %}) */
+.icon { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: currentColor; vertical-align: -0.25em; }
+.button, .link, .subnav a { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; }
+.msg { display: flex; align-items: flex-start; gap: 0.5rem; }
+.msg .icon { margin-top: 0.15em; }
+.site-nav form { display: flex; }
+.site-nav .link { justify-content: flex-start; }

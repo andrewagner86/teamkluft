@@ -23,7 +23,7 @@
             <button type="submit" class="button button-secondary">Ändern</button>
           </form>
           <form method="post" action="{% url 'cart_item_delete' item.pk %}">
-            {% csrf_token %}<button type="submit" class="link danger">Entfernen</button>
+            {% csrf_token %}<button type="submit" class="link danger">{% icon "delete-outline" %}Entfernen</button>
           </form>
         {% else %}
           <span>{{ item.quantity }} ×</span>

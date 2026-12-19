@@ -42,8 +42,8 @@
     <h1>Willkommen bei {{ tenant.name }}</h1>
     <p>Bitte melde dich an, um Vereinskleidung zu bestellen.</p>
     <p>
-      <a class="button" href="{% url 'login' %}">Anmelden</a>
-      {% if tenant.registration_open %}<a class="button button-secondary" href="{% url 'register' %}">Registrieren</a>{% endif %}
+      <a class="button" href="{% url 'login' %}">{% icon "login" %}Anmelden</a>
+      {% if tenant.registration_open %}<a class="button button-secondary" href="{% url 'register' %}">{% icon "account-plus-outline" %}Registrieren</a>{% endif %}
     </p>
   {% endif %}
 {% endblock %}

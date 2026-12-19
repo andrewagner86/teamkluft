@@ -4,13 +4,13 @@
   {% if not order.is_paid and not order.is_picked_up %}
     <form method="post" action="{% url 'backoffice:order_handout_action' order.pk 'hand_out' %}">
       {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
-      <button type="submit" class="button button-big">Bezahlt &amp; abgeholt · {{ order.total|euro }}</button>
+      <button type="submit" class="button button-big">{% icon "check-bold" %}Bezahlt &amp; abgeholt · {{ order.total|euro }}</button>
     </form>
   {% endif %}
   {% if order.is_paid and order.open_amount %}
     <form method="post" action="{% url 'backoffice:order_handout_action' order.pk 'settle' %}">
       {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
-      <button type="submit" class="button">{% if order.open_amount > 0 %}Differenz {{ order.open_amount|euro }} kassiert{% else %}{{ order.refund_amount|euro }} erstattet{% endif %}</button>
+      <button type="submit" class="button">{% icon "cash" %}{% if order.open_amount > 0 %}Differenz {{ order.open_amount|euro }} kassiert{% else %}{{ order.refund_amount|euro }} erstattet{% endif %}</button>
     </form>
   {% endif %}
   <div class="handout-toggles">
@@ -21,7 +21,7 @@
       </form>
     {% else %}
       <form method="post" action="{% url 'backoffice:order_handout_action' order.pk 'paid' %}">
-        {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}"><button type="submit" class="button button-secondary">nur bezahlt</button>
+        {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}"><button type="submit" class="button button-secondary">{% icon "cash" %}nur bezahlt</button>
       </form>
     {% endif %}
     {% if order.is_picked_up %}
@@ -31,7 +31,7 @@
       </form>
     {% else %}
       <form method="post" action="{% url 'backoffice:order_handout_action' order.pk 'picked_up' %}">
-        {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}"><button type="submit" class="button button-secondary">nur abgeholt</button>
+        {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}"><button type="submit" class="button button-secondary">{% icon "package-variant-closed-check" %}nur abgeholt</button>
       </form>
     {% endif %}
   </div>

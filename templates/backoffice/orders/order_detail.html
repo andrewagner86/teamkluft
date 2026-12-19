@@ -4,7 +4,7 @@
 {% block page_title %}Bestellung{% endblock %}
 
 {% block backoffice_content %}
-  <p><a href="{% url 'backoffice:round_detail' order.order_round.pk %}">← {{ order.order_round.name }}</a></p>
+  <p><a href="{% url 'backoffice:round_detail' order.order_round.pk %}">{% icon "arrow-left" %}{{ order.order_round.name }}</a></p>
   <h1>Bestellung von {{ order.customer_name }}</h1>
   <p>
     {{ order.user.email }} · Nr. {{ order.pk }} · <strong>{{ order.get_status_display }}</strong>
@@ -34,7 +34,7 @@
             {% if corrections_allowed %}
               <a href="{% url 'backoffice:order_item_edit' order.pk item.pk %}">Korrigieren</a>
               <form method="post" action="{% url 'backoffice:order_item_delete' order.pk item.pk %}">
-                {% csrf_token %}<button type="submit" class="link danger">Entfernen</button>
+                {% csrf_token %}<button type="submit" class="link danger">{% icon "delete-outline" %}Entfernen</button>
               </form>
             {% endif %}
           </div>
@@ -70,7 +70,7 @@
       {% csrf_token %}
       {{ note_form.admin_note }}
       <p class="help">Nur für Admins sichtbar, erscheint auch in der Ausgabe.</p>
-      <button type="submit" class="button button-secondary">Speichern</button>
+      <button type="submit" class="button button-secondary">{% icon "content-save-outline" %}Speichern</button>
     </form>
   </section>
 

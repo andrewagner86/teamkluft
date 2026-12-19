@@ -4,10 +4,10 @@
 {% block page_title %}{{ order_round.name }}{% endblock %}
 
 {% block backoffice_content %}
-  <p><a href="{% url 'backoffice:rounds' %}">← Sammelbestellungen</a></p>
+  <p><a href="{% url 'backoffice:rounds' %}">{% icon "arrow-left" %}Sammelbestellungen</a></p>
   <div class="page-head">
     <h1>{{ order_round.name }}</h1>
-    <a class="button button-secondary" href="{% url 'backoffice:round_edit' order_round.pk %}">Bearbeiten</a>
+    <a class="button button-secondary" href="{% url 'backoffice:round_edit' order_round.pk %}">{% icon "pencil-outline" %}Bearbeiten</a>
   </div>
 
   <section class="panel">
@@ -29,7 +29,7 @@
       {% endfor %}
       {% if order_round.status == "draft" and not counts.submitted and not counts.draft %}
         <form method="post" action="{% url 'backoffice:round_delete' order_round.pk %}">
-          {% csrf_token %}<button type="submit" class="link danger">Entwurf löschen</button>
+          {% csrf_token %}<button type="submit" class="link danger">{% icon "delete-outline" %}Entwurf löschen</button>
         </form>
       {% endif %}
     </div>
@@ -69,9 +69,9 @@
           <tr>
             <td>{{ title }}</td>
             <td class="actions">
-              <a href="{% url 'backoffice:round_report' order_round.pk slug 'pdf' %}" target="_blank">PDF</a>
-              <a href="{% url 'backoffice:round_report' order_round.pk slug 'xlsx' %}">Excel</a>
-              <a href="{% url 'backoffice:round_report' order_round.pk slug 'csv' %}">CSV</a>
+              <a href="{% url 'backoffice:round_report' order_round.pk slug 'pdf' %}" target="_blank">{% icon "file-pdf-box" %}PDF</a>
+              <a href="{% url 'backoffice:round_report' order_round.pk slug 'xlsx' %}">{% icon "file-table-outline" %}Excel</a>
+              <a href="{% url 'backoffice:round_report' order_round.pk slug 'csv' %}">{% icon "file-delimited-outline" %}CSV</a>
             </td>
           </tr>
         {% endfor %}
@@ -92,11 +92,11 @@
       <p class="muted">Noch keine Abholtermine. <a href="{% url 'backoffice:round_edit' order_round.pk %}">Eintragen</a></p>
     {% endif %}
     <div class="card-actions">
-      <a class="button" href="{% url 'backoffice:round_handout' order_round.pk %}">Ausgabe öffnen</a>
+      <a class="button" href="{% url 'backoffice:round_handout' order_round.pk %}">{% icon "hand-coin-outline" %}Ausgabe öffnen</a>
       {% if pickup_slots and counts.submitted %}
         <form method="post" action="{% url 'backoffice:round_announce_pickup' order_round.pk %}">
           {% csrf_token %}
-          <button type="submit" class="button button-secondary">Abholtermine {% if order_round.pickup_announced_at %}erneut {% endif %}verschicken</button>
+          <button type="submit" class="button button-secondary">{% icon "email-outline" %}Abholtermine {% if order_round.pickup_announced_at %}erneut {% endif %}verschicken</button>
         </form>
       {% endif %}
     </div>

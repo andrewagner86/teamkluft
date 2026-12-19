@@ -76,6 +76,12 @@ Ohne `EMAIL_HOST` werden Mails nur in die Konsole bzw. ins Container-Log geschri
 - Hinter einem Reverse-Proxy muss `SHOP_TRUSTED_PROXIES` gesetzt sein, sonst sehen alle Besucher wie die IP des Proxys aus. IPv6-Adressen werden als /64-Netz gezählt.
 - Sperre aufheben: in der Systemverwaltung unter „Fehlversuche (Sperren)“ die Einträge zur E-Mail löschen. Einträge älter als ein Tag werden automatisch entfernt.
 
+### Oberfläche und Pictogramme
+
+- Mobil zuerst: Auf schmalen Bildschirmen stehen die Menüpunkte hinter einem Menü-Knopf (`static/js/menu.js`), breite Tabellen scrollen seitlich.
+- Pictogramme stammen aus [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0, siehe `ui/LICENSE-MDI.txt`). In Vorlagen: `{% icon "cart-outline" %}`, ohne `{% load %}`. Nur Icons mit Beschriftung daneben sind dekorativ; ein alleinstehendes Icon braucht `label="…"`.
+- Die SVG-Pfade liegen in `ui/icons.py`. Weitere Icons übernimmt `python scripts/add_icons.py <Pfad zu @mdi/svg/svg> <name> …` (Namen wie auf der Pictogrammers-Seite). Ein unbekannter Name führt zu einem Fehler statt zu einem leeren Platz.
+
 ## Lokale Entwicklung (ohne Docker, mit SQLite)
 
 ```powershell

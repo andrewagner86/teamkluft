@@ -4,7 +4,7 @@
 {% block page_title %}{{ product.name }}{% endblock %}
 
 {% block backoffice_content %}
-  <p><a href="{% url 'backoffice:products' %}">← Artikel</a></p>
+  <p><a href="{% url 'backoffice:products' %}">{% icon "arrow-left" %}Artikel</a></p>
   <div class="page-head">
     <h1>{{ product.name }}</h1>
     {% if product.is_active %}<a href="{% url 'product_detail' product.pk %}" target="_blank">Im Shop ansehen</a>{% endif %}
@@ -23,7 +23,7 @@
     <form method="post" action="{% url 'backoffice:product_edit' product.pk %}" enctype="multipart/form-data" class="form">
       {% csrf_token %}
       {% include "includes/form_fields.html" %}
-      <button type="submit" class="button">Speichern</button>
+      <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
     </form>
   </section>
 
@@ -51,7 +51,7 @@
               </fieldset>
             {% endfor %}
           </div>
-          <button type="submit" class="button">Merkmale speichern</button>
+          <button type="submit" class="button">{% icon "content-save-outline" %}Merkmale speichern</button>
         </form>
       {% else %}
         <p class="muted">Noch keine Merkmale angelegt. <a href="{% url 'backoffice:attribute_create' %}">Merkmal anlegen</a></p>
@@ -81,7 +81,7 @@
         </tbody>
       </table>
       </div>
-      <button type="submit" class="button">Varianten speichern</button>
+      <button type="submit" class="button">{% icon "content-save-outline" %}Varianten speichern</button>
     </form>
   </section>
 
@@ -96,10 +96,10 @@
             <form method="post" action="{% url 'backoffice:product_image_edit' product.pk image.pk %}" class="form">
               {% csrf_token %}
               {% include "includes/form_fields.html" with form=f %}
-              <button type="submit" class="button button-secondary">Speichern</button>
+              <button type="submit" class="button button-secondary">{% icon "content-save-outline" %}Speichern</button>
             </form>
             <form method="post" action="{% url 'backoffice:product_image_delete' product.pk image.pk %}">
-              {% csrf_token %}<button type="submit" class="link danger">Bild löschen</button>
+              {% csrf_token %}<button type="submit" class="link danger">{% icon "delete-outline" %}Bild löschen</button>
             </form>
           </li>
         {% endfor %}
@@ -109,7 +109,7 @@
     <form method="post" action="{% url 'backoffice:product_image_add' product.pk %}" enctype="multipart/form-data" class="form">
       {% csrf_token %}
       {% include "includes/form_fields.html" with form=image_form %}
-      <button type="submit" class="button">Hochladen</button>
+      <button type="submit" class="button">{% icon "upload" %}Hochladen</button>
     </form>
   </section>
 
@@ -136,11 +136,11 @@
     {% else %}
       <p class="muted">Dieser Artikel kann nicht personalisiert werden.</p>
     {% endif %}
-    <a class="button button-secondary" href="{% url 'backoffice:personalization_create' product.pk %}">Personalisierung hinzufügen</a>
+    <a class="button button-secondary" href="{% url 'backoffice:personalization_create' product.pk %}">{% icon "plus" %}Personalisierung hinzufügen</a>
   </section>
 
   <form method="post" action="{% url 'backoffice:product_delete' product.pk %}" class="danger-zone">
     {% csrf_token %}
-    <button type="submit" class="link danger">Artikel löschen</button>
+    <button type="submit" class="link danger">{% icon "delete-outline" %}Artikel löschen</button>
   </form>
 {% endblock %}

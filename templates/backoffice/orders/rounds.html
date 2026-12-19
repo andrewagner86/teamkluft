@@ -5,7 +5,7 @@
 {% block backoffice_content %}
   <div class="page-head">
     <h1>Sammelbestellungen</h1>
-    <a class="button" href="{% url 'backoffice:round_create' %}">Neue Sammelbestellung</a>
+    <a class="button" href="{% url 'backoffice:round_create' %}">{% icon "plus" %}Neue Sammelbestellung</a>
   </div>
   {% if rounds %}
     <div class="table-scroll">

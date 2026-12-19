@@ -11,17 +11,17 @@
   <header class="site-header">
     <a class="brand" href="{% url 'home' %}">{{ tenant.name|default:"Onlineshop" }}</a>
     {% if membership and current_round %}
-      <a href="{% url 'cart' %}" class="cart-link" aria-label="Warenkorb{% if cart_count %}, {{ cart_count }} Artikel{% endif %}">Warenkorb{% if cart_count %} <span class="badge">{{ cart_count }}</span>{% endif %}</a>
+      <a href="{% url 'cart' %}" class="cart-link" aria-label="Warenkorb{% if cart_count %}, {{ cart_count }} Artikel{% endif %}">{% icon "cart-outline" %}<span class="wide-only">Warenkorb</span>{% if cart_count %} <span class="badge">{{ cart_count }}</span>{% endif %}</a>
     {% endif %}
-    <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="site-nav" hidden>Menü</button>
+    <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="site-nav" hidden>{% icon "menu" css="when-closed" %}{% icon "close" css="when-open" %}<span>Menü</span></button>
     <nav id="site-nav" class="site-nav">
-      {% if membership %}<a href="{% url 'my_orders' %}">Meine Bestellungen</a>{% endif %}
-      {% if membership.is_tenant_admin %}<a href="{% url 'backoffice:index' %}">Verwaltung</a>{% endif %}
+      {% if membership %}<a href="{% url 'my_orders' %}">{% icon "clipboard-text-outline" %}Meine Bestellungen</a>{% endif %}
+      {% if membership.is_tenant_admin %}<a href="{% url 'backoffice:index' %}">{% icon "cog-outline" %}Verwaltung</a>{% endif %}
       {% if user.is_authenticated %}
-        <span class="user">{{ user.get_short_name }}</span>
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="link">Abmelden</button></form>
+        <span class="user">{% icon "account-circle-outline" %}{{ user.get_short_name }}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="link">{% icon "logout" %}Abmelden</button></form>
       {% else %}
-        <a href="{% url 'login' %}">Anmelden</a>
+        <a href="{% url 'login' %}">{% icon "login" %}Anmelden</a>
       {% endif %}
     </nav>
   </header>
@@ -29,7 +29,7 @@
   <main class="container{% block container_class %}{% endblock %}">
     {% if messages %}
       <ul class="messages">
-        {% for message in messages %}<li class="msg msg-{{ message.tags }}">{{ message }}</li>{% endfor %}
+        {% for message in messages %}<li class="msg msg-{{ message.tags }}">{% icon message|message_icon %}<span>{{ message }}</span></li>{% endfor %}
       </ul>
     {% endif %}
     {% block content %}{% endblock %}

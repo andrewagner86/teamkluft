@@ -4,7 +4,7 @@
 {% block title %}{{ product.name }} – {{ tenant.name }}{% endblock %}
 
 {% block content %}
-  <p><a href="{% url 'home' %}">← Alle Artikel</a></p>
+  <p><a href="{% url 'home' %}">{% icon "arrow-left" %}Alle Artikel</a></p>
   <article class="product" data-product>
     <div class="gallery" data-gallery>
       {% for image in initial_images %}
@@ -71,7 +71,7 @@
               <input type="number" id="quantity" name="quantity" min="1" max="20" value="{{ posted.quantity|default:'1' }}" required>
             </div>
           </div>
-          <button type="submit" class="button">In den Warenkorb</button>
+          <button type="submit" class="button">{% icon "cart-plus" %}In den Warenkorb</button>
           <p class="muted small">Sammelbestellung „{{ order_round.name }}“, Bestellschluss {{ order_round.ends_at|date:"d.m.Y, H:i" }} Uhr.</p>
         {% elif order_round and order_round.accepting_orders %}
           <p class="muted">Dieser Artikel ist in der Sammelbestellung „{{ order_round.name }}“ nicht bestellbar.</p>

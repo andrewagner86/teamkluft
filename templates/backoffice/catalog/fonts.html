@@ -24,7 +24,7 @@
                 <td>{{ font.field_count }}×</td>
                 <td class="actions">
                   {% if not font.field_count %}
-                    <form method="post" action="{% url 'backoffice:font_delete' font.pk %}">{% csrf_token %}<button class="link danger" type="submit">Löschen</button></form>
+                    <form method="post" action="{% url 'backoffice:font_delete' font.pk %}">{% csrf_token %}<button class="link danger" type="submit">{% icon "delete-outline" %}Löschen</button></form>
                   {% endif %}
                 </td>
               </tr>
@@ -41,7 +41,7 @@
       <form method="post" enctype="multipart/form-data" class="form">
         {% csrf_token %}
         {% include "includes/form_fields.html" %}
-        <button type="submit" class="button">Hochladen</button>
+        <button type="submit" class="button">{% icon "upload" %}Hochladen</button>
       </form>
     </div>
   </div>

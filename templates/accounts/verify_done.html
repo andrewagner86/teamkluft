@@ -6,7 +6,7 @@
   <h1>E-Mail-Adresse bestätigt</h1>
   {% if membership.is_active %}
     <p>Dein Zugang ist aktiv.</p>
-    <p><a class="button" href="{% url 'login' %}">Anmelden</a></p>
+    <p><a class="button" href="{% url 'login' %}">{% icon "login" %}Anmelden</a></p>
   {% elif membership.status == "pending" %}
     <p>Danke! Der Verein prüft jetzt deine Registrierung. Sobald dein Zugang freigeschaltet ist, bekommst du eine E-Mail.</p>
   {% else %}

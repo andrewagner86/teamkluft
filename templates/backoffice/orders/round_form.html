@@ -3,7 +3,7 @@
 {% block page_title %}Sammelbestellung{% endblock %}
 
 {% block backoffice_content %}
-  <p><a href="{% if order_round %}{% url 'backoffice:round_detail' order_round.pk %}{% else %}{% url 'backoffice:rounds' %}{% endif %}">← zurück</a></p>
+  <p><a href="{% if order_round %}{% url 'backoffice:round_detail' order_round.pk %}{% else %}{% url 'backoffice:rounds' %}{% endif %}">{% icon "arrow-left" %}zurück</a></p>
   <h1>{% if order_round %}„{{ order_round.name }}“ bearbeiten{% else %}Neue Sammelbestellung{% endif %}</h1>
   <p class="help">Die Sammelbestellung wird als Entwurf angelegt und erst mit „Öffnen“ für Besteller sichtbar.</p>
   <form method="post" class="form form-wide">
@@ -32,7 +32,7 @@
       </table>
     </div>
     <div class="form-actions">
-      <button type="submit" class="button">Speichern</button>
+      <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
     </div>
   </form>
 {% endblock %}

@@ -3,7 +3,7 @@
 {% block page_title %}Merkmal{% endblock %}
 
 {% block backoffice_content %}
-  <p><a href="{% url 'backoffice:attributes' %}">← Merkmale</a></p>
+  <p><a href="{% url 'backoffice:attributes' %}">{% icon "arrow-left" %}Merkmale</a></p>
   <h1>{% if attribute.pk %}Merkmal „{{ attribute.name }}“{% else %}Neues Merkmal{% endif %}</h1>
   <form method="post" class="form form-wide">
     {% csrf_token %}
@@ -28,13 +28,13 @@
     </table>
     </div>
     <div class="form-actions">
-      <button type="submit" class="button">Speichern</button>
+      <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
     </div>
   </form>
   {% if attribute.pk %}
     <form method="post" action="{% url 'backoffice:attribute_delete' attribute.pk %}" class="danger-zone">
       {% csrf_token %}
-      <button type="submit" class="link danger">Merkmal löschen</button>
+      <button type="submit" class="link danger">{% icon "delete-outline" %}Merkmal löschen</button>
     </form>
   {% endif %}
 {% endblock %}

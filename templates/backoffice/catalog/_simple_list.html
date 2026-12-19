@@ -18,7 +18,7 @@
                 <td class="actions">
                   <a href="{% url edit_url obj.pk %}">Bearbeiten</a>
                   {% if not obj.product_count %}
-                    <form method="post" action="{% url delete_url obj.pk %}">{% csrf_token %}<button class="link danger" type="submit">Löschen</button></form>
+                    <form method="post" action="{% url delete_url obj.pk %}">{% csrf_token %}<button class="link danger" type="submit">{% icon "delete-outline" %}Löschen</button></form>
                   {% endif %}
                 </td>
               </tr>
@@ -35,7 +35,7 @@
       <form method="post" class="form">
         {% csrf_token %}
         {% include "includes/form_fields.html" %}
-        <button type="submit" class="button">Speichern</button>
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
         {% if editing %}<a href="{% url list_url %}">Abbrechen</a>{% endif %}
       </form>
     </div>

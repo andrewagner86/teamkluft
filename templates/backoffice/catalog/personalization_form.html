@@ -4,7 +4,7 @@
 {% block page_title %}Personalisierung – {{ product.name }}{% endblock %}
 
 {% block backoffice_content %}
-  <p><a href="{% url 'backoffice:product_edit' product.pk %}#personalisierung">← {{ product.name }}</a></p>
+  <p><a href="{% url 'backoffice:product_edit' product.pk %}#personalisierung">{% icon "arrow-left" %}{{ product.name }}</a></p>
   <h1>{% if field.pk %}Personalisierung „{{ field.label }}“{% else %}Neue Personalisierung{% endif %}</h1>
 
   <form method="post" class="two-col">
@@ -33,7 +33,7 @@
         </tbody>
       </table>
       </div>
-      <button type="submit" class="button">Speichern</button>
+      <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
     </div>
 
     <div class="panel">
@@ -60,10 +60,10 @@
     <form method="get" class="form inline-form">
       <label for="preview-text">Testtext</label>
       <input id="preview-text" name="text" value="{{ request.GET.text|default:'Mustermann' }}">
-      <button type="submit" class="button button-secondary">Vorschau aktualisieren</button>
+      <button type="submit" class="button button-secondary">{% icon "refresh" %}Vorschau aktualisieren</button>
     </form>
     <form method="post" action="{% url 'backoffice:personalization_delete' product.pk field.pk %}" class="danger-zone">
-      {% csrf_token %}<button type="submit" class="link danger">Personalisierung löschen</button>
+      {% csrf_token %}<button type="submit" class="link danger">{% icon "delete-outline" %}Personalisierung löschen</button>
     </form>
   {% endif %}
   <script src="{% static 'js/area-editor.js' %}" defer></script>
