@@ -1,0 +1,11 @@
+{% extends "backoffice/base.html" %}
+
+{% block page_title %}Bestellung{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% url 'backoffice:round_detail' order.order_round.pk %}">← {{ order.order_round.name }}</a></p>
+  <h1>Bestellung von {{ order.user.get_full_name|default:order.user.email }}</h1>
+  <p>{{ order.user.email }} · {{ order.get_status_display }}{% if order.submitted_at %} · abgeschickt am {{ order.submitted_at|date:"d.m.Y, H:i" }} Uhr{% endif %}</p>
+  {% include "orders/_items.html" with editable=False %}
+  {% if order.comment %}<p>Kommentar: {{ order.comment }}</p>{% endif %}
+{% endblock %}

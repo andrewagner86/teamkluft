@@ -1,0 +1,5 @@
+{% autoescape off %}Hallo {{ user.first_name }},
+
+deine Bestellung in der Sammelbestellung „{{ order.order_round.name }}“ wurde storniert.
+Bis zum Bestellschluss kannst du jederzeit neu bestellen: {{ shop_url }}
+{% endautoescape %}

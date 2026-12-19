@@ -1,0 +1,77 @@
+{% extends "backoffice/base.html" %}
+{% load catalog_tags %}
+
+{% block page_title %}{{ order_round.name }}{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% url 'backoffice:rounds' %}">← Sammelbestellungen</a></p>
+  <div class="page-head">
+    <h1>{{ order_round.name }}</h1>
+    <a class="button button-secondary" href="{% url 'backoffice:round_edit' order_round.pk %}">Bearbeiten</a>
+  </div>
+
+  <section class="panel">
+    <p>
+      Status: <strong>{{ order_round.get_status_display }}</strong>
+      {% if order_round.status == "open" %}
+        {% if order_round.accepting_orders %}· Besteller können vormerken
+        {% elif order_round.deadline_passed %}· <span class="warn">Bestellschluss erreicht – Runde schließen</span>
+        {% else %}· startet am {{ order_round.starts_at|date:"d.m.Y, H:i" }} Uhr{% endif %}
+      {% endif %}
+    </p>
+    <p>Zeitraum: {{ order_round.starts_at|date:"d.m.Y, H:i" }} – {{ order_round.ends_at|date:"d.m.Y, H:i" }} Uhr</p>
+    <p>Bestellbar: {% if products %}{% for p in products %}<span class="chip">{{ p.name }}</span>{% endfor %}{% else %}alle aktiven Artikel{% endif %}</p>
+    <div class="card-actions">
+      {% for action, label in actions %}
+        <form method="post" action="{% url 'backoffice:round_action' order_round.pk action %}">
+          {% csrf_token %}<button type="submit" class="button">{{ label }}</button>
+        </form>
+      {% endfor %}
+      {% if order_round.status == "draft" and not counts.submitted and not counts.draft %}
+        <form method="post" action="{% url 'backoffice:round_delete' order_round.pk %}">
+          {% csrf_token %}<button type="submit" class="link danger">Entwurf löschen</button>
+        </form>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Stand</h2>
+    <p>
+      <strong>{{ counts.submitted }}</strong> abgeschickte Bestellungen · Summe <strong>{{ total|euro }}</strong><br>
+      <span class="muted">{{ counts.draft }} Warenkörbe noch nicht abgeschickt · {{ counts.cancelled }} storniert</span>
+    </p>
+    {% if summary %}
+      <h3>Mengen (abgeschickte Bestellungen)</h3>
+      <table class="table">
+        <thead><tr><th>Artikel</th><th>Variante</th><th>Artikelnummer</th><th>Menge</th></tr></thead>
+        <tbody>
+          {% for row in summary %}
+            <tr><td>{{ row.product_name }}</td><td>{{ row.variant_label|default:"–" }}</td><td>{{ row.supplier_sku }}</td><td>{{ row.quantity }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Bestellungen</h2>
+    {% if submitted_orders %}
+      <table class="table">
+        <thead><tr><th>Besteller</th><th>Artikel</th><th>Summe</th><th>abgeschickt</th></tr></thead>
+        <tbody>
+          {% for o in submitted_orders %}
+            <tr>
+              <td><a href="{% url 'backoffice:order_detail' o.pk %}">{{ o.user.get_full_name|default:o.user.email }}</a></td>
+              <td>{{ o.item_count }}</td>
+              <td>{{ o.total|euro }}</td>
+              <td>{{ o.submitted_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">Noch keine abgeschickten Bestellungen.</p>
+    {% endif %}
+  </section>
+{% endblock %}

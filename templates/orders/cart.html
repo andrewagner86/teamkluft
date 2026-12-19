@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Warenkorb – {{ tenant.name }}{% endblock %}
+
+{% block content %}
+  <h1>{% if order.status == "submitted" %}Deine Bestellung{% else %}Warenkorb{% endif %}</h1>
+  {% if not order_round %}
+    <p class="muted">Zurzeit läuft keine Sammelbestellung.</p>
+  {% else %}
+    <p class="round-info">Sammelbestellung <strong>{{ order_round.name }}</strong> · Bestellschluss {{ order_round.ends_at|date:"d.m.Y, H:i" }} Uhr</p>
+    {% if not order_round.accepting_orders %}
+      <p class="msg msg-warning">Der Bestellschluss ist erreicht. Änderungen sind nicht mehr möglich.</p>
+    {% endif %}
+
+    {% if order and order.items.all %}
+      {% if order.status == "submitted" %}
+        <p class="msg msg-success">Abgeschickt am {{ order.submitted_at|date:"d.m.Y, H:i" }} Uhr.
+          {% if order.editable %}Änderungen bis zum Bestellschluss werden sofort übernommen.{% endif %}</p>
+      {% elif order_round.accepting_orders %}
+        <p class="msg msg-warning">Dein Warenkorb ist noch <strong>nicht abgeschickt</strong>. Nur abgeschickte Bestellungen werden beim Lieferanten bestellt.</p>
+      {% endif %}
+
+      {% include "orders/_items.html" with editable=order.editable %}
+
+      {% if order.editable and order.status != "submitted" %}
+        <form method="post" action="{% url 'order_submit' order.pk %}" class="form form-wide submit-form">
+          {% csrf_token %}
+          <label for="comment">Kommentar <span class="muted">(optional)</span></label>
+          <textarea id="comment" name="comment" rows="2" maxlength="2000">{{ order.comment }}</textarea>
+          {% if has_personalization %}
+            <label class="checkbox"><input type="checkbox" name="confirm_spelling" value="1" required>
+              Ich habe die Schreibweise aller Namen geprüft. Personalisierte Artikel sind vom Umtausch ausgeschlossen.</label>
+          {% endif %}
+          <button type="submit" class="button">Bestellung abschicken</button>
+        </form>
+      {% endif %}
+      {% if order.status == "submitted" %}
+        <p><a href="{% url 'order_detail' order.pk %}">Bestellung ansehen oder stornieren</a></p>
+      {% endif %}
+    {% else %}
+      <p class="muted">Dein Warenkorb ist leer.</p>
+    {% endif %}
+    <p><a href="{% url 'home' %}">Weiter einkaufen</a></p>
+  {% endif %}
+{% endblock %}

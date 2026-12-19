@@ -4,6 +4,21 @@
 {% block content %}
   {% if membership %}
     <h1>{{ tenant.name }}</h1>
+    {% if current_round %}
+      <div class="round-banner">
+        <strong>Sammelbestellung „{{ current_round.name }}“</strong>
+        {% if current_round.accepting_orders %}
+          <span>Bestellschluss: {{ current_round.ends_at|date:"l, d.m.Y, H:i" }} Uhr</span>
+        {% elif current_round.deadline_passed %}
+          <span>Der Bestellschluss ist erreicht.</span>
+        {% else %}
+          <span>Startet am {{ current_round.starts_at|date:"d.m.Y, H:i" }} Uhr</span>
+        {% endif %}
+        {% if current_round.note %}<p>{{ current_round.note|linebreaksbr }}</p>{% endif %}
+      </div>
+    {% else %}
+      <p class="muted">Zurzeit läuft keine Sammelbestellung. Du kannst dich aber schon umsehen.</p>
+    {% endif %}
     {% if cards %}
       {% regroup cards by product.category as groups %}
       {% for group in groups %}

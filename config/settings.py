@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "accounts",
     "catalog",
     "backoffice",
+    "orders",
 ]
 
 MIDDLEWARE = [
@@ -74,6 +75,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "tenants.context_processors.tenant",
+                "orders.context_processors.shop",
             ],
         },
     },

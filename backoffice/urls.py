@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import catalog_views, views
+from . import catalog_views, order_views, views
 
 app_name = "backoffice"
 
@@ -10,6 +10,14 @@ urlpatterns = [
     path("members/", views.members, name="members"),
     path("members/grant/", views.grant_access, name="grant_access"),
     path("members/<int:pk>/<slug:action>/", views.member_action, name="member_action"),
+    # Sammelbestellungen
+    path("rounds/", order_views.rounds, name="rounds"),
+    path("rounds/new/", order_views.round_edit, name="round_create"),
+    path("rounds/<int:pk>/", order_views.round_detail, name="round_detail"),
+    path("rounds/<int:pk>/edit/", order_views.round_edit, name="round_edit"),
+    path("rounds/<int:pk>/delete/", order_views.round_delete, name="round_delete"),
+    path("rounds/<int:pk>/<slug:action>/", order_views.round_action, name="round_action"),
+    path("orders/<int:pk>/", order_views.order_detail, name="order_detail"),
     # Katalog
     path("catalog/products/", catalog_views.products, name="products"),
     path("catalog/products/new/", catalog_views.product_create, name="product_create"),

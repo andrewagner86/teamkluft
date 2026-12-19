@@ -1,0 +1,14 @@
+{% extends "backoffice/base.html" %}
+
+{% block page_title %}Sammelbestellung{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% if order_round %}{% url 'backoffice:round_detail' order_round.pk %}{% else %}{% url 'backoffice:rounds' %}{% endif %}">← zurück</a></p>
+  <h1>{% if order_round %}„{{ order_round.name }}“ bearbeiten{% else %}Neue Sammelbestellung{% endif %}</h1>
+  <p class="help">Die Sammelbestellung wird als Entwurf angelegt und erst mit „Öffnen“ für Besteller sichtbar.</p>
+  <form method="post" class="form form-wide">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button type="submit" class="button">Speichern</button>
+  </form>
+{% endblock %}

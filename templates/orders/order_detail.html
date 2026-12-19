@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Bestellung – {{ tenant.name }}{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'my_orders' %}">← Meine Bestellungen</a></p>
+  <h1>Bestellung „{{ order.order_round.name }}“</h1>
+  <p>Status: <strong>{{ order.get_status_display }}</strong>
+    {% if order.submitted_at and order.status == "submitted" %} · abgeschickt am {{ order.submitted_at|date:"d.m.Y, H:i" }} Uhr{% endif %}</p>
+  {% if order.order_round.note %}<div class="msg">{{ order.order_round.note|linebreaksbr }}</div>{% endif %}
+
+  {% if order.items.all %}
+    {% include "orders/_items.html" with editable=False %}
+  {% else %}
+    <p class="muted">Keine Positionen.</p>
+  {% endif %}
+  {% if order.comment %}<p>Kommentar: {{ order.comment }}</p>{% endif %}
+
+  {% if order.editable %}
+    <p>
+      <a class="button" href="{% url 'cart' %}">{% if order.status == "draft" %}Zum Warenkorb{% else %}Bestellung ändern{% endif %}</a>
+    </p>
+    {% if order.status == "submitted" %}
+      <form method="post" action="{% url 'order_cancel' order.pk %}" class="danger-zone">
+        {% csrf_token %}<button type="submit" class="link danger">Bestellung stornieren</button>
+      </form>
+    {% endif %}
+  {% elif order.status == "submitted" %}
+    <p class="muted">Der Bestellschluss ist erreicht. Für Änderungen wende dich bitte an den Verein.</p>
+  {% endif %}
+{% endblock %}

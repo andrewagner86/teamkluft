@@ -1,0 +1,1 @@
+{% autoescape off %}{{ tenant.name }}: Bestellung „{{ order.order_round.name }}“ eingegangen{% endautoescape %}

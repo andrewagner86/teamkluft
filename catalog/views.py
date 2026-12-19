@@ -27,17 +27,35 @@ def product_cards(products):
     return cards
 
 
+def render_product(request, product, errors=None, posted=None, status=200):
+    """Artikelseite, auch erneut mit Fehlern und den eingegebenen Werten nach „In den Warenkorb“."""
+    from orders.services import current_round  # vermeidet einen Import-Zyklus
+
+    data = catalog_data(product)
+    order_round = current_round()
+    posted = posted or {}
+    selected = {a["id"]: str(posted.get(f"attr_{a['id']}", "")) for a in data["attributes"]}
+    for field in data["personalization"]:
+        field["posted_text"] = posted.get(f"pers_{field['id']}", "")
+        field["posted_color"] = posted.get(f"pers_{field['id']}_color", "")
+        field["error"] = (errors or {}).get(f"personalization_{field['id']}", [""])[0]
+    for attribute in data["attributes"]:
+        attribute["selected"] = selected[attribute["id"]]
+    errors = errors or {}
+    context = {
+        "product": product,
+        "data": data,
+        "initial_images": select_images(data["images"], []),
+        "price_range": price_range(product),
+        "order_round": order_round,
+        "orderable": bool(order_round and order_round.accepting_orders and order_round.is_orderable(product)),
+        "errors": errors,
+        "general_errors": errors.get("__all__", []) + errors.get("attributes", []) + errors.get("quantity", []),
+        "posted": posted,
+    }
+    return render(request, "catalog/product_detail.html", context, status=status)
+
+
 @member_required
 def product_detail(request, pk):
-    product = get_object_or_404(shop_products(), pk=pk)
-    data = catalog_data(product)
-    return render(
-        request,
-        "catalog/product_detail.html",
-        {
-            "product": product,
-            "data": data,
-            "initial_images": select_images(data["images"], []),
-            "price_range": price_range(product),
-        },
-    )
+    return render_product(request, get_object_or_404(shop_products(), pk=pk))

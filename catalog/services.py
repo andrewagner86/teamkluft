@@ -43,8 +43,10 @@ def sync_variants(product):
     wanted = {variant_key(combo): combo for combo in combos}
     existing = {v.key: v for v in product.variants.all()}
 
-    # TODO: Sobald es Bestellungen gibt, bestellte Varianten nicht löschen, sondern als nicht lieferbar markieren.
-    product.variants.exclude(key__in=wanted.keys()).delete()
+    # Nicht mehr mögliche Varianten löschen; bereits bestellte bleiben als „nicht lieferbar“ erhalten.
+    obsolete = product.variants.exclude(key__in=wanted.keys())
+    obsolete.filter(order_items__isnull=False).update(is_available=False)
+    obsolete.filter(order_items__isnull=True).delete()
 
     for key, combo in wanted.items():
         if key not in existing:

@@ -8,6 +8,7 @@ from tenants import views as tenant_views
 urlpatterns = [
     path("", tenant_views.home, name="home"),
     path("products/<int:pk>/", catalog_views.product_detail, name="product_detail"),
+    path("", include("orders.urls")),
     path("account/", include("accounts.urls")),
     path("manage/", include("backoffice.urls")),
     path("privacy/", tenant_views.privacy, name="privacy"),

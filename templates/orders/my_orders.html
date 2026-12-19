@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load catalog_tags %}
+
+{% block title %}Meine Bestellungen – {{ tenant.name }}{% endblock %}
+
+{% block content %}
+  <h1>Meine Bestellungen</h1>
+  {% if orders %}
+    <ul class="cards">
+      {% for order in orders %}
+        <li class="card">
+          <div class="card-main">
+            <a href="{% url 'order_detail' order.pk %}"><strong>{{ order.order_round.name }}</strong></a>
+            <div class="muted">{{ order.get_status_display }} · {{ order.item_count }} Artikel · {{ order.total|euro }}</div>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">Du hast noch nichts bestellt.</p>
+  {% endif %}
+{% endblock %}

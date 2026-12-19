@@ -10,6 +10,10 @@
   <header class="site-header">
     <a class="brand" href="{% url 'home' %}">{{ tenant.name|default:"Onlineshop" }}</a>
     <nav>
+      {% if membership %}
+        <a href="{% url 'my_orders' %}">Meine Bestellungen</a>
+        {% if current_round %}<a href="{% url 'cart' %}" class="cart-link">Warenkorb{% if cart_count %} <span class="badge">{{ cart_count }}</span>{% endif %}</a>{% endif %}
+      {% endif %}
       {% if membership.is_tenant_admin %}<a href="{% url 'backoffice:index' %}">Verwaltung</a>{% endif %}
       {% if user.is_authenticated %}
         <span class="user">{{ user.get_short_name }}</span>

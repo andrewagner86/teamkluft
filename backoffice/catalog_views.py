@@ -215,8 +215,11 @@ def product_variants(request, pk):
 @tenant_admin_required
 def product_delete(request, pk):
     product = _get_product(pk)
-    # TODO: Sobald es Bestellungen gibt, bestellte Artikel nur deaktivieren.
-    product.delete()
+    try:
+        product.delete()
+    except ProtectedError:
+        messages.error(request, f"„{product}“ wurde bereits bestellt und kann nicht gelöscht werden. Deaktiviere ihn stattdessen.")
+        return redirect("backoffice:product_edit", pk=pk)
     messages.success(request, f"„{product}“ wurde gelöscht.")
     return redirect("backoffice:products")
 

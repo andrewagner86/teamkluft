@@ -15,7 +15,8 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 | `tenants/` | Mandanten, Erkennung über die Subdomain, Basisklasse `TenantAwareModel` |
 | `accounts/` | Konten (Login per E-Mail), Mandanten-Zugänge mit Rolle und Status, Anmeldung |
 | `catalog/` | Katalog: Lieferanten, Kategorien, Merkmale, Artikel, Varianten, Bilder; Shop-Ansicht der Artikel |
-| `backoffice/` | Verwaltung für Mandanten-Admins unter `/manage/` (Zugänge, Katalogpflege) |
+| `orders/` | Sammelbestellungen, Warenkorb, Bestellungen der Besteller |
+| `backoffice/` | Verwaltung für Mandanten-Admins unter `/manage/` (Zugänge, Sammelbestellungen, Katalogpflege) |
 | `templates/emails/` | E-Mail-Vorlagen (Betreff und Text) |
 | `templates/`, `static/` | Oberfläche |
 
@@ -41,6 +42,13 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 - **Vorschau:** Artikelbilder mit „Vorschaubild für Personalisierung“ zeigen den Namen im markierten Bereich. Bei mehreren Farben markiert man jede passende Ansicht, die Auswahl folgt dann der gewählten Farbe. Ohne Bild erscheint der Name auf neutralem Hintergrund.
 - Die Regeln (Normalisierung, erlaubte Zeichen, Schriftgröße) gibt es zweimal: in `catalog/personalization.py` für Server-Vorschau und Prüfung, in `static/js/personalization.js` für die Live-Vorschau. Beide müssen übereinstimmen.
 - Die Server-Vorschau (`…/personalization/<id>/preview.png?text=…`) ist für Bestellbestätigungen und Listen gedacht.
+
+### Sammelbestellung und Warenkorb
+- **Sammelbestellung** (`OrderRound`): Entwurf → offen → geschlossen → beim Lieferanten bestellt → geliefert → abgeschlossen. Pro Mandant ist höchstens eine Runde offen, abgesichert durch einen Datenbank-Constraint. Optional lassen sich die bestellbaren Artikel einschränken.
+- Besteller können vormerken und ändern, solange die Runde offen ist und der Zeitraum läuft (`accepting_orders`). Nach dem Bestellschluss ist das automatisch gesperrt, auch wenn der Admin die Runde noch nicht geschlossen hat.
+- **Bestellung** (`Order`): eine pro Konto und Runde. Im Entwurf ist sie der Warenkorb und zählt nicht. Mit „Abschicken“ wird sie verbindlich, Änderungen danach gelten bis zum Bestellschluss sofort.
+- **Positionen** halten Artikelname, Variante, Artikelnummer und Preise beim Vormerken fest. Spätere Katalogänderungen wirken sich nicht aus. Das Feld „für“ (z. B. Name des Kindes) gibt es pro Position.
+- Bereits bestellte Varianten werden beim Ändern der Merkmale nicht gelöscht, sondern als nicht lieferbar markiert. Bestellte Artikel lassen sich nicht löschen.
 - Anmeldung ist nur mit bestätigter E-Mail und aktivem Zugang (`Membership`) zum jeweiligen Mandanten möglich. Sitzungen gelten nur für eine Subdomain.
 
 ### Registrierung und Freischaltung
