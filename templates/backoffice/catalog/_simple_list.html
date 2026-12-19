@@ -1,0 +1,41 @@
+{% extends "backoffice/base.html" %}
+
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block backoffice_content %}
+  <h1>{{ title }}</h1>
+  <div class="two-col">
+    <div>
+      {% if objects %}
+        <table class="table">
+          <thead><tr>{% block columns %}<th>Name</th>{% endblock %}<th>Artikel</th><th></th></tr></thead>
+          <tbody>
+            {% for obj in objects %}
+              <tr{% if obj == editing %} class="highlight"{% endif %}>
+                {% block row %}<td>{{ obj }}</td>{% endblock %}
+                <td>{{ obj.product_count }}</td>
+                <td class="actions">
+                  <a href="{% url edit_url obj.pk %}">Bearbeiten</a>
+                  {% if not obj.product_count %}
+                    <form method="post" action="{% url delete_url obj.pk %}">{% csrf_token %}<button class="link danger" type="submit">Löschen</button></form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="muted">{% block empty %}Noch keine Einträge.{% endblock %}</p>
+      {% endif %}
+    </div>
+    <div class="panel">
+      <h2>{% if editing %}„{{ editing }}“ bearbeiten{% else %}Neu anlegen{% endif %}</h2>
+      <form method="post" class="form">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" %}
+        <button type="submit" class="button">Speichern</button>
+        {% if editing %}<a href="{% url list_url %}">Abbrechen</a>{% endif %}
+      </form>
+    </div>
+  </div>
+{% endblock %}

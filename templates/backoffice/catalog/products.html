@@ -1,0 +1,29 @@
+{% extends "backoffice/base.html" %}
+{% load catalog_tags %}
+
+{% block page_title %}Artikel{% endblock %}
+
+{% block backoffice_content %}
+  <div class="page-head">
+    <h1>Artikel</h1>
+    <a class="button" href="{% url 'backoffice:product_create' %}">Neuer Artikel</a>
+  </div>
+  {% if products %}
+    <table class="table">
+      <thead><tr><th>Name</th><th>Kategorie</th><th>Grundpreis</th><th>Varianten</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for p in products %}
+          <tr>
+            <td><a href="{% url 'backoffice:product_edit' p.pk %}">{{ p.name }}</a>{% if p.supplier_sku %}<br><span class="muted small">{{ p.supplier }} · {{ p.supplier_sku }}</span>{% endif %}</td>
+            <td>{{ p.category|default:"–" }}</td>
+            <td>{{ p.base_price|euro }}</td>
+            <td>{{ p.variant_count }}</td>
+            <td>{% if p.is_active %}aktiv{% else %}<span class="muted">inaktiv</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">Noch keine Artikel. Lege vorher die Merkmale (z. B. Farbe, Größe) und einen Lieferanten an.</p>
+  {% endif %}
+{% endblock %}

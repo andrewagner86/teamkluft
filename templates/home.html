@@ -1,11 +1,30 @@
 {% extends "base.html" %}
+{% load catalog_tags %}
 
 {% block content %}
-  <h1>Willkommen bei {{ tenant.name }}</h1>
   {% if membership %}
-    <p>Du bist angemeldet als <strong>{{ user.email }}</strong> ({{ membership.get_role_display }}).</p>
-    <p class="muted">Hier erscheinen bald die Artikel der laufenden Sammelbestellung.</p>
+    <h1>{{ tenant.name }}</h1>
+    {% if cards %}
+      {% regroup cards by product.category as groups %}
+      {% for group in groups %}
+        {% if group.grouper %}<h2>{{ group.grouper }}</h2>{% elif not forloop.first %}<h2>Weitere Artikel</h2>{% endif %}
+        <ul class="product-grid">
+          {% for card in group.list %}
+            <li>
+              <a class="product-card" href="{% url 'product_detail' card.product.pk %}">
+                {% if card.image %}<img src="{{ card.image.url }}" alt="{{ card.product.name }}" loading="lazy">{% else %}<div class="no-image">Kein Bild</div>{% endif %}
+                <span class="product-name">{{ card.product.name }}</span>
+                <span class="product-price">{{ card.price_range|price_range_label }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Noch keine Artikel im Shop.</p>
+    {% endif %}
   {% else %}
+    <h1>Willkommen bei {{ tenant.name }}</h1>
     <p>Bitte melde dich an, um Vereinskleidung zu bestellen.</p>
     <p>
       <a class="button" href="{% url 'login' %}">Anmelden</a>

@@ -1,0 +1,13 @@
+{% extends "backoffice/base.html" %}
+
+{% block page_title %}Neuer Artikel{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% url 'backoffice:products' %}">← Artikel</a></p>
+  <h1>Neuer Artikel</h1>
+  <form method="post" enctype="multipart/form-data" class="form">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button type="submit" class="button">Anlegen</button>
+  </form>
+{% endblock %}

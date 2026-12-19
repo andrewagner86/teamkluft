@@ -1,0 +1,4 @@
+{% extends "backoffice/catalog/_simple_list.html" %}
+{% block columns %}<th>Name</th><th>Reihenfolge</th>{% endblock %}
+{% block row %}<td>{{ obj.name }}</td><td>{{ obj.sort_order }}</td>{% endblock %}
+{% block empty %}Noch keine Kategorien, z. B. Jacken, Shirts, Kinder.{% endblock %}

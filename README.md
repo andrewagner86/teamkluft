@@ -14,8 +14,8 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 | `config/` | Einstellungen, URLs für Mandanten (`urls_tenant.py`) und Systemadmin (`urls_system.py`) |
 | `tenants/` | Mandanten, Erkennung über die Subdomain, Basisklasse `TenantAwareModel` |
 | `accounts/` | Konten (Login per E-Mail), Mandanten-Zugänge mit Rolle und Status, Anmeldung |
-| `catalog/` | Katalog, bisher nur Lieferanten |
-| `backoffice/` | Verwaltung für Mandanten-Admins unter `/manage/` (Zugänge freischalten, sperren, berechtigen) |
+| `catalog/` | Katalog: Lieferanten, Kategorien, Merkmale, Artikel, Varianten, Bilder; Shop-Ansicht der Artikel |
+| `backoffice/` | Verwaltung für Mandanten-Admins unter `/manage/` (Zugänge, Katalogpflege) |
 | `templates/emails/` | E-Mail-Vorlagen (Betreff und Text) |
 | `templates/`, `static/` | Oberfläche |
 
@@ -25,6 +25,15 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
   - `Model.objects` liefert nur Daten des aktuellen Mandanten und wirft einen Fehler, wenn keiner aktiv ist.
   - `Model.all_objects` ist ungefiltert, nur für Systemadmin und Verwaltungsbefehle.
   - Außerhalb einer Anfrage: `with tenant_context(tenant): ...`
+  - Untergeordnete Tabellen (z. B. Merkmalswerte, Varianten, Artikelbilder) tragen keine eigene Mandanten-ID. Sie werden nur über ihr übergeordnetes, mandantengebundenes Objekt geladen.
+- Formulare im Mandantenbereich erben von `tenants.forms.TenantModelForm`. Sonst bieten Auswahlfelder Datensätze aller Mandanten an.
+- Uploads liegen unter `media/tenants/<id>/…` und werden über `/media/` nur auf der Subdomain des jeweiligen Mandanten ausgeliefert.
+
+### Katalog
+- **Merkmale** (Farbe, Größe …) mit Werten werden einmal pro Mandant angelegt.
+- Am **Artikel** wählt man die angebotenen Werte mit Aufpreis. Aus allen Kombinationen entstehen automatisch die **Varianten** (`catalog.services.sync_variants`). Varianten lassen sich als nicht lieferbar markieren oder mit festem Preis versehen.
+- **Preis** = Grundpreis + Aufpreise der gewählten Werte, oder der feste Preis der Variante.
+- **Bilder** können auf Merkmalswerte eingeschränkt werden. Passen eingeschränkte Bilder zur Auswahl, ersetzen sie die allgemeinen. Die Logik steht in `select_images` und gleichlautend in `static/js/product.js`.
 - Anmeldung ist nur mit bestätigter E-Mail und aktivem Zugang (`Membership`) zum jeweiligen Mandanten möglich. Sitzungen gelten nur für eine Subdomain.
 
 ### Registrierung und Freischaltung

@@ -1,0 +1,117 @@
+{% extends "backoffice/base.html" %}
+{% load catalog_tags %}
+
+{% block page_title %}{{ product.name }}{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% url 'backoffice:products' %}">← Artikel</a></p>
+  <div class="page-head">
+    <h1>{{ product.name }}</h1>
+    {% if product.is_active %}<a href="{% url 'product_detail' product.pk %}" target="_blank">Im Shop ansehen</a>{% endif %}
+  </div>
+
+  <nav class="tabs">
+    <a href="#daten">Artikeldaten</a>
+    <a href="#merkmale">Merkmale &amp; Aufpreise</a>
+    <a href="#varianten">Varianten ({{ variant_rows|length }})</a>
+    <a href="#bilder">Bilder ({{ image_rows|length }})</a>
+  </nav>
+
+  <section id="daten" class="panel">
+    <h2>Artikeldaten</h2>
+    <form method="post" action="{% url 'backoffice:product_edit' product.pk %}" enctype="multipart/form-data" class="form">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <button type="submit" class="button">Speichern</button>
+    </form>
+  </section>
+
+  <section id="merkmale" class="panel">
+    <h2>Merkmale &amp; Aufpreise</h2>
+    <p class="help">Wähle die Werte, die es für diesen Artikel gibt. Aus allen Kombinationen entstehen die Varianten.
+       Der Aufpreis wird zum Grundpreis von {{ product.base_price|euro }} addiert, negative Werte sind Abschläge.</p>
+    {% with f=options_form %}
+      {% if f.non_field_errors %}<div class="errors">{% for e in f.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% if f.rows %}
+        <form method="post" action="{% url 'backoffice:product_options' product.pk %}">
+          {% csrf_token %}
+          <div class="option-groups">
+            {% for attribute, entries in f.rows %}
+              <fieldset class="option-group">
+                <legend>{{ attribute.name }}</legend>
+                {% for value, use, surcharge in entries %}
+                  <div class="option-row">
+                    <label class="checkbox">{{ use }} {{ value.value }}</label>
+                    <span class="surcharge">+ {{ surcharge }} €</span>
+                  </div>
+                {% empty %}
+                  <p class="muted small">Keine Werte. <a href="{% url 'backoffice:attribute_edit' attribute.pk %}">Werte anlegen</a></p>
+                {% endfor %}
+              </fieldset>
+            {% endfor %}
+          </div>
+          <button type="submit" class="button">Merkmale speichern</button>
+        </form>
+      {% else %}
+        <p class="muted">Noch keine Merkmale angelegt. <a href="{% url 'backoffice:attribute_create' %}">Merkmal anlegen</a></p>
+      {% endif %}
+    {% endwith %}
+  </section>
+
+  <section id="varianten" class="panel">
+    <h2>Varianten</h2>
+    <p class="help">Nicht lieferbare Kombinationen abwählen. Ein fester Preis ersetzt Grundpreis und Aufpreise.</p>
+    <form method="post" action="{% url 'backoffice:product_variants' product.pk %}">
+      {% csrf_token %}
+      {{ variant_formset.management_form }}
+      <table class="table">
+        <thead><tr><th>Variante</th><th>Lieferbar</th><th>Artikelnummer</th><th>Fester Preis</th><th>Preis</th></tr></thead>
+        <tbody>
+          {% for f, label, price in variant_rows %}
+            <tr>
+              <td>{{ f.id }}{{ label }}</td>
+              <td>{{ f.is_available }}</td>
+              <td>{{ f.supplier_sku }}</td>
+              <td>{{ f.price_override }}{% for e in f.price_override.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
+              <td>{{ price|euro }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <button type="submit" class="button">Varianten speichern</button>
+    </form>
+  </section>
+
+  <section id="bilder" class="panel">
+    <h2>Bilder</h2>
+    <p class="help">Bilder ohne Einschränkung gelten für alle Varianten. Ein Bild „nur für Farbe Rot“ ersetzt sie, sobald Rot ausgewählt ist.</p>
+    {% if image_rows %}
+      <ul class="image-list">
+        {% for image, f in image_rows %}
+          <li class="image-item">
+            <img src="{{ image.image.url }}" alt="{{ image.alt_text }}">
+            <form method="post" action="{% url 'backoffice:product_image_edit' product.pk image.pk %}" class="form">
+              {% csrf_token %}
+              {% include "includes/form_fields.html" with form=f %}
+              <button type="submit" class="button button-secondary">Speichern</button>
+            </form>
+            <form method="post" action="{% url 'backoffice:product_image_delete' product.pk image.pk %}">
+              {% csrf_token %}<button type="submit" class="link danger">Bild löschen</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <h3>Bild hinzufügen</h3>
+    <form method="post" action="{% url 'backoffice:product_image_add' product.pk %}" enctype="multipart/form-data" class="form">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" with form=image_form %}
+      <button type="submit" class="button">Hochladen</button>
+    </form>
+  </section>
+
+  <form method="post" action="{% url 'backoffice:product_delete' product.pk %}" class="danger-zone">
+    {% csrf_token %}
+    <button type="submit" class="link danger">Artikel löschen</button>
+  </form>
+{% endblock %}

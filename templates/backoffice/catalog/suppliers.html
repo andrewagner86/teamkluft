@@ -1,0 +1,4 @@
+{% extends "backoffice/catalog/_simple_list.html" %}
+{% block columns %}<th>Name</th><th>Ansprechpartner</th><th>Kundennummer</th>{% endblock %}
+{% block row %}<td>{{ obj.name }}</td><td>{{ obj.contact_person }}{% if obj.email %}<br><span class="muted small">{{ obj.email }}</span>{% endif %}</td><td>{{ obj.customer_number }}</td>{% endblock %}
+{% block empty %}Noch kein Lieferant angelegt. Jeder Artikel braucht einen Lieferanten.{% endblock %}

@@ -1,0 +1,130 @@
+from decimal import Decimal
+
+from django import forms
+from django.forms import inlineformset_factory, modelformset_factory
+
+from tenants.forms import TenantModelForm
+
+from .models import Attribute, AttributeValue, Category, Product, ProductImage, ProductOption, Supplier, Variant
+
+
+class SupplierForm(TenantModelForm):
+    tenant_unique_fields = ("name",)
+
+    class Meta:
+        model = Supplier
+        fields = ["name", "contact_person", "email", "phone", "customer_number"]
+
+
+class CategoryForm(TenantModelForm):
+    tenant_unique_fields = ("name",)
+
+    class Meta:
+        model = Category
+        fields = ["name", "sort_order"]
+
+
+class AttributeForm(TenantModelForm):
+    tenant_unique_fields = ("name",)
+
+    class Meta:
+        model = Attribute
+        fields = ["name", "sort_order"]
+        help_texts = {"name": "z. B. Farbe, Größe, Schnitt"}
+
+
+AttributeValueFormSet = inlineformset_factory(
+    Attribute, AttributeValue, fields=["value", "sort_order"], extra=3, can_delete=True
+)
+
+
+class ProductForm(TenantModelForm):
+    class Meta:
+        model = Product
+        fields = [
+            "name",
+            "description",
+            "category",
+            "supplier",
+            "supplier_sku",
+            "base_price",
+            "sort_order",
+            "is_active",
+            "size_chart",
+        ]
+        widgets = {"description": forms.Textarea(attrs={"rows": 4})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        suppliers = self.fields["supplier"].queryset
+        if self.instance.pk is None and suppliers.count() == 1:
+            self.fields["supplier"].initial = suppliers.first()
+
+
+class ProductOptionsForm(forms.Form):
+    """Auswahl der Merkmalswerte eines Artikels mit Aufpreis.
+
+    Pro Wert gibt es eine Checkbox `use_<id>` und ein Feld `surcharge_<id>`.
+    """
+
+    def __init__(self, product, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.product = product
+        existing = {o.value_id: o for o in product.options.all()}
+        self.attributes = list(Attribute.objects.prefetch_related("values"))
+        self.rows = []  # für das Template: [(attribute, [(value, use_field, surcharge_field), ...]), ...]
+        for attribute in self.attributes:
+            entries = []
+            for value in attribute.values.all():
+                option = existing.get(value.pk)
+                self.fields[f"use_{value.pk}"] = forms.BooleanField(required=False, initial=option is not None)
+                self.fields[f"surcharge_{value.pk}"] = forms.DecimalField(
+                    required=False,
+                    max_digits=8,
+                    decimal_places=2,
+                    initial=option.surcharge if option else Decimal("0"),
+                )
+                entries.append((value, self[f"use_{value.pk}"], self[f"surcharge_{value.pk}"]))
+            self.rows.append((attribute, entries))
+
+    def save(self):
+        """Speichert die Optionen. Das Erzeugen der Varianten übernimmt der Aufrufer."""
+        existing = {o.value_id: o for o in self.product.options.all()}
+        for attribute in self.attributes:
+            for value in attribute.values.all():
+                use = self.cleaned_data.get(f"use_{value.pk}")
+                surcharge = self.cleaned_data.get(f"surcharge_{value.pk}") or Decimal("0")
+                option = existing.get(value.pk)
+                if use and option is None:
+                    ProductOption.objects.create(product=self.product, value=value, surcharge=surcharge)
+                elif use and option.surcharge != surcharge:
+                    option.surcharge = surcharge
+                    option.save(update_fields=["surcharge"])
+                elif not use and option is not None:
+                    option.delete()
+
+
+VariantFormSet = modelformset_factory(
+    Variant, fields=["is_available", "supplier_sku", "price_override"], extra=0, edit_only=True
+)
+
+
+class ProductImageForm(forms.ModelForm):
+    class Meta:
+        model = ProductImage
+        fields = ["image", "alt_text", "sort_order", "restrict_to"]
+        widgets = {"restrict_to": forms.CheckboxSelectMultiple}
+
+    def __init__(self, product, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.product = product
+        # Nur Werte, die der Artikel tatsächlich anbietet.
+        self.fields["restrict_to"].queryset = AttributeValue.objects.filter(product_options__product=product).select_related(
+            "attribute"
+        )
+        self.fields["restrict_to"].label_from_instance = lambda value: value.label
+
+
+class ProductImageEditForm(ProductImageForm):
+    class Meta(ProductImageForm.Meta):
+        fields = ["alt_text", "sort_order", "restrict_to"]

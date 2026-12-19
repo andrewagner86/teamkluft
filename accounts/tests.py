@@ -33,7 +33,7 @@ class LoginTests(TestCase):
         response = self.login("verein-a", email="MAX@example.org")
         self.assertRedirects(response, "/", fetch_redirect_response=False)
         home = self.client.get("/", headers={"host": host("verein-a")})
-        self.assertContains(home, "Besteller")
+        self.assertContains(home, "Abmelden")
 
     def test_login_without_membership_fails(self):
         response = self.login("verein-b")
