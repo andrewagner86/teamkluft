@@ -110,7 +110,6 @@ def handout(request, pk):
             o for o in orders
             if needle in o.customer_name.casefold()
             or needle in o.user.email.casefold()
-            or any(needle in (i.recipient or "").casefold() for i in o.items.all())
             or str(o.pk) == query
         ]
     done = [o for o in orders if o.is_paid and o.is_picked_up and not o.open_amount]

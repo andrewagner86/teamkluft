@@ -25,7 +25,7 @@ def get_order(order_round, user, create=False):
     return Order.objects.filter(order_round=order_round, user=user).first()
 
 
-def add_to_cart(order_round, user, product, value_ids, personalization_inputs, quantity=1, recipient=""):
+def add_to_cart(order_round, user, product, value_ids, personalization_inputs, quantity=1):
     """Legt eine Position an und gibt sie zurück.
 
     value_ids: gewählte Merkmalswert-IDs, genau einer pro Merkmal des Artikels.
@@ -80,7 +80,6 @@ def add_to_cart(order_round, user, product, value_ids, personalization_inputs, q
             variant_label="" if not variant.key else variant.label,
             supplier_sku=variant.supplier_sku or product.supplier_sku,
             quantity=quantity,
-            recipient=recipient.strip()[:100],
             unit_price=variant_price(product, variant),
             personalization_price=surcharge,
         )

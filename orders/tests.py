@@ -97,9 +97,9 @@ class OrderTestCase(TestCase):
     def post(self, path, data=None, sub="verein-a"):
         return self.client.post(path, data or {}, headers={"host": host(sub)})
 
-    def add(self, value=None, name="", color="", quantity=1, recipient="", product=None):
+    def add(self, value=None, name="", color="", quantity=1, product=None):
         product = product or self.product
-        data = {"quantity": quantity, "recipient": recipient}
+        data = {"quantity": quantity}
         if product == self.product:
             data[f"attr_{self.color.pk}"] = (value or self.red).pk
             data[f"pers_{self.field.pk}"] = name
@@ -115,7 +115,7 @@ class OrderTestCase(TestCase):
 
 class AddToCartTests(OrderTestCase):
     def test_add_creates_draft_order_with_price_snapshot(self):
-        response = self.add(value=self.blue, quantity=2, recipient="Lena")
+        response = self.add(value=self.blue, quantity=2)
         self.assertRedirects(response, "/cart/", fetch_redirect_response=False)
         order = self.order()
         self.assertEqual(order.status, Order.Status.DRAFT)
@@ -123,7 +123,6 @@ class AddToCartTests(OrderTestCase):
         self.assertEqual((item.product_name, item.variant_label, item.supplier_sku), ("Jacke", "Blau", "J-1"))
         self.assertEqual(item.unit_price, Decimal("42.00"))
         self.assertEqual(item.quantity, 2)
-        self.assertEqual(item.recipient, "Lena")
         self.assertEqual(item.total, Decimal("84.00"))
 
     def test_cart_count_in_header(self):
@@ -144,11 +143,10 @@ class AddToCartTests(OrderTestCase):
         self.assertEqual(self.order().items.get().personalizations.get().color_name, "Weiß")
 
     def test_invalid_personalization_shows_error_and_keeps_input(self):
-        response = self.add(name="Tim17", recipient="Lena")
+        response = self.add(name="Tim17")
         self.assertEqual(response.status_code, 400)
         self.assertContains(response, "Nicht erlaubte Zeichen", status_code=400)
         self.assertContains(response, 'value="Tim17"', status_code=400)
-        self.assertContains(response, 'value="Lena"', status_code=400)
         self.assertFalse(OrderItem.objects.exists())
 
     def test_missing_attribute(self):
@@ -207,7 +205,7 @@ class SubmitAndChangeTests(OrderTestCase):
         self.assertEqual(order.status, Order.Status.DRAFT)
 
     def test_submit_sends_confirmation(self):
-        self.add(name="Tim", recipient="Lena")
+        self.add(name="Tim")
         order = self.order()
         response = self.post(f"/orders/{order.pk}/submit/", {"confirm_spelling": "1", "comment": "Danke"})
         self.assertRedirects(response, f"/orders/{order.pk}/", fetch_redirect_response=False)
@@ -219,7 +217,6 @@ class SubmitAndChangeTests(OrderTestCase):
         self.assertEqual(message.to, ["kunde@example.org"])
         self.assertIn("Frühjahr", message.subject)
         self.assertIn("Name: TIM (Weiß)", message.body)
-        self.assertIn("für Lena", message.body)
         self.assertIn("45,00 €", message.body)
         self.assertIn(f"http://{host()}/orders/{order.pk}/", message.body)
 
@@ -239,9 +236,9 @@ class SubmitAndChangeTests(OrderTestCase):
     def test_update_and_delete_item(self):
         self.add()
         item = self.order().items.get()
-        self.post(f"/cart/items/{item.pk}/", {"quantity": 4, "recipient": "Tim"})
+        self.post(f"/cart/items/{item.pk}/", {"quantity": 4})
         item.refresh_from_db()
-        self.assertEqual((item.quantity, item.recipient), (4, "Tim"))
+        self.assertEqual(item.quantity, 4)
         self.post(f"/cart/items/{item.pk}/", {"quantity": 50})
         item.refresh_from_db()
         self.assertEqual(item.quantity, 4)

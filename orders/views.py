@@ -35,10 +35,9 @@ def cart_add(request, product_pk):
         for field in product.personalization_fields.all()
     }
     quantity = _parse_int(request.POST.get("quantity"), 0)
-    recipient = request.POST.get("recipient", "")
 
     try:
-        item = services.add_to_cart(order_round, request.user, product, value_ids, personalization, quantity, recipient)
+        item = services.add_to_cart(order_round, request.user, product, value_ids, personalization, quantity)
     except ValidationError as error:
         errors = error.message_dict if hasattr(error, "error_dict") else {"__all__": error.messages}
         return render_product(request, product, errors=errors, posted=request.POST, status=400)
@@ -92,8 +91,7 @@ def item_update(request, pk):
         messages.error(request, "Bitte eine Menge zwischen 1 und 20 angeben.")
     else:
         item.quantity = quantity
-        item.recipient = request.POST.get("recipient", item.recipient).strip()[:100]
-        item.save(update_fields=["quantity", "recipient"])
+        item.save(update_fields=["quantity"])
         messages.success(request, "Position aktualisiert.")
     return redirect("cart")
 

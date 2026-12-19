@@ -80,7 +80,7 @@ class OrderItemCorrectionForm(forms.ModelForm):
 
     class Meta:
         model = OrderItem
-        fields = ["quantity", "recipient", "unit_price", "personalization_price"]
+        fields = ["quantity", "unit_price", "personalization_price"]
         labels = {"unit_price": "Einzelpreis (Artikel)", "personalization_price": "Aufpreis Personalisierung pro Stück"}
 
     def __init__(self, *args, **kwargs):
@@ -109,7 +109,7 @@ class OrderItemCorrectionForm(forms.ModelForm):
     def changes(self):
         """Beschreibung der Änderungen für Protokoll und E-Mail."""
         result = []
-        labels = {"quantity": "Menge", "recipient": "für", "unit_price": "Einzelpreis", "personalization_price": "Aufpreis Personalisierung"}
+        labels = {"quantity": "Menge", "unit_price": "Einzelpreis", "personalization_price": "Aufpreis Personalisierung"}
         for name, label in labels.items():
             old, new = self.initial.get(name), self.cleaned_data.get(name)
             if name in ("unit_price", "personalization_price"):

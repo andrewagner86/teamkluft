@@ -218,9 +218,6 @@ class OrderItem(models.Model):
     quantity = models.PositiveSmallIntegerField(
         "Menge", default=1, validators=[MinValueValidator(1), MaxValueValidator(20)]
     )
-    recipient = models.CharField(
-        "für", max_length=100, blank=True, help_text="z. B. Name des Kindes, wenn du für mehrere bestellst"
-    )
     unit_price = models.DecimalField("Einzelpreis", max_digits=8, decimal_places=2)
     personalization_price = models.DecimalField(
         "Aufpreis Personalisierung", max_digits=8, decimal_places=2, default=Decimal("0")

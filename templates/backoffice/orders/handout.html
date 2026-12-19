@@ -16,7 +16,7 @@
 
   <form method="get" class="handout-search">
     <input type="hidden" name="show" value="{{ show }}">
-    <input type="search" name="q" value="{{ query }}" placeholder="Name, E-Mail, „für“ oder Bestellnummer" aria-label="Suchen" autofocus>
+    <input type="search" name="q" value="{{ query }}" placeholder="Name, E-Mail oder Bestellnummer" aria-label="Suchen" autofocus>
     <button type="submit" class="button">Suchen</button>
     {% if query %}<a href="?show={{ show }}">zurücksetzen</a>{% endif %}
   </form>
@@ -38,7 +38,7 @@
           <li>
             <strong>{{ item.quantity }} ×</strong> {{ item.product_name }}{% if item.variant_label %} · {{ item.variant_label }}{% endif %}
             {% for p in item.personalizations.all %} · <strong>{{ p.text }}</strong>{% endfor %}
-            {% if item.recipient %} <span class="muted">(für {{ item.recipient }})</span>{% endif %}
+            
           </li>
         {% endfor %}
       </ul>

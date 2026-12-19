@@ -26,7 +26,6 @@
                 {% if p.field_id %}<img src="{% url 'order_personalization_preview' p.pk %}" alt="Vorschau {{ p.text }}" loading="lazy">{% endif %}
               </div>
             {% endfor %}
-            {% if item.recipient %}<div class="muted">für {{ item.recipient }}</div>{% endif %}
             <div class="muted small">{{ item.price_each|euro }} pro Stück{% if item.personalization_price %} (inkl. {{ item.personalization_price|euro }} Personalisierung){% endif %}</div>
           </div>
           <div class="order-item-side">

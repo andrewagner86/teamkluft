@@ -45,7 +45,7 @@ Ein Nutzerkonto (E-Mail, Passwort, Name) gibt es **einmal pro Person** für die 
 - **Zugang für einen weiteren Mandanten:** Der Admin dieses Mandanten oder der Systemadmin berechtigt ein bestehendes Konto anhand der E-Mail-Adresse. Der Nutzer bekommt eine Info-Mail und meldet sich dort mit denselben Zugangsdaten an. Eine zweite Registrierung ist nicht nötig.
 - Später möglich: Ein angemeldeter Nutzer beantragt auf einer anderen Subdomain selbst einen Zugang. Der Antrag läuft durch dieselbe Freischaltung.
 - Rolle und Status gelten **pro Mandant**. Jemand kann bei Verein A Admin und bei Verein B Besteller sein. Eine Sperre bei A betrifft B nicht.
-- Bestellungen, Adressangaben wie Mannschaft oder Abteilung und das Feld „für wen“ gehören immer zum jeweiligen Mandanten. Ein Mandant sieht nichts davon, dass das Konto auch anderswo genutzt wird.
+- Bestellungen, Adressangaben wie Mannschaft oder Abteilung gehören immer zum jeweiligen Mandanten. Ein Mandant sieht nichts davon, dass das Konto auch anderswo genutzt wird.
 - Anmeldung pro Subdomain: Die Sitzung gilt nur für den jeweiligen Mandanten. Mit denselben Zugangsdaten meldet man sich bei jedem Mandanten einzeln an. Das ist einfacher und trennt die Mandanten sauberer als eine gemeinsame Anmeldung für alle Subdomains.
 - Ein Mandanten-Admin kann beim Freischalten nur die Angaben sehen, die für seinen Mandanten gemacht wurden. Persönliche Daten des Kontos (E-Mail, Name) kann nur der Nutzer selbst ändern.
 
@@ -148,7 +148,6 @@ Personalisierte Artikel lassen sich nicht umtauschen. Der Besteller bestätigt d
 
 ### 4.7 Bestellung (Vormerkung)
 - gehört zu einem Nutzerkonto und einer Sammelbestellung
-- Feld „für wen“ (z. B. Name des Kindes), weil Eltern oft für mehrere Kinder bestellen
 - Positionen: Variante, Menge, Personalisierungswerte, gespeicherter Preis
 - Status: `vorgemerkt → beim Lieferanten bestellt → abholbereit → abgeholt`
 - Zahlstatus: `offen → bezahlt` mit Betrag, Zahlart (vorerst: bar bei Abholung), Datum und erfassendem Admin

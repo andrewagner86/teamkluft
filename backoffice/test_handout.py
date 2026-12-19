@@ -17,7 +17,7 @@ class HandoutTestCase(OrderTestCase):
     def setUp(self):
         Membership.objects.filter(user=self.user, tenant=self.tenant).update(team="U13")
         self.client.force_login(self.user)
-        self.add(value=self.blue, name="karl", color="#ffff00", quantity=2, recipient="Lena")
+        self.add(value=self.blue, name="karl", color="#ffff00", quantity=2)
         self.post(f"/orders/{self.order().pk}/submit/", {"confirm_spelling": "1"})
         self.client.force_login(self.other_user)
         self.add(value=self.red)
@@ -56,7 +56,7 @@ class ReportTests(HandoutTestCase):
     def test_personalization_list(self):
         lines = self.report("personalizations", "csv").content.decode("utf-8-sig").splitlines()
         self.assertEqual(lines[0], "Lieferant;Artikel;Variante;Feld;Text;Farbe;Menge;Besteller")
-        self.assertEqual(lines[1], "Sport GmbH;Jacke;Blau;Name;KARL;Gelb;2;Karl (für Lena)")
+        self.assertEqual(lines[1], "Sport GmbH;Jacke;Blau;Name;KARL;Gelb;2;Karl")
         self.assertEqual(len(lines), 2)
 
     def test_packing_list_xlsx_has_customer_team_and_amount(self):
@@ -67,7 +67,7 @@ class ReportTests(HandoutTestCase):
         self.assertEqual(karl[1:3], ("kunde@example.org", "U13"))
         self.assertEqual(karl[3], 2)
         self.assertEqual(karl[6], "Name: KARL (Gelb)")
-        self.assertEqual(Decimal(str(karl[8])), Decimal("94.00"))
+        self.assertEqual(Decimal(str(karl[7])), Decimal("94.00"))
 
     def test_empty_round_pdf(self):
         now = timezone.now()
@@ -119,11 +119,6 @@ class HandoutViewTests(HandoutTestCase):
         response = self.get(f"/manage/rounds/{self.order_round.pk}/handout/?show=done")
         self.assertContains(response, ">Karl</a>")
 
-    def test_search_finds_recipient(self):
-        response = self.get(f"/manage/rounds/{self.order_round.pk}/handout/?show=all&q=lena")
-        self.assertContains(response, ">Karl</a>")
-        self.assertNotContains(response, "andere@example.org")
-
     def test_undo(self):
         order = self.karl()
         self.post(f"/manage/orders/{order.pk}/handout/hand_out/")
@@ -159,7 +154,6 @@ class CorrectionTests(HandoutTestCase):
         pers = item.personalizations.get()
         data = {
             "quantity": item.quantity,
-            "recipient": item.recipient,
             "unit_price": item.unit_price,
             "personalization_price": item.personalization_price,
             f"pers_{pers.pk}": pers.text,

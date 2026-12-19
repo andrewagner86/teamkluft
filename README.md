@@ -50,15 +50,15 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 - **Sammelbestellung** (`OrderRound`): Entwurf → offen → geschlossen → beim Lieferanten bestellt → geliefert → abgeschlossen. Pro Mandant ist höchstens eine Runde offen, abgesichert durch einen Datenbank-Constraint. Optional lassen sich die bestellbaren Artikel einschränken.
 - Besteller können vormerken und ändern, solange die Runde offen ist und der Zeitraum läuft (`accepting_orders`). Nach dem Bestellschluss ist das automatisch gesperrt, auch wenn der Admin die Runde noch nicht geschlossen hat.
 - **Bestellung** (`Order`): eine pro Konto und Runde. Im Entwurf ist sie der Warenkorb und zählt nicht. Mit „Abschicken“ wird sie verbindlich, Änderungen danach gelten bis zum Bestellschluss sofort.
-- **Positionen** halten Artikelname, Variante, Artikelnummer und Preise beim Vormerken fest. Spätere Katalogänderungen wirken sich nicht aus. Das Feld „für“ (z. B. Name des Kindes) gibt es pro Position.
+- **Positionen** halten Artikelname, Variante, Artikelnummer und Preise beim Vormerken fest. Spätere Katalogänderungen wirken sich nicht aus.
 - Bereits bestellte Varianten werden beim Ändern der Merkmale nicht gelöscht, sondern als nicht lieferbar markiert. Bestellte Artikel lassen sich nicht löschen.
 - Anmeldung ist nur mit bestätigter E-Mail und aktivem Zugang (`Membership`) zum jeweiligen Mandanten möglich. Sitzungen gelten nur für eine Subdomain.
 
 ### Auswertungen und Ausgabe
 - **Auswertungen** (`backoffice/reports.py`): Lieferantenliste (Mengen je Lieferant, Artikelnummer und Variante), Personalisierungsliste (im PDF mit Vorschaubild) und Packliste pro Besteller, jeweils als PDF, Excel und CSV (Semikolon, UTF-8 mit BOM). Sie enthalten nur abgeschickte Bestellungen. Jede Liste wird einmal als `Report` aufgebaut und dann in das gewünschte Format geschrieben.
 - **Abholtermine** (`PickupSlot`): Datum, Uhrzeit von–bis, Ort und Hinweis, gepflegt im Formular der Sammelbestellung. „Abholtermine verschicken“ schickt allen Bestellern, die noch nicht abgeholt haben, eine E-Mail mit Terminen, Positionen und dem zu zahlenden Betrag.
-- **Ausgabe** (`/manage/rounds/<id>/handout/`): Ansicht fürs Handy mit Suche (Name, E-Mail, „für“, Bestellnummer), Kassenübersicht und dem Knopf „Bezahlt & abgeholt“. Beim Bezahlen wird der aktuelle Betrag festgehalten. Ändert sich die Summe danach, zeigt die Ausgabe die Differenz zum Kassieren oder Erstatten.
-- **Korrekturen durch Admins**: Menge, „für“, Preise und Personalisierungstexte einer Position ändern (Texte werden wie im Shop geprüft), Positionen entfernen, vergessene Warenkörbe als abgeschickt übernehmen, Bestellungen stornieren. Optional bekommt der Besteller eine E-Mail. Alles landet im Protokoll der Bestellung (`OrderLog`). Nach „abgeschlossen“ sind keine Korrekturen mehr möglich.
+- **Ausgabe** (`/manage/rounds/<id>/handout/`): Ansicht fürs Handy mit Suche (Name, E-Mail, Bestellnummer), Kassenübersicht und dem Knopf „Bezahlt & abgeholt“. Beim Bezahlen wird der aktuelle Betrag festgehalten. Ändert sich die Summe danach, zeigt die Ausgabe die Differenz zum Kassieren oder Erstatten.
+- **Korrekturen durch Admins**: Menge, Preise und Personalisierungstexte einer Position ändern (Texte werden wie im Shop geprüft), Positionen entfernen, vergessene Warenkörbe als abgeschickt übernehmen, Bestellungen stornieren. Optional bekommt der Besteller eine E-Mail. Alles landet im Protokoll der Bestellung (`OrderLog`). Nach „abgeschlossen“ sind keine Korrekturen mehr möglich.
 
 ### Registrierung und Freischaltung
 1. `/account/register/` legt das Konto und einen wartenden Zugang an und schickt einen Bestätigungslink (3 Tage gültig).

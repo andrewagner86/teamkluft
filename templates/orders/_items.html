@@ -1,5 +1,5 @@
 {% load catalog_tags %}
-{# Positionen einer Bestellung. editable: Menge/„für“ änderbar und löschbar. #}
+{# Positionen einer Bestellung. editable: Menge änderbar und löschbar. #}
 <ul class="order-items">
   {% for item in order.items.all %}
     <li class="order-item">
@@ -11,7 +11,6 @@
             {% if p.field_id %}<img src="{% url 'order_personalization_preview' p.pk %}" alt="Vorschau {{ p.text }}" loading="lazy">{% endif %}
           </div>
         {% endfor %}
-        {% if item.recipient and not editable %}<div class="muted">für {{ item.recipient }}</div>{% endif %}
         <div class="muted small">
           {{ item.price_each|euro }} pro Stück{% if item.personalization_price %} (inkl. {{ item.personalization_price|euro }} Personalisierung){% endif %}
         </div>
@@ -21,7 +20,6 @@
           <form method="post" action="{% url 'cart_item_update' item.pk %}" class="item-form">
             {% csrf_token %}
             <label>Menge <input type="number" name="quantity" min="1" max="20" value="{{ item.quantity }}"></label>
-            <label>für <input type="text" name="recipient" maxlength="100" value="{{ item.recipient }}" placeholder="optional"></label>
             <button type="submit" class="button button-secondary">Ändern</button>
           </form>
           <form method="post" action="{% url 'cart_item_delete' item.pk %}">

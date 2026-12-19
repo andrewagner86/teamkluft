@@ -3,8 +3,7 @@
 danke für deine Bestellung in der Sammelbestellung „{{ order.order_round.name }}“.
 {% for item in order.items.all %}
 - {{ item.quantity }} × {{ item.product_name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %}{% for p in item.personalizations.all %}
-  {{ p.label }}: {{ p.text }}{% if p.color_name %} ({{ p.color_name }}){% endif %}{% endfor %}{% if item.recipient %}
-  für {{ item.recipient }}{% endif %}
+  {{ p.label }}: {{ p.text }}{% if p.color_name %} ({{ p.color_name }}){% endif %}{% endfor %}
   {{ item.total|euro }}{% endfor %}
 
 Summe: {{ order.total|euro }}

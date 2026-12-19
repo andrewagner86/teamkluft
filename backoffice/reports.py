@@ -141,9 +141,8 @@ def personalization_report(order_round):
         item = p.item
         supplier = item.product.supplier.name
         section = sections.setdefault(supplier, Section(supplier, [supplier]))
-        customer = item.order.customer_name + (f" (für {item.recipient})" if item.recipient else "")
         section.rows.append(
-            [item.product_name, item.variant_label or "–", p.label, p.text, p.color_name, item.quantity, customer, Preview(p)]
+            [item.product_name, item.variant_label or "–", p.label, p.text, p.color_name, item.quantity, item.order.customer_name, Preview(p)]
         )
     for section in sections.values():
         section.footer = f"{sum(r[5] for r in section.rows)} Stück"
@@ -158,10 +157,9 @@ def packing_report(order_round):
         order_round,
         [
             Column("Menge", 1.4),
-            Column("Artikel", 4.2),
-            Column("Variante", 3.2),
-            Column("Personalisierung", 4.2),
-            Column("für", 2.4),
+            Column("Artikel", 5.2),
+            Column("Variante", 3.6),
+            Column("Personalisierung", 5.4),
             Column("Betrag", 2.2, money=True),
         ],
         section_columns=["Besteller", "E-Mail", "Mannschaft / Abteilung"],
@@ -180,7 +178,7 @@ def packing_report(order_round):
     for order in orders:
         team = teams.get(order.user_id, "")
         rows = [
-            [item.quantity, item.product_name, item.variant_label or "–", _personalization_text(item), item.recipient, item.total]
+            [item.quantity, item.product_name, item.variant_label or "–", _personalization_text(item), item.total]
             for item in order.items.all()
         ]
         status = []

@@ -258,7 +258,7 @@ class Command(BaseCommand):
             PersonalizationColor.objects.create(field=field, name="Gold", hex="#d4a72c", sort_order=1)
         return product
 
-    def item(self, order, product, color=None, size=None, quantity=1, recipient="", name="", name_color="Weiß"):
+    def item(self, order, product, color=None, size=None, quantity=1, name="", name_color="Weiß"):
         values = [self.colors[color].pk] if color else []
         values += [self.sizes[size].pk] if size else []
         variant = product.variants.get(key=variant_key(values))
@@ -266,7 +266,7 @@ class Command(BaseCommand):
         item = OrderItem.objects.create(
             order=order, product=product, variant=variant, product_name=product.name,
             variant_label=variant.label if variant.key else "", supplier_sku=variant.supplier_sku or product.supplier_sku,
-            quantity=quantity, recipient=recipient, unit_price=variant_price(product, variant),
+            quantity=quantity, unit_price=variant_price(product, variant),
             personalization_price=field.surcharge if field else Decimal("0"),
         )
         if field:
@@ -290,8 +290,8 @@ class Command(BaseCommand):
             note="Lieferung voraussichtlich 4–6 Wochen nach Bestellschluss. Bezahlt wird bar bei der Abholung.",
         )
         anna = self.order(current, "anna", Order.Status.SUBMITTED, now - timedelta(days=1), "Bitte zusammen packen.")
-        self.item(anna, self.jacket, "Blau", "152", recipient="Emma", name="Emma")
-        self.item(anna, self.shirt, "Blau", "140", quantity=2, recipient="Paul")
+        self.item(anna, self.jacket, "Blau", "152", name="Emma")
+        self.item(anna, self.shirt, "Blau", "140", quantity=2)
         ben_cart = self.order(current, "ben", Order.Status.DRAFT)
         self.item(ben_cart, self.hoodie, "Grau", "XL")
 
@@ -319,7 +319,7 @@ class Command(BaseCommand):
         log(b, self.users["verein"], f"Bezahlt: {euro(b.total)}")
         log(b, self.users["verein"], "Abgeholt")
         c = self.order(past, "clara", Order.Status.SUBMITTED, submitted)
-        self.item(c, self.shirt, "Rot", "128", quantity=3, recipient="Zwillinge + Freundin")
+        self.item(c, self.shirt, "Rot", "128", quantity=3)
         self.item(c, self.shirt, "Rot", "140", name="Clara")
         self.order(past, "verein", Order.Status.CANCELLED, submitted)
 
