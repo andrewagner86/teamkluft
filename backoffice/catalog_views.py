@@ -7,10 +7,16 @@ from django.db.models import Count, ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from django.http import HttpResponse
+from django.urls import reverse
+
 from catalog.forms import (
     AttributeForm,
     AttributeValueFormSet,
     CategoryForm,
+    FontForm,
+    PersonalizationColorFormSet,
+    PersonalizationFieldForm,
     ProductForm,
     ProductImageEditForm,
     ProductImageForm,
@@ -18,8 +24,9 @@ from catalog.forms import (
     SupplierForm,
     VariantFormSet,
 )
-from catalog.models import Attribute, Category, Product, ProductImage, Supplier
-from catalog.services import sync_variants, variant_price
+from catalog.models import Attribute, Category, Font, PersonalizationField, Product, ProductImage, Supplier
+from catalog.personalization import clean_text, render_preview
+from catalog.services import preview_image_for, sync_variants, variant_price
 
 from .decorators import tenant_admin_required
 
@@ -152,6 +159,7 @@ def _product_page(request, product, **forms):
         "variant_rows": variant_rows,
         "image_form": forms.get("image_form") or ProductImageForm(product),
         "image_rows": [(img, ProductImageEditForm(product, instance=img, prefix=f"img{img.pk}")) for img in images],
+        "personalization_fields": product.personalization_fields.select_related("font").prefetch_related("colors"),
     }
     return render(request, "backoffice/catalog/product_edit.html", context)
 
@@ -211,6 +219,87 @@ def product_delete(request, pk):
     product.delete()
     messages.success(request, f"„{product}“ wurde gelöscht.")
     return redirect("backoffice:products")
+
+
+# --- Schriften -------------------------------------------------------------------
+
+
+@tenant_admin_required
+def fonts(request):
+    form = FontForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        font = form.save()
+        messages.success(request, f"Schrift „{font}“ wurde hochgeladen.")
+        return redirect("backoffice:fonts")
+    items = Font.objects.annotate(field_count=Count("fields"))
+    return render(request, "backoffice/catalog/fonts.html", {"fonts": items, "form": form})
+
+
+@require_POST
+@tenant_admin_required
+def font_delete(request, pk):
+    font = get_object_or_404(Font.objects, pk=pk)
+    try:
+        font.delete()
+    except ProtectedError:
+        messages.error(request, f"„{font}“ wird noch für Personalisierungen verwendet.")
+    else:
+        font.file.delete(save=False)
+        messages.success(request, f"„{font}“ wurde gelöscht.")
+    return redirect("backoffice:fonts")
+
+
+# --- Personalisierung ------------------------------------------------------------
+
+
+@tenant_admin_required
+def personalization_edit(request, pk, field_pk=None):
+    product = _get_product(pk)
+    if not Font.objects.exists():
+        messages.info(request, "Lade zuerst eine Schrift hoch.")
+        return redirect("backoffice:fonts")
+    field = get_object_or_404(PersonalizationField, pk=field_pk, product=product) if field_pk else PersonalizationField(product=product)
+    form = PersonalizationFieldForm(request.POST or None, instance=field)
+    formset = PersonalizationColorFormSet(request.POST or None, instance=field, prefix="colors")
+    if request.method == "POST" and form.is_valid() and formset.is_valid():
+        with transaction.atomic():
+            field = form.save()
+            formset.instance = field
+            formset.save()
+        messages.success(request, f"Personalisierung „{field}“ gespeichert.")
+        return redirect("backoffice:personalization_edit", pk=pk, field_pk=field.pk)
+    preview_image = preview_image_for(product, [])
+    return render(
+        request,
+        "backoffice/catalog/personalization_form.html",
+        {"product": product, "field": field, "form": form, "formset": formset, "preview_image": preview_image},
+    )
+
+
+@require_POST
+@tenant_admin_required
+def personalization_delete(request, pk, field_pk):
+    product = _get_product(pk)
+    field = get_object_or_404(PersonalizationField, pk=field_pk, product=product)
+    field.delete()
+    messages.success(request, f"Personalisierung „{field}“ gelöscht.")
+    return redirect(reverse("backoffice:product_edit", args=[pk]) + "#personalisierung")
+
+
+@tenant_admin_required
+def personalization_preview(request, pk, field_pk):
+    """Serverseitig gezeichnete Vorschau, wie sie später in Bestätigungen und Listen erscheint."""
+    product = _get_product(pk)
+    field = get_object_or_404(PersonalizationField.objects.select_related("font"), pk=field_pk, product=product)
+    try:
+        text = clean_text(field, request.GET.get("text", "Mustermann"))
+    except ValidationError as error:
+        return HttpResponse("; ".join(error.messages), status=400, content_type="text/plain; charset=utf-8")
+    colors = {c.hex.lower(): c.hex for c in field.colors.all()}
+    color = colors.get(request.GET.get("color", "").lower()) or next(iter(colors.values()), "#000000")
+    image = preview_image_for(product, [int(v) for v in request.GET.getlist("value") if v.isdigit()])
+    png = render_preview(field, text, color, image.image.path if image else None)
+    return HttpResponse(png, content_type="image/png")
 
 
 # --- Artikelbilder -------------------------------------------------------------

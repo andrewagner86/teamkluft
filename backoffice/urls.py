@@ -28,6 +28,28 @@ urlpatterns = [
         catalog_views.product_image_delete,
         name="product_image_delete",
     ),
+    path(
+        "catalog/products/<int:pk>/personalization/new/",
+        catalog_views.personalization_edit,
+        name="personalization_create",
+    ),
+    path(
+        "catalog/products/<int:pk>/personalization/<int:field_pk>/",
+        catalog_views.personalization_edit,
+        name="personalization_edit",
+    ),
+    path(
+        "catalog/products/<int:pk>/personalization/<int:field_pk>/delete/",
+        catalog_views.personalization_delete,
+        name="personalization_delete",
+    ),
+    path(
+        "catalog/products/<int:pk>/personalization/<int:field_pk>/preview.png",
+        catalog_views.personalization_preview,
+        name="personalization_preview",
+    ),
+    path("catalog/fonts/", catalog_views.fonts, name="fonts"),
+    path("catalog/fonts/<int:pk>/delete/", catalog_views.font_delete, name="font_delete"),
     path("catalog/attributes/", catalog_views.attributes, name="attributes"),
     path("catalog/attributes/new/", catalog_views.attribute_edit, name="attribute_create"),
     path("catalog/attributes/<int:pk>/", catalog_views.attribute_edit, name="attribute_edit"),

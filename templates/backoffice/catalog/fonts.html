@@ -1,0 +1,46 @@
+{% extends "backoffice/base.html" %}
+
+{% block page_title %}Schriften{% endblock %}
+
+{% block backoffice_content %}
+  <h1>Schriften</h1>
+  {% if fonts %}
+    <style>
+      {% for font in fonts %}@font-face { font-family: "{{ font.css_family }}"; src: url("{{ font.file.url }}"); }
+      {% endfor %}
+    </style>
+  {% endif %}
+  <div class="two-col">
+    <div>
+      {% if fonts %}
+        <table class="table">
+          <thead><tr><th>Name</th><th>Beispiel</th><th>verwendet</th><th></th></tr></thead>
+          <tbody>
+            {% for font in fonts %}
+              <tr>
+                <td>{{ font.name }}</td>
+                <td class="font-sample" style="font-family: '{{ font.css_family }}'">MUSTERMANN Müller-Lüdenscheidt</td>
+                <td>{{ font.field_count }}×</td>
+                <td class="actions">
+                  {% if not font.field_count %}
+                    <form method="post" action="{% url 'backoffice:font_delete' font.pk %}">{% csrf_token %}<button class="link danger" type="submit">Löschen</button></form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="muted">Noch keine Schrift hochgeladen. Für die Personalisierung brauchst du mindestens eine.</p>
+      {% endif %}
+    </div>
+    <div class="panel">
+      <h2>Schrift hochladen</h2>
+      <form method="post" enctype="multipart/form-data" class="form">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" %}
+        <button type="submit" class="button">Hochladen</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

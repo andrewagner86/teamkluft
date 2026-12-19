@@ -28,6 +28,34 @@
           </select>
         {% endfor %}
         <p class="availability" data-availability aria-live="polite"></p>
+
+        {% for field in data.personalization %}
+          <fieldset class="personalization" data-personalization="{{ field.id }}">
+            <legend>{{ field.label }}{% if not field.required %} <span class="muted">(optional)</span>{% endif %}</legend>
+            <input type="text" id="pers-{{ field.id }}" data-pers-input autocomplete="off" spellcheck="false"
+                   aria-describedby="pers-{{ field.id }}-hint" {% if field.required %}required{% endif %}>
+            <p class="help" id="pers-{{ field.id }}-hint">
+              Höchstens {{ field.maxLength }} Zeichen.{% if field.surcharge != "0.00" %} Aufpreis {{ field.surcharge|euro }}.{% endif %}
+            </p>
+            {% if field.colors|length > 1 %}
+              <div class="color-choice" role="radiogroup" aria-label="Schriftfarbe">
+                {% for color in field.colors %}
+                  <label class="color-option">
+                    <input type="radio" name="pers-{{ field.id }}-color" value="{{ color.hex }}" data-pers-color {% if forloop.first %}checked{% endif %}>
+                    <span class="color-dot" style="background: {{ color.hex }}"></span> {{ color.name }}
+                  </label>
+                {% endfor %}
+              </div>
+            {% endif %}
+            <p class="field-error" data-pers-error aria-live="polite"></p>
+            <div class="pers-preview" data-pers-preview>
+              <img data-pers-image alt="Vorschau {{ field.label }}" hidden>
+              <span class="pers-text" data-pers-text></span>
+            </div>
+            <p class="help warn" data-pers-warning aria-live="polite"></p>
+          </fieldset>
+        {% endfor %}
+
         <p class="muted small">Bestellen ist möglich, sobald eine Sammelbestellung läuft.</p>
       </form>
 
@@ -40,5 +68,6 @@
     </div>
   </article>
   {{ data|json_script:"product-data" }}
+  <script src="{% static 'js/personalization.js' %}" defer></script>
   <script src="{% static 'js/product.js' %}" defer></script>
 {% endblock %}

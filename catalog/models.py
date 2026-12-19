@@ -2,9 +2,10 @@ import uuid
 from decimal import Decimal
 from pathlib import Path
 
-from django.core.validators import FileExtensionValidator, MinValueValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 
+from tenants.context import NoTenantError, get_current_tenant
 from tenants.models import TenantAwareModel
 
 IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
@@ -19,8 +20,22 @@ def product_image_upload_to(instance, filename):
     return _tenant_path(instance.product.tenant_id, "products", filename)
 
 
+def _own_tenant_id(instance):
+    """Mandant eines TenantAwareModel; vor dem ersten Speichern der aktive Mandant."""
+    if instance.tenant_id is None:
+        tenant = get_current_tenant()
+        if tenant is None:
+            raise NoTenantError("Upload ohne Mandant.")
+        return tenant.pk
+    return instance.tenant_id
+
+
 def size_chart_upload_to(instance, filename):
-    return _tenant_path(instance.tenant_id, "size-charts", filename)
+    return _tenant_path(_own_tenant_id(instance), "size-charts", filename)
+
+
+def font_upload_to(instance, filename):
+    return _tenant_path(_own_tenant_id(instance), "fonts", filename)
 
 
 def validate_image_size(file):
@@ -197,8 +212,107 @@ class ProductImage(models.Model):
         verbose_name="gilt nur für",
         help_text="Leer: allgemeines Bild. Sonst wird es nur bei passender Auswahl gezeigt, z. B. Farbe = Rot.",
     )
+    shows_personalization = models.BooleanField(
+        "Vorschaubild für Personalisierung",
+        default=False,
+        help_text="Auf diesem Bild wird der Name in der Vorschau eingeblendet, z. B. die Rückenansicht. "
+        "Bei mehreren Farben jede passende Ansicht markieren.",
+    )
 
     class Meta:
         verbose_name = "Artikelbild"
         verbose_name_plural = "Artikelbilder"
         ordering = ["sort_order", "id"]
+
+
+class Font(TenantAwareModel):
+    """Schrift für Personalisierungen. TTF/OTF, weil auch der Server damit Vorschaubilder zeichnet."""
+
+    name = models.CharField("Name", max_length=100)
+    file = models.FileField(
+        "Schriftdatei", upload_to=font_upload_to, validators=[FileExtensionValidator(["ttf", "otf"])]
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta(TenantAwareModel.Meta):
+        verbose_name = "Schrift"
+        verbose_name_plural = "Schriften"
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["tenant", "name"], name="unique_font_name_per_tenant")]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def css_family(self):
+        """Eindeutiger Name für @font-face, unabhängig vom angezeigten Namen."""
+        return f"shopfont-{self.pk}"
+
+
+class PersonalizationField(models.Model):
+    """Ein Personalisierungsfeld am Artikel, aktuell der Name."""
+
+    class TextCase(models.TextChoices):
+        AS_TYPED = "as_typed", "wie eingegeben"
+        UPPER = "upper", "NUR GROSSBUCHSTABEN"
+        LOWER = "lower", "nur kleinbuchstaben"
+        TITLE = "title", "Erster Buchstabe Groß"
+
+    class AllowedChars(models.TextChoices):
+        LETTERS = "letters", "Buchstaben (inkl. Umlaute), Leerzeichen, Bindestrich, Punkt, Apostroph"
+        LETTERS_DIGITS = "letters_digits", "wie Buchstaben, zusätzlich Ziffern"
+        DIGITS = "digits", "nur Ziffern"
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="personalization_fields")
+    label = models.CharField("Bezeichnung", max_length=100, default="Name", help_text="z. B. „Name auf dem Rücken“")
+    required = models.BooleanField("Pflichtfeld", default=False)
+    max_length = models.PositiveSmallIntegerField(
+        "maximale Länge", default=15, validators=[MinValueValidator(1), MaxValueValidator(50)]
+    )
+    allowed_chars = models.CharField(
+        "erlaubte Zeichen", max_length=20, choices=AllowedChars.choices, default=AllowedChars.LETTERS
+    )
+    text_case = models.CharField("Schreibweise", max_length=20, choices=TextCase.choices, default=TextCase.UPPER)
+    font = models.ForeignKey(Font, on_delete=models.PROTECT, related_name="fields", verbose_name="Schrift")
+    surcharge = models.DecimalField(
+        "Aufpreis (€)", max_digits=8, decimal_places=2, default=Decimal("0"), validators=price_validators
+    )
+    # Vorschau-Bereich in Prozent der Bildgröße (links, oben, Breite, Höhe)
+    area_x = models.DecimalField("Bereich links (%)", max_digits=5, decimal_places=2, null=True, blank=True)
+    area_y = models.DecimalField("Bereich oben (%)", max_digits=5, decimal_places=2, null=True, blank=True)
+    area_width = models.DecimalField("Bereich Breite (%)", max_digits=5, decimal_places=2, null=True, blank=True)
+    area_height = models.DecimalField("Bereich Höhe (%)", max_digits=5, decimal_places=2, null=True, blank=True)
+    sort_order = models.PositiveIntegerField("Reihenfolge", default=0)
+
+    class Meta:
+        verbose_name = "Personalisierungsfeld"
+        verbose_name_plural = "Personalisierungsfelder"
+        ordering = ["sort_order", "id"]
+
+    def __str__(self):
+        return self.label
+
+    @property
+    def area(self):
+        """(x, y, Breite, Höhe) in Prozent oder None, wenn kein Bereich festgelegt ist."""
+        values = (self.area_x, self.area_y, self.area_width, self.area_height)
+        return None if any(v is None for v in values) else tuple(float(v) for v in values)
+
+
+class PersonalizationColor(models.Model):
+    field = models.ForeignKey(PersonalizationField, on_delete=models.CASCADE, related_name="colors")
+    name = models.CharField("Name", max_length=50)
+    hex = models.CharField(
+        "Farbwert",
+        max_length=7,
+        validators=[RegexValidator(r"^#[0-9a-fA-F]{6}$", "Bitte als #RRGGBB angeben, z. B. #ffffff.")],
+    )
+    sort_order = models.PositiveIntegerField("Reihenfolge", default=0)
+
+    class Meta:
+        verbose_name = "Schriftfarbe"
+        verbose_name_plural = "Schriftfarben"
+        ordering = ["sort_order", "id"]
+
+    def __str__(self):
+        return self.name

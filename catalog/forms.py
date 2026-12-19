@@ -5,7 +5,20 @@ from django.forms import inlineformset_factory, modelformset_factory
 
 from tenants.forms import TenantModelForm
 
-from .models import Attribute, AttributeValue, Category, Product, ProductImage, ProductOption, Supplier, Variant
+from .models import (
+    Attribute,
+    AttributeValue,
+    Category,
+    Font,
+    PersonalizationColor,
+    PersonalizationField,
+    Product,
+    ProductImage,
+    ProductOption,
+    Supplier,
+    Variant,
+)
+from .personalization import validate_font_file
 
 
 class SupplierForm(TenantModelForm):
@@ -112,7 +125,7 @@ VariantFormSet = modelformset_factory(
 class ProductImageForm(forms.ModelForm):
     class Meta:
         model = ProductImage
-        fields = ["image", "alt_text", "sort_order", "restrict_to"]
+        fields = ["image", "alt_text", "sort_order", "restrict_to", "shows_personalization"]
         widgets = {"restrict_to": forms.CheckboxSelectMultiple}
 
     def __init__(self, product, *args, **kwargs):
@@ -127,4 +140,75 @@ class ProductImageForm(forms.ModelForm):
 
 class ProductImageEditForm(ProductImageForm):
     class Meta(ProductImageForm.Meta):
-        fields = ["alt_text", "sort_order", "restrict_to"]
+        fields = ["alt_text", "sort_order", "restrict_to", "shows_personalization"]
+
+
+# --- Personalisierung ------------------------------------------------------------
+
+
+class FontForm(TenantModelForm):
+    tenant_unique_fields = ("name",)
+
+    class Meta:
+        model = Font
+        fields = ["name", "file"]
+        help_texts = {"file": "TTF oder OTF. Die Lizenz muss die Nutzung im Web erlauben (z. B. Google Fonts)."}
+
+    def clean_file(self):
+        file = self.cleaned_data["file"]
+        if file and hasattr(file, "read"):
+            validate_font_file(file)
+        return file
+
+
+class PersonalizationFieldForm(TenantModelForm):
+    class Meta:
+        model = PersonalizationField
+        fields = [
+            "label",
+            "required",
+            "font",
+            "text_case",
+            "max_length",
+            "allowed_chars",
+            "surcharge",
+            "sort_order",
+            "area_x",
+            "area_y",
+            "area_width",
+            "area_height",
+        ]
+
+    def clean(self):
+        cleaned = super().clean()
+        area = [cleaned.get(f) for f in ("area_x", "area_y", "area_width", "area_height")]
+        if any(v is not None for v in area):
+            if any(v is None for v in area):
+                raise forms.ValidationError("Für den Vorschau-Bereich alle vier Werte angeben oder alle leer lassen.")
+            x, y, w, h = area
+            if min(area) < 0 or w <= 0 or h <= 0 or x + w > 100 or y + h > 100:
+                raise forms.ValidationError("Der Vorschau-Bereich muss innerhalb des Bildes liegen (0–100 %).")
+        return cleaned
+
+
+class PersonalizationColorForm(forms.ModelForm):
+    class Meta:
+        model = PersonalizationColor
+        fields = ["name", "hex", "sort_order"]
+        widgets = {"hex": forms.TextInput(attrs={"type": "color"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Der Farbwähler schickt immer einen Wert; so gelten leere Zusatzzeilen als unverändert.
+        self.fields["hex"].initial = "#000000"
+
+
+PersonalizationColorFormSet = inlineformset_factory(
+    PersonalizationField,
+    PersonalizationColor,
+    form=PersonalizationColorForm,
+    extra=2,
+    min_num=1,
+    validate_min=True,
+    can_delete=True,
+)

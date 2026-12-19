@@ -111,6 +111,16 @@ body {
 .form ul { list-style: none; padding: 0; margin: 0; }
 .form ul label { display: flex; gap: 0.4rem; align-items: center; }
 
+.font-sample { font-size: 1.4rem; }
+.color-dot { display: inline-block; width: 1.1rem; height: 1.1rem; margin-right: 0.2rem; border-radius: 50%; border: 1px solid #c9c9cf; vertical-align: middle; }
+.area-editor { position: relative; touch-action: none; user-select: none; cursor: crosshair; }
+.area-editor img { display: block; width: 100%; height: auto; }
+.area-box { position: absolute; border: 2px dashed var(--brand); background: rgb(31 78 140 / 0.15); pointer-events: none; }
+.server-preview { display: block; max-width: 100%; border-radius: 6px; background: #f2f2f5; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; max-width: none; }
+.form input[type="color"] { padding: 0; width: 3rem; height: 2.2rem; }
+.table input[type="color"] { width: 3rem; height: 2rem; padding: 0; border: 0; background: none; }
+
 /* Shop */
 .product-grid { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
 .product-card { display: grid; gap: 0.25rem; text-decoration: none; color: var(--text); background: #fff; border-radius: var(--radius); padding: 0.5rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
@@ -127,6 +137,14 @@ body {
 .form select { padding: 0.65rem; font: inherit; border: 1px solid #c9c9cf; border-radius: var(--radius); background: #fff; }
 .availability { color: var(--error); min-height: 1.5em; }
 .size-chart img { max-width: 100%; }
+.personalization { border: 1px solid #e0e0e6; border-radius: var(--radius); padding: 0.75rem; margin: 0.75rem 0 0; display: grid; gap: 0.4rem; }
+.personalization input[type="text"] { font-size: 1.1rem; }
+.color-choice { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.color-option { display: flex; align-items: center; gap: 0.3rem; }
+.pers-preview { position: relative; overflow: hidden; border-radius: 6px; background: #fff; }
+.pers-preview img { display: block; width: 100%; height: auto; }
+.pers-preview.neutral { aspect-ratio: 4 / 1; background: #e8e8ec; }
+.pers-text { position: absolute; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; pointer-events: none; }
 
 .messages { list-style: none; padding: 0; }
 .msg { padding: 0.6rem 0.9rem; border-radius: var(--radius); background: #e7eefb; margin-bottom: 0.5rem; }

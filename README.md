@@ -34,6 +34,13 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 - Am **Artikel** wählt man die angebotenen Werte mit Aufpreis. Aus allen Kombinationen entstehen automatisch die **Varianten** (`catalog.services.sync_variants`). Varianten lassen sich als nicht lieferbar markieren oder mit festem Preis versehen.
 - **Preis** = Grundpreis + Aufpreise der gewählten Werte, oder der feste Preis der Variante.
 - **Bilder** können auf Merkmalswerte eingeschränkt werden. Passen eingeschränkte Bilder zur Auswahl, ersetzen sie die allgemeinen. Die Logik steht in `select_images` und gleichlautend in `static/js/product.js`.
+
+### Personalisierung
+- **Schriften** (TTF/OTF) lädt der Mandanten-Admin unter *Verwaltung → Schriften* hoch. Für den ersten Mandanten ist das Caladea Bold, als TTF über Google Fonts erhältlich. Schriften werden vom eigenen Server ausgeliefert, nicht von Google.
+- **Personalisierungsfeld am Artikel:** Bezeichnung, Schrift, Schreibweise, maximale Länge, erlaubte Zeichen, Aufpreis, eine oder mehrere Schriftfarben, optional ein Vorschau-Bereich in Prozent des Bildes.
+- **Vorschau:** Artikelbilder mit „Vorschaubild für Personalisierung“ zeigen den Namen im markierten Bereich. Bei mehreren Farben markiert man jede passende Ansicht, die Auswahl folgt dann der gewählten Farbe. Ohne Bild erscheint der Name auf neutralem Hintergrund.
+- Die Regeln (Normalisierung, erlaubte Zeichen, Schriftgröße) gibt es zweimal: in `catalog/personalization.py` für Server-Vorschau und Prüfung, in `static/js/personalization.js` für die Live-Vorschau. Beide müssen übereinstimmen.
+- Die Server-Vorschau (`…/personalization/<id>/preview.png?text=…`) ist für Bestellbestätigungen und Listen gedacht.
 - Anmeldung ist nur mit bestätigter E-Mail und aktivem Zugang (`Membership`) zum jeweiligen Mandanten möglich. Sitzungen gelten nur für eine Subdomain.
 
 ### Registrierung und Freischaltung

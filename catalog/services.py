@@ -69,7 +69,12 @@ def catalog_data(product):
         )
 
     images = [
-        {"url": image.image.url, "alt": image.alt_text or product.name, "restrict": [v.pk for v in image.restrict_to.all()]}
+        {
+            "url": image.image.url,
+            "alt": image.alt_text or product.name,
+            "restrict": [v.pk for v in image.restrict_to.all()],
+            "preview": image.shows_personalization,
+        }
         for image in product.images.prefetch_related("restrict_to")
     ]
 
@@ -77,7 +82,34 @@ def catalog_data(product):
         {"id": attribute.pk, "name": attribute.name, "values": [{"id": o.value_id, "label": o.value.value} for o in options]}
         for attribute, options in groups.items()
     ]
-    return {"attributes": attributes, "variants": variants, "images": images}
+    personalization = [
+        {
+            "id": field.pk,
+            "label": field.label,
+            "required": field.required,
+            "maxLength": field.max_length,
+            "allowed": field.allowed_chars,
+            "case": field.text_case,
+            "surcharge": str(field.surcharge),
+            "fontUrl": field.font.file.url,
+            "fontFamily": field.font.css_family,
+            "colors": [{"name": c.name, "hex": c.hex} for c in field.colors.all()],
+            "area": field.area,
+        }
+        for field in product.personalization_fields.select_related("font").prefetch_related("colors")
+    ]
+    return {"attributes": attributes, "variants": variants, "images": images, "personalization": personalization}
+
+
+def preview_image_for(product, selected_value_ids):
+    """Das Vorschaubild für die Personalisierung passend zur Auswahl, oder None."""
+    candidates = [
+        {"image": image, "restrict": [v.pk for v in image.restrict_to.all()]}
+        for image in product.images.filter(shows_personalization=True).prefetch_related("restrict_to")
+    ]
+    # Passt keins zur (Teil-)Auswahl, lieber irgendeine Ansicht als gar keine zeigen.
+    matching = select_images(candidates, selected_value_ids) or candidates
+    return matching[0]["image"] if matching else None
 
 
 def variant_price(product, variant, surcharges=None):

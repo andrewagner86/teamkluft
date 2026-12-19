@@ -15,6 +15,7 @@
     <a href="#merkmale">Merkmale &amp; Aufpreise</a>
     <a href="#varianten">Varianten ({{ variant_rows|length }})</a>
     <a href="#bilder">Bilder ({{ image_rows|length }})</a>
+    <a href="#personalisierung">Personalisierung ({{ personalization_fields|length }})</a>
   </nav>
 
   <section id="daten" class="panel">
@@ -108,6 +109,30 @@
       {% include "includes/form_fields.html" with form=image_form %}
       <button type="submit" class="button">Hochladen</button>
     </form>
+  </section>
+
+  <section id="personalisierung" class="panel">
+    <h2>Personalisierung</h2>
+    {% if personalization_fields %}
+      <table class="table">
+        <thead><tr><th>Bezeichnung</th><th>Schrift</th><th>Schreibweise</th><th>Farben</th><th>Aufpreis</th><th>Vorschau-Bereich</th></tr></thead>
+        <tbody>
+          {% for f in personalization_fields %}
+            <tr>
+              <td><a href="{% url 'backoffice:personalization_edit' product.pk f.pk %}">{{ f.label }}</a>{% if f.required %} <span class="tag">Pflicht</span>{% endif %}</td>
+              <td>{{ f.font }}</td>
+              <td>{{ f.get_text_case_display }}</td>
+              <td>{% for c in f.colors.all %}<span class="color-dot" style="background: {{ c.hex }}" title="{{ c.name }}"></span>{% endfor %}</td>
+              <td>{{ f.surcharge|euro }}</td>
+              <td>{% if f.area %}festgelegt{% else %}<span class="muted">keiner</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">Dieser Artikel kann nicht personalisiert werden.</p>
+    {% endif %}
+    <a class="button button-secondary" href="{% url 'backoffice:personalization_create' product.pk %}">Personalisierung hinzufügen</a>
   </section>
 
   <form method="post" action="{% url 'backoffice:product_delete' product.pk %}" class="danger-zone">
