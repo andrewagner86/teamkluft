@@ -28,6 +28,10 @@ BASE_DOMAIN = os.environ.get("SHOP_BASE_DOMAIN", "localhost").strip().lower()
 SYSTEM_SUBDOMAIN = os.environ.get("SHOP_SYSTEM_SUBDOMAIN", "admin").strip().lower()
 
 ALLOWED_HOSTS = [BASE_DOMAIN, f".{BASE_DOMAIN}"]
+
+# Anzahl Reverse-Proxys vor dem Shop. Nur dann wird X-Forwarded-For für die IP des
+# Besuchers ausgewertet (Schutz gegen Passwort-Ausprobieren), sonst wäre sie fälschbar.
+TRUSTED_PROXIES = int(os.environ.get("SHOP_TRUSTED_PROXIES", "0"))
 CSRF_TRUSTED_ORIGINS = [f"https://*.{BASE_DOMAIN}", f"http://*.{BASE_DOMAIN}"] if DEBUG else [f"https://*.{BASE_DOMAIN}"]
 
 # --- Anwendungen -----------------------------------------------------------

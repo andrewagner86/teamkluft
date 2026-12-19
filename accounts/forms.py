@@ -4,6 +4,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.urls import reverse
 from django.utils.html import format_html
 
+from . import throttle
 from .models import Membership, User
 
 STATUS_MESSAGES = {
@@ -13,7 +14,39 @@ STATUS_MESSAGES = {
 }
 
 
-class TenantAuthenticationForm(AuthenticationForm):
+class ThrottledLoginMixin:
+    """Sperrt die Anmeldung nach zu vielen falschen Passwörtern, unabhängig davon, ob das Konto existiert.
+
+    Auch das richtige Passwort wird während der Sperre abgelehnt, sonst ließe sich weiter raten.
+    """
+
+    def _throttle_checks(self):
+        email = (self.cleaned_data.get("username") or "").lower()
+        ip = throttle.client_ip(self.request) if self.request else "unbekannt"
+        return [("login_account_ip", f"{email}|{ip}"), ("login_account", email), ("login_ip", ip)]
+
+    def clean(self):
+        if not (self.cleaned_data.get("username") and self.cleaned_data.get("password")):
+            return super().clean()
+        checks = self._throttle_checks()
+        wait = throttle.wait_any(checks)
+        if wait:
+            raise forms.ValidationError(
+                f"Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuche es in {throttle.minutes_text(wait)} erneut "
+                "oder setze dein Passwort zurück.",
+                code="throttled",
+            )
+        try:
+            cleaned = super().clean()
+        except forms.ValidationError:
+            if self.user_cache is None:  # falsches Passwort oder unbekannte E-Mail
+                throttle.hit(checks)
+            raise
+        throttle.clear(checks[:1])
+        return cleaned
+
+
+class TenantAuthenticationForm(ThrottledLoginMixin, AuthenticationForm):
     """Anmeldung nur mit bestätigter E-Mail und aktivem Zugang zum Mandanten der Subdomain."""
 
     username = forms.EmailField(label="E-Mail", widget=forms.EmailInput(attrs={"autofocus": True}))

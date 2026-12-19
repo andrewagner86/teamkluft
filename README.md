@@ -66,6 +66,13 @@ Der erste Mandanten-Admin wird in der Systemverwaltung angelegt: Konto anlegen u
 
 Ohne `EMAIL_HOST` werden Mails nur in die Konsole bzw. ins Container-Log geschrieben. Dort findet man in der Entwicklung die Bestätigungslinks.
 
+### Schutz gegen Passwort-Ausprobieren und Mail-Spam
+- `accounts/throttle.py` zählt Versuche in der Datenbank (`ThrottleEvent`), damit alle Worker denselben Stand sehen.
+- Anmeldung (Shop und Systemverwaltung): Sperre nach 5 Fehlversuchen für Konto und IP in 15 Minuten, nach 20 für ein Konto von beliebigen IPs pro Stunde und nach 30 von einer IP in 15 Minuten. Während der Sperre wird auch das richtige Passwort abgelehnt. Unbekannte E-Mail-Adressen werden genauso behandelt, damit sich nicht prüfen lässt, welche Konten es gibt. Eine erfolgreiche Anmeldung setzt den Zähler für Konto und IP zurück.
+- Passwort-Reset, erneuter Bestätigungslink und „bereits registriert“-Hinweis: höchstens 3 Mails pro Adresse und 10 pro IP und Stunde. Die Antwortseite ist dieselbe, es wird nur keine Mail mehr verschickt. Registrierungen: höchstens 10 pro IP und Stunde.
+- Hinter einem Reverse-Proxy muss `SHOP_TRUSTED_PROXIES` gesetzt sein, sonst sehen alle Besucher wie die IP des Proxys aus. IPv6-Adressen werden als /64-Netz gezählt.
+- Sperre aufheben: in der Systemverwaltung unter „Fehlversuche (Sperren)“ die Einträge zur E-Mail löschen. Einträge älter als ein Tag werden automatisch entfernt.
+
 ## Lokale Entwicklung (ohne Docker, mit SQLite)
 
 ```powershell

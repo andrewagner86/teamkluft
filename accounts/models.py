@@ -143,3 +143,19 @@ class Membership(models.Model):
         self.decided_at = timezone.now()
         self.decided_by = by
         self.save(update_fields=["status", "decided_at", "decided_by"])
+
+
+class ThrottleEvent(models.Model):
+    """Ein gezählter Versuch (fehlgeschlagene Anmeldung, Mailversand …) für die Begrenzung in accounts.throttle."""
+
+    scope = models.CharField(max_length=50)
+    key = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "Fehlversuch"
+        verbose_name_plural = "Fehlversuche (Sperren)"
+        indexes = [models.Index(fields=["scope", "key", "created_at"], name="throttle_lookup")]
+
+    def __str__(self):
+        return f"{self.scope}:{self.key}"

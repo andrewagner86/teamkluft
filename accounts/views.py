@@ -7,6 +7,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from . import throttle
 from .emails import notify_admins_of_pending, send_tenant_mail, send_verification_mail
 from .forms import EmailForm, RegistrationForm
 from .models import Membership, User
@@ -22,11 +23,19 @@ def register(request):
 
     form = RegistrationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
+        ip = throttle.client_ip(request)
+        if not throttle.check_and_hit([("register_ip", ip)]):
+            form.add_error(None, "Von deinem Anschluss kamen gerade sehr viele Registrierungen. Bitte versuche es später erneut.")
+            return render(request, "accounts/register.html", {"form": form}, status=429)
         data = form.cleaned_data
+        mail_allowed = throttle.check_and_hit([("mail_address", data["email"]), ("mail_ip", ip)])
         existing = User.objects.filter(email__iexact=data["email"]).first()
         if existing:
             # Nicht verraten, dass die Adresse schon registriert ist: gleiche Antwort,
-            # aber eine Hinweis-Mail an den Inhaber der Adresse.
+            # aber eine Hinweis-Mail an den Inhaber der Adresse (begrenzt, gegen Mail-Spam).
+            if not mail_allowed:
+                request.session["registered_email"] = data["email"]
+                return redirect("register_done")
             has_access = Membership.objects.filter(user=existing, tenant=tenant).exists()
             send_tenant_mail(request, "already_registered", [existing.email], {"user": existing, "has_access": has_access})
         else:
@@ -75,6 +84,10 @@ class TenantPasswordResetView(PasswordResetView):
     subject_template_name = "emails/password_reset_subject.txt"
 
     def form_valid(self, form):
+        checks = [("mail_address", form.cleaned_data["email"].lower()), ("mail_ip", throttle.client_ip(self.request))]
+        if not throttle.check_and_hit(checks):
+            # Gleiche Antwort wie beim Versand, aber keine weitere Mail
+            return redirect(self.get_success_url())
         self.from_email = formataddr((self.request.tenant.name, settings.DEFAULT_FROM_EMAIL))
         self.extra_email_context = {"tenant": self.request.tenant}
         return super().form_valid(form)
@@ -84,7 +97,9 @@ def resend_verification(request):
     form = EmailForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = User.objects.filter(email__iexact=form.cleaned_data["email"], email_verified_at__isnull=True).first()
-        if user and Membership.objects.filter(user=user, tenant=request.tenant).exists():
+        checks = [("mail_address", form.cleaned_data["email"]), ("mail_ip", throttle.client_ip(request))]
+        allowed = throttle.check_and_hit(checks)
+        if allowed and user and Membership.objects.filter(user=user, tenant=request.tenant).exists():
             send_verification_mail(request, user)
         # Gleiche Antwort in jedem Fall, damit sich nicht prüfen lässt, welche Adressen es gibt.
         request.session["registered_email"] = form.cleaned_data["email"]

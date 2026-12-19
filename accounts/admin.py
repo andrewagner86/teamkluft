@@ -3,7 +3,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.utils import timezone
 
-from .models import Membership, User
+from .models import Membership, ThrottleEvent, User
 
 
 class MembershipInline(admin.TabularInline):
@@ -70,3 +70,19 @@ class MembershipAdmin(admin.ModelAdmin):
     list_filter = ["tenant", "role", "status"]
     search_fields = ["user__email", "user__first_name", "user__last_name", "tenant__name"]
     autocomplete_fields = ["user"]
+
+
+@admin.register(ThrottleEvent)
+class ThrottleEventAdmin(admin.ModelAdmin):
+    """Gezählte Fehlversuche. Löschen hebt eine Sperre sofort auf (z. B. Suche nach der E-Mail)."""
+
+    list_display = ["scope", "key", "created_at"]
+    list_filter = ["scope"]
+    search_fields = ["key"]
+    readonly_fields = ["scope", "key", "created_at"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
