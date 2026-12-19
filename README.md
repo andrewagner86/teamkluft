@@ -91,6 +91,16 @@ $env:DJANGO_DEBUG = "1"
 
 Subdomains von `localhost` funktionieren in Chrome, Firefox und Edge ohne Eintrag in der hosts-Datei.
 
+### Beispieldaten zum Ausprobieren
+
+```powershell
+$env:DJANGO_DEBUG = "1"
+.\.venv\Scripts\python manage.py seed_demo          # einmalig anlegen
+.\.venv\Scripts\python manage.py seed_demo --reset  # Demo-Daten löschen und frisch anlegen
+```
+
+Legt den Mandanten „TSV Musterstadt“ unter http://demo.localhost:8000/ an. Er enthält fünf Artikel mit gezeichneten Platzhalterbildern, Namensdruck auf Trainingsjacke und Funktionsshirt, eine offene Sammelbestellung und eine gelieferte (für Auswertungen und Ausgabe). Dazu kommen Testkonten (`verein@`, `anna@`, `ben@`, `clara@`, `david@`, `system@demo.example`, Passwort `Demo-Passwort-1`). Der Befehl läuft nur mit `DJANGO_DEBUG=1`. Die Platzhalterschrift kennt keine Umlaute, für echte Namen die richtige Schrift hochladen.
+
 Tests:
 
 ```powershell
