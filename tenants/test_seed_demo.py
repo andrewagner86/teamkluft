@@ -2,6 +2,7 @@ import io
 import shutil
 import tempfile
 
+from django.conf import settings
 from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 
@@ -43,7 +44,7 @@ class SeedDemoTests(TestCase):
     def test_demo_pages_render(self):
         self.seed()
         tenant = Tenant.objects.get(slug="demo")
-        host = {"host": "demo.localhost"}
+        host = {"host": f"demo.{settings.BASE_DOMAIN}"}
         self.client.force_login(User.objects.get(email="verein@demo.example"))
         past = OrderRound.all_objects.get(tenant=tenant, name="Herbst 2026")
         for path in ["/", f"/products/{Product.all_objects.get(tenant=tenant, name='Trainingsjacke').pk}/",

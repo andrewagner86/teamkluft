@@ -118,6 +118,12 @@ docker compose exec web python manage.py createsuperuser
 
 Beim Start laufen die Migrationen automatisch.
 
+Tests im Container (gegen PostgreSQL):
+
+```sh
+docker compose exec -e DJANGO_DEBUG=1 web python manage.py test
+```
+
 Davor gehört ein Reverse Proxy (z. B. Traefik oder Caddy), der
 - für `*.SHOP_BASE_DOMAIN` ein Wildcard-Zertifikat hat (Let's Encrypt per DNS-Challenge),
 - auf Port `SHOP_PORT` weiterleitet und dabei den Host-Header unverändert lässt,
