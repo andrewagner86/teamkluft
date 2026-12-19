@@ -29,6 +29,7 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
   - Untergeordnete Tabellen (z. B. Merkmalswerte, Varianten, Artikelbilder) tragen keine eigene Mandanten-ID. Sie werden nur über ihr übergeordnetes, mandantengebundenes Objekt geladen.
 - Formulare im Mandantenbereich erben von `tenants.forms.TenantModelForm`. Sonst bieten Auswahlfelder Datensätze aller Mandanten an.
 - Uploads liegen unter `media/tenants/<id>/…` und werden über `/media/` nur auf der Subdomain des jeweiligen Mandanten ausgeliefert.
+- **Mandant löschen** (Systemverwaltung → Mandant → Löschen): Eine Bestätigungsseite zeigt, wie viele Bestellungen, Artikel, Zugänge und Konten betroffen sind, und verlangt die Eingabe der Subdomain. Gelöscht werden alle Daten und Dateien des Mandanten (`tenants/services.py`, in fester Reihenfolge wegen geschützter Verweise). Optional auch die Konten, die zu keinem anderen Mandanten gehören (Systemadmins ausgenommen). Sammel-Löschen über die Liste ist für Mandanten abgeschaltet. Wer die Daten behalten will, schaltet den Mandanten stattdessen inaktiv.
 
 ### Katalog
 - **Merkmale** (Farbe, Größe …) mit Werten werden einmal pro Mandant angelegt.

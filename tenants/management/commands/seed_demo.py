@@ -36,6 +36,7 @@ from orders.models import Order, OrderItem, OrderItemPersonalization, OrderRound
 from orders.services import log
 from tenants.context import tenant_context
 from tenants.models import Tenant
+from tenants.services import delete_tenant
 
 SLUG = "demo"
 EMAIL_DOMAIN = "demo.example"
@@ -130,11 +131,7 @@ class Command(BaseCommand):
     def reset(self, tenant):
         with transaction.atomic():
             if tenant:
-                # Bestellungen schützen Artikel und Runden vor dem Löschen, daher zuerst
-                # Geschützte Verweise (PROTECT) verlangen eine feste Reihenfolge
-                for model in (Order, OrderRound, Product, Font, Attribute, Supplier):
-                    model.all_objects.filter(tenant=tenant).delete()  # Bilddateien räumt catalog.signals auf
-                tenant.delete()  # Kategorien, Zugänge
+                delete_tenant(tenant, delete_accounts=True)  # Reihenfolge und Dateien regelt der Service
             User.objects.filter(email__endswith=f"@{EMAIL_DOMAIN}", orders__isnull=True).delete()
         self.stdout.write("Vorhandene Demo-Daten gelöscht.")
 
