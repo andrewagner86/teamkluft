@@ -8,6 +8,21 @@
   <p>Status: <strong>{{ order.get_status_display }}</strong>
     {% if order.submitted_at and order.status == "submitted" %} · abgeschickt am {{ order.submitted_at|date:"d.m.Y, H:i" }} Uhr{% endif %}</p>
   {% if order.order_round.note %}<div class="msg">{{ order.order_round.note|linebreaksbr }}</div>{% endif %}
+  {% if order.status == "submitted" %}
+    {% if order.is_picked_up %}
+      <div class="msg msg-success">Abgeholt am {{ order.picked_up_at|date:"d.m.Y" }}{% if order.is_paid %} · bezahlt{% endif %}. Danke!</div>
+    {% elif order.order_round.pickup_slots.all %}
+      <section class="panel">
+        <h2>Abholung</h2>
+        <ul>
+          {% for slot in order.order_round.pickup_slots.all %}
+            <li>{{ slot.when }}{% if slot.location %}, {{ slot.location }}{% endif %}{% if slot.note %} <span class="muted">– {{ slot.note }}</span>{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% if order.is_paid %}<p class="muted small">Bereits bezahlt.</p>{% endif %}
+      </section>
+    {% endif %}
+  {% endif %}
 
   {% if order.items.all %}
     {% include "orders/_items.html" with editable=False %}

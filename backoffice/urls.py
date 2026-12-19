@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import catalog_views, order_views, views
+from . import catalog_views, handout_views, order_views, views
 
 app_name = "backoffice"
 
@@ -16,8 +16,16 @@ urlpatterns = [
     path("rounds/<int:pk>/", order_views.round_detail, name="round_detail"),
     path("rounds/<int:pk>/edit/", order_views.round_edit, name="round_edit"),
     path("rounds/<int:pk>/delete/", order_views.round_delete, name="round_delete"),
+    path("rounds/<int:pk>/handout/", handout_views.handout, name="round_handout"),
+    path("rounds/<int:pk>/announce-pickup/", handout_views.announce_pickup, name="round_announce_pickup"),
+    path("rounds/<int:pk>/reports/<slug:report>.<slug:fmt>", handout_views.report, name="round_report"),
     path("rounds/<int:pk>/<slug:action>/", order_views.round_action, name="round_action"),
-    path("orders/<int:pk>/", order_views.order_detail, name="order_detail"),
+    path("orders/<int:pk>/", handout_views.order_detail, name="order_detail"),
+    path("orders/<int:pk>/note/", handout_views.order_note, name="order_note"),
+    path("orders/<int:pk>/status/<slug:action>/", handout_views.order_status, name="order_status"),
+    path("orders/<int:pk>/handout/<slug:action>/", handout_views.handout_action, name="order_handout_action"),
+    path("orders/<int:pk>/items/<int:item_pk>/", handout_views.item_edit, name="order_item_edit"),
+    path("orders/<int:pk>/items/<int:item_pk>/delete/", handout_views.item_delete, name="order_item_delete"),
     # Katalog
     path("catalog/products/", catalog_views.products, name="products"),
     path("catalog/products/new/", catalog_views.product_create, name="product_create"),

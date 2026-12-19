@@ -9,8 +9,6 @@ from django.views.decorators.http import require_POST
 from accounts.decorators import member_required
 from accounts.emails import send_tenant_mail
 from catalog.models import Attribute
-from catalog.personalization import render_preview
-from catalog.services import preview_image_for
 from catalog.views import render_product, shop_products
 
 from . import services
@@ -172,7 +170,9 @@ def my_orders(request):
 @member_required
 def order_detail(request, pk):
     order = get_object_or_404(
-        Order.objects.select_related("order_round").prefetch_related("items__personalizations"), pk=pk, user=request.user
+        Order.objects.select_related("order_round").prefetch_related("items__personalizations", "order_round__pickup_slots"),
+        pk=pk,
+        user=request.user,
     )
     return render(request, "orders/order_detail.html", {"order": order})
 
@@ -187,13 +187,9 @@ def personalization_preview(request, pk):
     personalization = get_object_or_404(
         OrderItemPersonalization.objects.select_related("field__font", "item__variant", "item__product"), pk=pk, **lookup
     )
-    if personalization.field is None:
+    png = services.personalization_png(personalization)
+    if png is None:
         raise Http404
-    item = personalization.item
-    image = preview_image_for(item.product, item.variant.value_ids)
-    png = render_preview(
-        personalization.field, personalization.text, personalization.color_hex or "#000000", image.image.path if image else None
-    )
     response = HttpResponse(png, content_type="image/png")
     response["Cache-Control"] = "private, max-age=3600"
     return response

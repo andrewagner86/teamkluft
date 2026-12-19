@@ -38,38 +38,91 @@
   <section class="panel">
     <h2>Stand</h2>
     <p>
-      <strong>{{ counts.submitted }}</strong> abgeschickte Bestellungen · Summe <strong>{{ total|euro }}</strong><br>
+      <strong>{{ counts.submitted }}</strong> abgeschickte Bestellungen · Summe <strong>{{ cash.expected|euro }}</strong><br>
       <span class="muted">{{ counts.draft }} Warenkörbe noch nicht abgeschickt · {{ counts.cancelled }} storniert</span>
     </p>
+    {% if cash.paid or cash.done %}
+      <p>Kasse: <strong>{{ cash.paid|euro }}</strong> eingenommen · offen {{ cash.open|euro }} · {{ cash.done }} von {{ cash.count }} ausgegeben</p>
+    {% endif %}
     {% if summary %}
       <h3>Mengen (abgeschickte Bestellungen)</h3>
-      <table class="table">
-        <thead><tr><th>Artikel</th><th>Variante</th><th>Artikelnummer</th><th>Menge</th></tr></thead>
-        <tbody>
-          {% for row in summary %}
-            <tr><td>{{ row.product_name }}</td><td>{{ row.variant_label|default:"–" }}</td><td>{{ row.supplier_sku }}</td><td>{{ row.quantity }}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Artikel</th><th>Variante</th><th>Artikelnummer</th><th>Menge</th></tr></thead>
+          <tbody>
+            {% for row in summary %}
+              <tr><td>{{ row.product_name }}</td><td>{{ row.variant_label|default:"–" }}</td><td>{{ row.supplier_sku }}</td><td>{{ row.quantity }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Auswertungen</h2>
+    <p class="help">Enthalten nur abgeschickte Bestellungen, immer mit dem aktuellen Stand.</p>
+    <table class="table">
+      <tbody>
+        {% for slug, title in reports.items %}
+          <tr>
+            <td>{{ title }}</td>
+            <td class="actions">
+              <a href="{% url 'backoffice:round_report' order_round.pk slug 'pdf' %}" target="_blank">PDF</a>
+              <a href="{% url 'backoffice:round_report' order_round.pk slug 'xlsx' %}">Excel</a>
+              <a href="{% url 'backoffice:round_report' order_round.pk slug 'csv' %}">CSV</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Abholung</h2>
+    {% if pickup_slots %}
+      <ul>
+        {% for slot in pickup_slots %}
+          <li>{{ slot.when }}{% if slot.location %}, {{ slot.location }}{% endif %}{% if slot.note %} <span class="muted">– {{ slot.note }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Noch keine Abholtermine. <a href="{% url 'backoffice:round_edit' order_round.pk %}">Eintragen</a></p>
+    {% endif %}
+    <div class="card-actions">
+      <a class="button" href="{% url 'backoffice:round_handout' order_round.pk %}">Ausgabe öffnen</a>
+      {% if pickup_slots and counts.submitted %}
+        <form method="post" action="{% url 'backoffice:round_announce_pickup' order_round.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="button button-secondary">Abholtermine {% if order_round.pickup_announced_at %}erneut {% endif %}verschicken</button>
+        </form>
+      {% endif %}
+    </div>
+    {% if order_round.pickup_announced_at %}
+      <p class="muted small">Zuletzt verschickt am {{ order_round.pickup_announced_at|date:"d.m.Y, H:i" }} Uhr (an alle, die noch nicht abgeholt haben).</p>
     {% endif %}
   </section>
 
   <section class="panel">
     <h2>Bestellungen</h2>
     {% if submitted_orders %}
-      <table class="table">
-        <thead><tr><th>Besteller</th><th>Artikel</th><th>Summe</th><th>abgeschickt</th></tr></thead>
-        <tbody>
-          {% for o in submitted_orders %}
-            <tr>
-              <td><a href="{% url 'backoffice:order_detail' o.pk %}">{{ o.user.get_full_name|default:o.user.email }}</a></td>
-              <td>{{ o.item_count }}</td>
-              <td>{{ o.total|euro }}</td>
-              <td>{{ o.submitted_at|date:"d.m.Y H:i" }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Besteller</th><th>Artikel</th><th>Summe</th><th>abgeschickt</th><th>bezahlt</th><th>abgeholt</th></tr></thead>
+          <tbody>
+            {% for o in submitted_orders %}
+              <tr>
+                <td><a href="{% url 'backoffice:order_detail' o.pk %}">{{ o.customer_name }}</a></td>
+                <td>{{ o.item_count }}</td>
+                <td>{{ o.total|euro }}</td>
+                <td>{{ o.submitted_at|date:"d.m.Y H:i" }}</td>
+                <td>{% if o.is_paid %}✓{% if o.open_amount %} <span class="warn">(Differenz {{ o.open_amount|euro }})</span>{% endif %}{% endif %}</td>
+                <td>{% if o.is_picked_up %}✓{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
       <p class="muted">Noch keine abgeschickten Bestellungen.</p>
     {% endif %}

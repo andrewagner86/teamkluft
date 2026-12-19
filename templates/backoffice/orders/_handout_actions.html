@@ -1,0 +1,38 @@
+{% load catalog_tags %}
+{# Ausgabe-Knöpfe einer Bestellung. Erwartet order und next_url. #}
+<div class="handout-actions">
+  {% if not order.is_paid and not order.is_picked_up %}
+    <form method="post" action="{% url 'backoffice:order_handout_action' order.pk 'hand_out' %}">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+      <button type="submit" class="button button-big">Bezahlt &amp; abgeholt · {{ order.total|euro }}</button>
+    </form>
+  {% endif %}
+  {% if order.is_paid and order.open_amount %}
+    <form method="post" action="{% url 'backoffice:order_handout_action' order.pk 'settle' %}">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+      <button type="submit" class="button">{% if order.open_amount > 0 %}Differenz {{ order.open_amount|euro }} kassiert{% else %}{{ order.refund_amount|euro }} erstattet{% endif %}</button>
+    </form>
+  {% endif %}
+  <div class="handout-toggles">
+    {% if order.is_paid %}
+      <span class="status-ok">bezahlt {{ order.paid_amount|euro }}</span>
+      <form method="post" action="{% url 'backoffice:order_handout_action' order.pk 'unpaid' %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}"><button type="submit" class="link">zurücknehmen</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'backoffice:order_handout_action' order.pk 'paid' %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}"><button type="submit" class="button button-secondary">nur bezahlt</button>
+      </form>
+    {% endif %}
+    {% if order.is_picked_up %}
+      <span class="status-ok">abgeholt {{ order.picked_up_at|date:"d.m. H:i" }}</span>
+      <form method="post" action="{% url 'backoffice:order_handout_action' order.pk 'not_picked_up' %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}"><button type="submit" class="link">zurücknehmen</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'backoffice:order_handout_action' order.pk 'picked_up' %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}"><button type="submit" class="button button-secondary">nur abgeholt</button>
+      </form>
+    {% endif %}
+  </div>
+</div>

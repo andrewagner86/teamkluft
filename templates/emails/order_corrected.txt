@@ -1,0 +1,13 @@
+{% load catalog_tags %}{% autoescape off %}Hallo {{ user.first_name }},
+
+wir haben an deiner Bestellung in der Sammelbestellung „{{ order.order_round.name }}“ etwas geändert:
+
+{{ item.product_name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %}{% for change in changes %}
+- {{ change }}{% endfor %}
+
+Neue Summe: {{ order.total|euro }}
+
+Deine Bestellung: {{ order_url }}
+
+Bei Fragen wende dich bitte an den Verein.
+{% endautoescape %}

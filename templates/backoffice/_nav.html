@@ -1,7 +1,7 @@
 {% with name=request.resolver_match.url_name %}
 <nav class="subnav">
   <a href="{% url 'backoffice:members' %}" class="{% if 'member' in name or name == 'grant_access' %}active{% endif %}">Zugänge</a>
-  <a href="{% url 'backoffice:rounds' %}" class="{% if 'round' in name or name == 'order_detail' %}active{% endif %}">Sammelbestellungen</a>
+  <a href="{% url 'backoffice:rounds' %}" class="{% if 'round' in name or 'order' in name %}active{% endif %}">Sammelbestellungen</a>
   <a href="{% url 'backoffice:products' %}" class="{% if 'product' in name or 'personalization' in name %}active{% endif %}">Artikel</a>
   <a href="{% url 'backoffice:attributes' %}" class="{% if 'attribute' in name %}active{% endif %}">Merkmale</a>
   <a href="{% url 'backoffice:categories' %}" class="{% if 'categor' in name %}active{% endif %}">Kategorien</a>

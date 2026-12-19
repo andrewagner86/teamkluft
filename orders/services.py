@@ -6,10 +6,11 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from catalog.personalization import clean_text
-from catalog.services import variant_key, variant_price
+from catalog.personalization import clean_text, render_preview
+from catalog.services import preview_image_for, variant_key, variant_price
+from catalog.templatetags.catalog_tags import euro
 
-from .models import Order, OrderItem, OrderItemPersonalization, OrderRound
+from .models import Order, OrderItem, OrderItemPersonalization, OrderLog, OrderRound
 
 
 def current_round():
@@ -127,3 +128,140 @@ def transition_round(order_round, action):
             order_round.save(update_fields=["status"])
     except IntegrityError:
         raise ValidationError("Es ist bereits eine andere Sammelbestellung offen.")
+
+
+def personalization_png(personalization):
+    """Vorschaubild (PNG-Bytes) einer bestellten Personalisierung oder None, wenn das Feld gelöscht wurde."""
+    if personalization.field is None:
+        return None
+    item = personalization.item
+    image = preview_image_for(item.product, item.variant.value_ids)
+    return render_preview(
+        personalization.field,
+        personalization.text,
+        personalization.color_hex or "#000000",
+        image.image.path if image else None,
+    )
+
+
+# --- Ausgabe ---------------------------------------------------------------
+
+
+def log(order, user, message):
+    OrderLog.objects.create(order=order, user=user, message=message[:500])
+
+
+def _require_submitted(order):
+    if order.status != Order.Status.SUBMITTED:
+        raise ValidationError("Nur abgeschickte Bestellungen können ausgegeben werden.")
+
+
+def set_paid(order, user, paid=True):
+    """Bar bezahlt: der aktuelle Gesamtbetrag wird als bezahlt festgehalten."""
+    _require_submitted(order)
+    if paid == order.is_paid:
+        return
+    if paid:
+        order.paid_at, order.paid_amount = timezone.now(), order.total
+        log(order, user, f"Bezahlt: {euro(order.paid_amount)}")
+    else:
+        log(order, user, f"Zahlung über {euro(order.paid_amount)} zurückgenommen")
+        order.paid_at = order.paid_amount = None
+    order.save(update_fields=["paid_at", "paid_amount", "updated_at"])
+
+
+def settle_difference(order, user):
+    """Nach einer Korrektur: Differenz kassiert bzw. erstattet, bezahlter Betrag = aktuelle Summe."""
+    _require_submitted(order)
+    if not order.is_paid or not order.open_amount:
+        return
+    difference = order.open_amount
+    order.paid_amount = order.total
+    order.save(update_fields=["paid_amount", "updated_at"])
+    if difference > 0:
+        log(order, user, f"Differenz {euro(difference)} kassiert")
+    else:
+        log(order, user, f"{euro(-difference)} erstattet")
+
+
+def set_picked_up(order, user, picked_up=True):
+    _require_submitted(order)
+    if picked_up == order.is_picked_up:
+        return
+    order.picked_up_at = timezone.now() if picked_up else None
+    order.save(update_fields=["picked_up_at", "updated_at"])
+    log(order, user, "Abgeholt" if picked_up else "Abholung zurückgenommen")
+
+
+def hand_out(order, user):
+    """Ein Tipp an der Ausgabe: bezahlt und abgeholt."""
+    with transaction.atomic():
+        set_paid(order, user)
+        set_picked_up(order, user)
+
+
+def cash_summary(orders):
+    """Kassenübersicht über abgeschickte Bestellungen einer Runde."""
+    expected = paid = Decimal("0")
+    done = 0
+    for order in orders:
+        expected += order.total
+        paid += order.paid_amount or Decimal("0")
+        done += order.is_paid and order.is_picked_up
+    return {"expected": expected, "paid": paid, "open": expected - paid, "count": len(orders), "done": done}
+
+
+# --- Korrekturen durch Admins ----------------------------------------------
+
+
+def corrections_allowed(order):
+    return order.order_round.status != OrderRound.Status.COMPLETED
+
+
+def _require_corrections_allowed(order):
+    if not corrections_allowed(order):
+        raise ValidationError("Die Sammelbestellung ist abgeschlossen, Korrekturen sind nicht mehr möglich.")
+
+
+def delete_item(item, user):
+    """Entfernt eine Position. Die letzte Position einer abgeschickten Bestellung storniert sie."""
+    order = item.order
+    _require_corrections_allowed(order)
+    with transaction.atomic():
+        item.delete()
+        log(order, user, f"Position entfernt: {item}")
+        if order.status == Order.Status.SUBMITTED and not order.items.exists():
+            order.status = Order.Status.CANCELLED
+            order.save(update_fields=["status", "updated_at"])
+            log(order, user, "Bestellung storniert (keine Positionen mehr)")
+
+
+ORDER_ACTIONS = {
+    # Aktion: (erlaubte Ausgangsstatus, Zielstatus, Beschriftung)
+    "admin_cancel": ({Order.Status.SUBMITTED, Order.Status.DRAFT}, Order.Status.CANCELLED, "Stornieren"),
+    "admin_submit": ({Order.Status.DRAFT, Order.Status.CANCELLED}, Order.Status.SUBMITTED, "Als abgeschickt übernehmen"),
+}
+
+
+def order_actions(order):
+    if not corrections_allowed(order):
+        return []
+    return [(action, label) for action, (sources, _, label) in ORDER_ACTIONS.items() if order.status in sources]
+
+
+def change_order_status(order, user, action):
+    _require_corrections_allowed(order)
+    sources, target, label = ORDER_ACTIONS[action]
+    if order.status not in sources:
+        raise ValidationError("Dieser Statuswechsel ist nicht möglich.")
+    if target == Order.Status.SUBMITTED and not order.items.exists():
+        raise ValidationError("Die Bestellung hat keine Positionen.")
+    if target == Order.Status.CANCELLED and order.is_paid:
+        raise ValidationError("Die Bestellung ist bereits bezahlt. Bitte zuerst die Zahlung zurücknehmen.")
+    order.status = target
+    fields = ["status", "updated_at"]
+    if target == Order.Status.SUBMITTED and not order.submitted_at:
+        order.submitted_at = timezone.now()
+        fields.append("submitted_at")
+    order.save(update_fields=fields)
+    log(order, user, f"Status durch Admin: {order.get_status_display()}")

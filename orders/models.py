@@ -45,6 +45,7 @@ class OrderRound(TenantAwareModel):
         help_text="Keine Auswahl: alle aktiven Artikel sind bestellbar.",
     )
     note = models.TextField("Hinweis für Besteller", blank=True)
+    pickup_announced_at = models.DateTimeField("Abholtermine bekanntgegeben am", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta(TenantAwareModel.Meta):
@@ -83,6 +84,38 @@ class OrderRound(TenantAwareModel):
     def available_actions(self):
         return [(action, label) for action, (sources, _, label) in self.TRANSITIONS.items() if self.status in sources]
 
+    def submitted_orders(self):
+        return self.orders.filter(status=Order.Status.SUBMITTED)
+
+
+WEEKDAYS = ["Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa.", "So."]
+
+
+class PickupSlot(models.Model):
+    """Abholtermin einer Sammelbestellung: Datum, Uhrzeit von–bis, Ort."""
+
+    order_round = models.ForeignKey(OrderRound, on_delete=models.CASCADE, related_name="pickup_slots")
+    date = models.DateField("Datum")
+    start_time = models.TimeField("von")
+    end_time = models.TimeField("bis", null=True, blank=True)
+    location = models.CharField("Ort", max_length=200, blank=True)
+    note = models.CharField("Hinweis", max_length=300, blank=True)
+
+    class Meta:
+        verbose_name = "Abholtermin"
+        verbose_name_plural = "Abholtermine"
+        ordering = ["date", "start_time", "id"]
+
+    def __str__(self):
+        return ", ".join(part for part in (self.when, self.location) if part)
+
+    @property
+    def when(self):
+        time = self.start_time.strftime("%H:%M")
+        if self.end_time:
+            time += "–" + self.end_time.strftime("%H:%M")
+        return f"{WEEKDAYS[self.date.weekday()]} {self.date.strftime('%d.%m.%Y')}, {time} Uhr"
+
 
 class Order(TenantAwareModel):
     """Bestellung eines Kontos in einer Sammelbestellung (genau eine pro Konto und Runde).
@@ -103,6 +136,13 @@ class Order(TenantAwareModel):
     status = models.CharField("Status", max_length=20, choices=Status.choices, default=Status.DRAFT)
     comment = models.TextField("Kommentar", blank=True)
     submitted_at = models.DateTimeField("abgeschickt am", null=True, blank=True)
+    # Ausgabe: bezahlt (bar bei Abholung) und abgeholt
+    paid_at = models.DateTimeField("bezahlt am", null=True, blank=True)
+    paid_amount = models.DecimalField("bezahlter Betrag", max_digits=10, decimal_places=2, null=True, blank=True)
+    picked_up_at = models.DateTimeField("abgeholt am", null=True, blank=True)
+    admin_note = models.TextField(
+        "interne Notiz", blank=True, help_text="Nur für Admins sichtbar, z. B. „Rest bringt Trainer mit“."
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -126,6 +166,44 @@ class Order(TenantAwareModel):
     @property
     def editable(self):
         return self.order_round.accepting_orders
+
+    @property
+    def is_paid(self):
+        return self.paid_at is not None
+
+    @property
+    def is_picked_up(self):
+        return self.picked_up_at is not None
+
+    @property
+    def open_amount(self):
+        """Noch zu zahlender Betrag; negativ, wenn nach einer Korrektur zu viel bezahlt wurde."""
+        return self.total - (self.paid_amount or Decimal("0"))
+
+    @property
+    def refund_amount(self):
+        return max(-self.open_amount, Decimal("0"))
+
+    @property
+    def customer_name(self):
+        return self.user.get_full_name() or self.user.email
+
+
+class OrderLog(models.Model):
+    """Protokoll von Korrekturen und Ausgabe-Aktionen durch Admins."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="log_entries")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    message = models.CharField("Eintrag", max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Protokolleintrag"
+        verbose_name_plural = "Protokoll"
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return self.message
 
 
 class OrderItem(models.Model):

@@ -1,0 +1,51 @@
+{% extends "backoffice/base.html" %}
+{% load catalog_tags %}
+
+{% block page_title %}Ausgabe – {{ order_round.name }}{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% url 'backoffice:round_detail' order_round.pk %}">← {{ order_round.name }}</a></p>
+  <h1>Ausgabe</h1>
+
+  <div class="cash">
+    <div><span class="muted small">Soll</span><strong>{{ summary.expected|euro }}</strong></div>
+    <div><span class="muted small">eingenommen</span><strong>{{ summary.paid|euro }}</strong></div>
+    <div><span class="muted small">offen</span><strong>{{ summary.open|euro }}</strong></div>
+    <div><span class="muted small">ausgegeben</span><strong>{{ summary.done }} / {{ summary.count }}</strong></div>
+  </div>
+
+  <form method="get" class="handout-search">
+    <input type="hidden" name="show" value="{{ show }}">
+    <input type="search" name="q" value="{{ query }}" placeholder="Name, E-Mail, „für“ oder Bestellnummer" aria-label="Suchen" autofocus>
+    <button type="submit" class="button">Suchen</button>
+    {% if query %}<a href="?show={{ show }}">zurücksetzen</a>{% endif %}
+  </form>
+
+  <nav class="tabs">
+    <a href="?show=open{% if query %}&amp;q={{ query|urlencode }}{% endif %}" class="{% if show == 'open' %}active{% endif %}">offen <span class="badge">{{ open_count }}</span></a>
+    <a href="?show=done{% if query %}&amp;q={{ query|urlencode }}{% endif %}" class="{% if show == 'done' %}active{% endif %}">erledigt <span class="badge">{{ done_count }}</span></a>
+    <a href="?show=all{% if query %}&amp;q={{ query|urlencode }}{% endif %}" class="{% if show == 'all' %}active{% endif %}">alle <span class="badge">{{ all_count }}</span></a>
+  </nav>
+
+  {% for order in orders %}
+    <article class="panel handout-card{% if order.is_paid and order.is_picked_up %} handout-done{% endif %}">
+      <div class="page-head">
+        <h2><a href="{% url 'backoffice:order_detail' order.pk %}">{{ order.customer_name }}</a></h2>
+        <span class="muted small">Nr. {{ order.pk }}</span>
+      </div>
+      <ul class="handout-items">
+        {% for item in order.items.all %}
+          <li>
+            <strong>{{ item.quantity }} ×</strong> {{ item.product_name }}{% if item.variant_label %} · {{ item.variant_label }}{% endif %}
+            {% for p in item.personalizations.all %} · <strong>{{ p.text }}</strong>{% endfor %}
+            {% if item.recipient %} <span class="muted">(für {{ item.recipient }})</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      {% if order.admin_note %}<p class="msg small">{{ order.admin_note }}</p>{% endif %}
+      {% include "backoffice/orders/_handout_actions.html" %}
+    </article>
+  {% empty %}
+    <p class="muted">{% if query %}Keine Bestellung gefunden.{% elif show == "open" %}Alles ausgegeben. 🎉{% else %}Keine Bestellungen.{% endif %}</p>
+  {% endfor %}
+{% endblock %}

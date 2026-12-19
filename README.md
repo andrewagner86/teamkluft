@@ -16,7 +16,7 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 | `accounts/` | Konten (Login per E-Mail), Mandanten-Zugänge mit Rolle und Status, Anmeldung |
 | `catalog/` | Katalog: Lieferanten, Kategorien, Merkmale, Artikel, Varianten, Bilder; Shop-Ansicht der Artikel |
 | `orders/` | Sammelbestellungen, Warenkorb, Bestellungen der Besteller |
-| `backoffice/` | Verwaltung für Mandanten-Admins unter `/manage/` (Zugänge, Sammelbestellungen, Katalogpflege) |
+| `backoffice/` | Verwaltung für Mandanten-Admins unter `/manage/` (Zugänge, Sammelbestellungen, Auswertungen, Ausgabe, Katalogpflege) |
 | `templates/emails/` | E-Mail-Vorlagen (Betreff und Text) |
 | `templates/`, `static/` | Oberfläche |
 
@@ -50,6 +50,12 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 - **Positionen** halten Artikelname, Variante, Artikelnummer und Preise beim Vormerken fest. Spätere Katalogänderungen wirken sich nicht aus. Das Feld „für“ (z. B. Name des Kindes) gibt es pro Position.
 - Bereits bestellte Varianten werden beim Ändern der Merkmale nicht gelöscht, sondern als nicht lieferbar markiert. Bestellte Artikel lassen sich nicht löschen.
 - Anmeldung ist nur mit bestätigter E-Mail und aktivem Zugang (`Membership`) zum jeweiligen Mandanten möglich. Sitzungen gelten nur für eine Subdomain.
+
+### Auswertungen und Ausgabe
+- **Auswertungen** (`backoffice/reports.py`): Lieferantenliste (Mengen je Lieferant, Artikelnummer und Variante), Personalisierungsliste (im PDF mit Vorschaubild) und Packliste pro Besteller, jeweils als PDF, Excel und CSV (Semikolon, UTF-8 mit BOM). Sie enthalten nur abgeschickte Bestellungen. Jede Liste wird einmal als `Report` aufgebaut und dann in das gewünschte Format geschrieben.
+- **Abholtermine** (`PickupSlot`): Datum, Uhrzeit von–bis, Ort und Hinweis, gepflegt im Formular der Sammelbestellung. „Abholtermine verschicken“ schickt allen Bestellern, die noch nicht abgeholt haben, eine E-Mail mit Terminen, Positionen und dem zu zahlenden Betrag.
+- **Ausgabe** (`/manage/rounds/<id>/handout/`): Ansicht fürs Handy mit Suche (Name, E-Mail, „für“, Bestellnummer), Kassenübersicht und dem Knopf „Bezahlt & abgeholt“. Beim Bezahlen wird der aktuelle Betrag festgehalten. Ändert sich die Summe danach, zeigt die Ausgabe die Differenz zum Kassieren oder Erstatten.
+- **Korrekturen durch Admins**: Menge, „für“, Preise und Personalisierungstexte einer Position ändern (Texte werden wie im Shop geprüft), Positionen entfernen, vergessene Warenkörbe als abgeschickt übernehmen, Bestellungen stornieren. Optional bekommt der Besteller eine E-Mail. Alles landet im Protokoll der Bestellung (`OrderLog`). Nach „abgeschlossen“ sind keine Korrekturen mehr möglich.
 
 ### Registrierung und Freischaltung
 1. `/account/register/` legt das Konto und einen wartenden Zugang an und schickt einen Bestätigungslink (3 Tage gültig).

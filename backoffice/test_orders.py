@@ -6,6 +6,9 @@ from orders.models import Order, OrderRound
 from orders.tests import OrderTestCase, host
 from tenants.context import tenant_context
 
+# Leeres Abholtermin-Formset, wie es der Browser mitschickt
+NO_PICKUP = {"pickup-TOTAL_FORMS": "0", "pickup-INITIAL_FORMS": "0"}
+
 
 class RoundAdminTests(OrderTestCase):
     def setUp(self):
@@ -16,6 +19,7 @@ class RoundAdminTests(OrderTestCase):
         response = self.post(
             "/manage/rounds/new/",
             {
+                **NO_PICKUP,
                 "name": "Herbst 2027",
                 "starts_at": start.strftime("%Y-%m-%dT%H:%M"),
                 "ends_at": (start + timedelta(days=14)).strftime("%Y-%m-%dT%H:%M"),
@@ -34,6 +38,7 @@ class RoundAdminTests(OrderTestCase):
         response = self.post(
             "/manage/rounds/new/",
             {
+                **NO_PICKUP,
                 "name": "Falsch",
                 "starts_at": start.strftime("%Y-%m-%dT%H:%M"),
                 "ends_at": (start - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"),

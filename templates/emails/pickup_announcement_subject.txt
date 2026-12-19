@@ -1,0 +1,1 @@
+Abholung deiner Bestellung „{{ order.order_round.name }}“

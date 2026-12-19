@@ -2,13 +2,16 @@
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from orders.forms import OrderRoundForm
+from orders.forms import OrderRoundForm, PickupSlotFormSet
 from orders.models import Order, OrderItem, OrderRound
-from orders.services import transition_round
+from orders.services import cash_summary, transition_round
+
+from . import reports
 
 from .decorators import tenant_admin_required
 
@@ -27,11 +30,17 @@ def rounds(request):
 def round_edit(request, pk=None):
     order_round = get_object_or_404(OrderRound.objects, pk=pk) if pk else None
     form = OrderRoundForm(request.POST or None, instance=order_round)
-    if request.method == "POST" and form.is_valid():
-        order_round = form.save()
+    formset = PickupSlotFormSet(request.POST or None, instance=order_round, prefix="pickup")
+    if request.method == "POST" and form.is_valid() and formset.is_valid():
+        with transaction.atomic():
+            order_round = form.save()
+            formset.instance = order_round
+            formset.save()
         messages.success(request, f"Sammelbestellung „{order_round}“ gespeichert.")
         return redirect("backoffice:round_detail", pk=order_round.pk)
-    return render(request, "backoffice/orders/round_form.html", {"form": form, "order_round": order_round})
+    return render(
+        request, "backoffice/orders/round_form.html", {"form": form, "formset": formset, "order_round": order_round}
+    )
 
 
 @require_POST
@@ -86,17 +95,12 @@ def round_detail(request, pk):
         "order_round": order_round,
         "submitted_orders": submitted,
         "counts": counts,
-        "total": sum((o.total for o in submitted), 0),
+        "cash": cash_summary(submitted),
         "summary": summary,
         "actions": order_round.available_actions(),
         "products": order_round.products.all(),
+        "pickup_slots": order_round.pickup_slots.all(),
+        "reports": reports.REPORTS,
     }
     return render(request, "backoffice/orders/round_detail.html", context)
 
-
-@tenant_admin_required
-def order_detail(request, pk):
-    order = get_object_or_404(
-        Order.objects.select_related("order_round", "user").prefetch_related("items__personalizations"), pk=pk
-    )
-    return render(request, "backoffice/orders/order_detail.html", {"order": order})

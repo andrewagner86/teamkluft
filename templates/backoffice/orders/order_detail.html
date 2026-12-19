@@ -1,11 +1,88 @@
 {% extends "backoffice/base.html" %}
+{% load catalog_tags %}
 
 {% block page_title %}Bestellung{% endblock %}
 
 {% block backoffice_content %}
   <p><a href="{% url 'backoffice:round_detail' order.order_round.pk %}">← {{ order.order_round.name }}</a></p>
-  <h1>Bestellung von {{ order.user.get_full_name|default:order.user.email }}</h1>
-  <p>{{ order.user.email }} · {{ order.get_status_display }}{% if order.submitted_at %} · abgeschickt am {{ order.submitted_at|date:"d.m.Y, H:i" }} Uhr{% endif %}</p>
-  {% include "orders/_items.html" with editable=False %}
-  {% if order.comment %}<p>Kommentar: {{ order.comment }}</p>{% endif %}
+  <h1>Bestellung von {{ order.customer_name }}</h1>
+  <p>
+    {{ order.user.email }} · Nr. {{ order.pk }} · <strong>{{ order.get_status_display }}</strong>
+    {% if order.submitted_at %} · abgeschickt am {{ order.submitted_at|date:"d.m.Y, H:i" }} Uhr{% endif %}
+  </p>
+  {% if order.comment %}<div class="msg">Kommentar des Bestellers: {{ order.comment|linebreaksbr }}</div>{% endif %}
+
+  <section class="panel">
+    <h2>Positionen</h2>
+    <ul class="order-items">
+      {% for item in order.items.all %}
+        <li class="order-item">
+          <div class="order-item-main">
+            <strong>{{ item.product_name }}</strong>{% if item.variant_label %} <span class="muted">· {{ item.variant_label }}</span>{% endif %}
+            {% if item.supplier_sku %} <span class="muted small">({{ item.supplier_sku }})</span>{% endif %}
+            {% for p in item.personalizations.all %}
+              <div class="order-item-pers">
+                {{ p.label }}: <strong>{{ p.text }}</strong>{% if p.color_name %} <span class="muted">({{ p.color_name }})</span>{% endif %}
+                {% if p.field_id %}<img src="{% url 'order_personalization_preview' p.pk %}" alt="Vorschau {{ p.text }}" loading="lazy">{% endif %}
+              </div>
+            {% endfor %}
+            {% if item.recipient %}<div class="muted">für {{ item.recipient }}</div>{% endif %}
+            <div class="muted small">{{ item.price_each|euro }} pro Stück{% if item.personalization_price %} (inkl. {{ item.personalization_price|euro }} Personalisierung){% endif %}</div>
+          </div>
+          <div class="order-item-side">
+            <span>{{ item.quantity }} ×</span>
+            <strong class="order-item-total">{{ item.total|euro }}</strong>
+            {% if corrections_allowed %}
+              <a href="{% url 'backoffice:order_item_edit' order.pk item.pk %}">Korrigieren</a>
+              <form method="post" action="{% url 'backoffice:order_item_delete' order.pk item.pk %}">
+                {% csrf_token %}<button type="submit" class="link danger">Entfernen</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+      {% empty %}
+        <li class="muted">Keine Positionen.</li>
+      {% endfor %}
+    </ul>
+    <p class="order-total">Summe: <strong>{{ order.total|euro }}</strong></p>
+    {% if not corrections_allowed %}<p class="muted small">Die Sammelbestellung ist abgeschlossen, Korrekturen sind nicht mehr möglich.</p>{% endif %}
+    {% if status_actions %}
+      <div class="card-actions">
+        {% for action, label in status_actions %}
+          <form method="post" action="{% url 'backoffice:order_status' order.pk action %}">
+            {% csrf_token %}<button type="submit" class="button button-secondary">{{ label }}</button>
+          </form>
+        {% endfor %}
+      </div>
+      {% if order.status == "draft" %}<p class="help">Noch nicht abgeschickt. „Als abgeschickt übernehmen“ zählt den Warenkorb mit, z. B. wenn der Besteller das Abschicken vergessen hat.</p>{% endif %}
+    {% endif %}
+  </section>
+
+  {% if order.status == "submitted" %}
+    <section class="panel">
+      <h2>Ausgabe</h2>
+      {% include "backoffice/orders/_handout_actions.html" %}
+    </section>
+  {% endif %}
+
+  <section class="panel">
+    <h2>Interne Notiz</h2>
+    <form method="post" action="{% url 'backoffice:order_note' order.pk %}" class="form form-wide">
+      {% csrf_token %}
+      {{ note_form.admin_note }}
+      <p class="help">Nur für Admins sichtbar, erscheint auch in der Ausgabe.</p>
+      <button type="submit" class="button button-secondary">Speichern</button>
+    </form>
+  </section>
+
+  {% if log_entries %}
+    <section class="panel">
+      <h2>Protokoll</h2>
+      <ul class="log">
+        {% for entry in log_entries %}
+          <li><span class="muted">{{ entry.created_at|date:"d.m.Y H:i" }}{% if entry.user %} · {{ entry.user.get_full_name|default:entry.user.email }}{% endif %}</span><br>{{ entry.message }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 {% endblock %}

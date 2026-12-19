@@ -1,0 +1,14 @@
+{% load catalog_tags %}{% autoescape off %}Hallo {{ user.first_name }},
+
+deine Bestellung aus der Sammelbestellung „{{ order.order_round.name }}“ kann abgeholt werden.
+
+Abholtermine:{% for slot in slots %}
+- {{ slot.when }}{% if slot.location %}, {{ slot.location }}{% endif %}{% if slot.note %} ({{ slot.note }}){% endif %}{% endfor %}
+
+Deine Bestellung:{% for item in order.items.all %}
+- {{ item.quantity }} × {{ item.product_name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %}{% for p in item.personalizations.all %}, {{ p.label }}: {{ p.text }}{% endfor %}{% if item.recipient %}, für {{ item.recipient }}{% endif %}{% endfor %}
+
+{% if order.is_paid %}{% if order.open_amount > 0 %}Noch zu zahlen: {{ order.open_amount|euro }} (bar bei der Abholung){% else %}Bereits bezahlt.{% endif %}{% else %}Zu zahlen: {{ order.total|euro }} (bar bei der Abholung){% endif %}
+
+Deine Bestellung: {{ order_url }}
+{% endautoescape %}
