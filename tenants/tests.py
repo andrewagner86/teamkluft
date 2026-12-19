@@ -47,6 +47,19 @@ class TenantRoutingTests(TestCase):
         response = self.client.get("/", headers={"host": host(settings.SYSTEM_SUBDOMAIN)})
         self.assertRedirects(response, "/login/?next=/", fetch_redirect_response=False)
 
+    def test_system_admin_logout(self):
+        from accounts.models import User
+
+        User.objects.create_superuser("system@example.org", "Geheim-123456")
+        self.client.login(username="system@example.org", password="Geheim-123456")
+        headers = {"host": host(settings.SYSTEM_SUBDOMAIN)}
+        response = self.client.post("/logout/", headers=headers, follow=True)
+        self.assertEqual(
+            [url for url, _ in response.redirect_chain], ["/home/", "/", "/login/?next=/"]
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
     def test_admin_not_reachable_on_tenant(self):
         response = self.client.get("/login/", headers={"host": host("verein-a")})
         self.assertEqual(response.status_code, 404)
