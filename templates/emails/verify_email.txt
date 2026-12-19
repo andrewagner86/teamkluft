@@ -1,0 +1,11 @@
+{% autoescape off %}Hallo {{ user.first_name }},
+
+danke für deine Registrierung bei {{ tenant.name }}.
+
+Bitte bestätige deine E-Mail-Adresse über diesen Link (3 Tage gültig):
+{{ verify_url }}
+
+Danach prüft der Verein deine Registrierung und schaltet dich frei.
+
+Falls du dich nicht registriert hast, kannst du diese E-Mail ignorieren.
+{% endautoescape %}

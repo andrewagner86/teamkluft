@@ -1,0 +1,6 @@
+{% autoescape off %}Hallo {{ user.first_name }},
+
+dein bestehendes Konto wurde für {{ tenant.name }} freigeschaltet.
+Melde dich dort mit deinen bekannten Zugangsdaten an:
+{{ login_url }}
+{% endautoescape %}

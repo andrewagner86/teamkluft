@@ -23,6 +23,7 @@ class UserManager(BaseUserManager):
     def create_superuser(self, email, password=None, **extra):
         extra["is_staff"] = True
         extra["is_superuser"] = True
+        extra.setdefault("email_verified_at", timezone.now())
         return self._create_user(email, password, **extra)
 
 
@@ -120,3 +121,25 @@ class Membership(models.Model):
     @property
     def is_tenant_admin(self):
         return self.is_active and self.role == self.Role.ADMIN
+
+    # --- Statuswechsel -----------------------------------------------------
+    # Erlaubte Übergänge: Aktion -> (erlaubte Ausgangsstatus, Zielstatus)
+    TRANSITIONS = {
+        "approve": ({Status.PENDING, Status.REJECTED}, Status.ACTIVE),
+        "reject": ({Status.PENDING}, Status.REJECTED),
+        "block": ({Status.ACTIVE}, Status.BLOCKED),
+        "unblock": ({Status.BLOCKED}, Status.ACTIVE),
+    }
+
+    def can(self, action):
+        allowed_from, _ = self.TRANSITIONS[action]
+        return self.status in allowed_from
+
+    def transition(self, action, by):
+        allowed_from, target = self.TRANSITIONS[action]
+        if self.status not in allowed_from:
+            raise ValueError(f"Aktion {action!r} ist im Status {self.status!r} nicht möglich.")
+        self.status = target
+        self.decided_at = timezone.now()
+        self.decided_by = by
+        self.save(update_fields=["status", "decided_at", "decided_by"])

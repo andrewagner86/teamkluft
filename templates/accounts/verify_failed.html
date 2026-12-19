@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+
+{% block title %}Link ungültig – {{ tenant.name }}{% endblock %}
+
+{% block content %}
+  <h1>Link ungültig oder abgelaufen</h1>
+  <p>Der Bestätigungslink ist nicht mehr gültig. <a href="{% url 'resend_verification' %}">Neuen Link anfordern</a></p>
+{% endblock %}

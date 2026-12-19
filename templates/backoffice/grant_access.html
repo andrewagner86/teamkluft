@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Konto berechtigen – Verwaltung – {{ tenant.name }}{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'backoffice:members' %}">← Zugänge</a></p>
+  <h1>Bestehendes Konto berechtigen</h1>
+  <p>Hat jemand schon ein Konto, z. B. aus einem anderen Shop dieser Installation, bekommt er hier direkt Zugang zu {{ tenant.name }}.
+     Die Person meldet sich mit ihren bekannten Zugangsdaten an und wird per E-Mail informiert.</p>
+  <form method="post" class="form">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button type="submit" class="button">Zugang erteilen</button>
+  </form>
+{% endblock %}

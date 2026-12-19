@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Bestätigungslink anfordern – {{ tenant.name }}{% endblock %}
+
+{% block content %}
+  <h1>Bestätigungslink anfordern</h1>
+  <form method="post" class="form">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button type="submit" class="button">Link senden</button>
+  </form>
+{% endblock %}

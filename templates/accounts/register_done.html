@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}E-Mail prüfen – {{ tenant.name }}{% endblock %}
+
+{% block content %}
+  <h1>Bitte prüfe dein Postfach</h1>
+  <p>Wir haben eine E-Mail an <strong>{{ email|default:"deine Adresse" }}</strong> geschickt.
+     Klicke auf den Link darin, um deine Adresse zu bestätigen. Der Link ist 3 Tage gültig.</p>
+  <p class="muted">Keine E-Mail bekommen? Schau auch im Spam-Ordner nach oder
+     <a href="{% url 'resend_verification' %}">fordere den Link erneut an</a>.</p>
+{% endblock %}

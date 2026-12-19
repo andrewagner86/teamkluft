@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
+from django.utils import timezone
 
 from .models import Membership, User
 
@@ -55,6 +56,12 @@ class UserAdmin(BaseUserAdmin):
     ]
     add_fieldsets = [(None, {"classes": ["wide"], "fields": ["email", "password1", "password2"]})]
     inlines = [UserInline]
+
+    def save_model(self, request, obj, form, change):
+        # Vom Systemadmin angelegte Konten gelten als bestätigt.
+        if not change and obj.email_verified_at is None:
+            obj.email_verified_at = timezone.now()
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(Membership)

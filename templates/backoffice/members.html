@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Zugänge – Verwaltung – {{ tenant.name }}{% endblock %}
+{% block container_class %} container-wide{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <h1>Zugänge</h1>
+    <a class="button" href="{% url 'backoffice:grant_access' %}">Bestehendes Konto berechtigen</a>
+  </div>
+
+  <nav class="tabs">
+    {% for value, label, count in tabs %}
+      <a href="?status={{ value }}" class="{% if value == status %}active{% endif %}">{{ label }} <span class="badge">{{ count }}</span></a>
+    {% endfor %}
+    <a href="?status=all" class="{% if status == 'all' %}active{% endif %}">alle <span class="badge">{{ total }}</span></a>
+  </nav>
+
+  {% if memberships %}
+    <ul class="cards">
+      {% for m in memberships %}
+        <li class="card">
+          <div class="card-main">
+            <strong>{{ m.user.get_full_name|default:m.user.email }}</strong>
+            {% if m.role == "admin" %}<span class="tag">Admin</span>{% endif %}
+            {% if m == membership %}<span class="tag">du</span>{% endif %}
+            <div class="muted">{{ m.user.email }}{% if not m.user.email_verified %} · <span class="warn">E-Mail noch nicht bestätigt</span>{% endif %}</div>
+            {% if m.team %}<div>Mannschaft / Abteilung: {{ m.team }}</div>{% endif %}
+            {% if m.note %}<div class="note">„{{ m.note }}“</div>{% endif %}
+            <div class="muted small">
+              {{ m.get_status_display }} · registriert {{ m.created_at|date:"d.m.Y" }}
+              {% if m.decided_by %} · zuletzt geändert von {{ m.decided_by }} am {{ m.decided_at|date:"d.m.Y" }}{% endif %}
+            </div>
+          </div>
+          <div class="card-actions">
+            {% with next=request.get_full_path %}
+              {% if m.status == "pending" or m.status == "rejected" %}
+                {% include "backoffice/_action.html" with action="approve" label="Freischalten" style="button" %}
+              {% endif %}
+              {% if m.status == "pending" %}
+                {% include "backoffice/_action.html" with action="reject" label="Ablehnen" style="button button-danger" %}
+              {% endif %}
+              {% if m.status == "active" and m != membership %}
+                {% if m.role == "admin" %}
+                  {% include "backoffice/_action.html" with action="make_customer" label="Admin-Rechte entziehen" style="button button-secondary" %}
+                {% else %}
+                  {% include "backoffice/_action.html" with action="make_admin" label="Zum Admin machen" style="button button-secondary" %}
+                {% endif %}
+                {% include "backoffice/_action.html" with action="block" label="Sperren" style="button button-danger" %}
+              {% endif %}
+              {% if m.status == "blocked" %}
+                {% include "backoffice/_action.html" with action="unblock" label="Entsperren" style="button" %}
+              {% endif %}
+            {% endwith %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">Keine Zugänge in dieser Ansicht.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% autoescape off %}Hallo,
+
+eine neue Registrierung wartet auf Freischaltung:
+
+Name:  {{ membership.user.get_full_name }}
+E-Mail: {{ membership.user.email }}{% if membership.team %}
+Mannschaft / Abteilung: {{ membership.team }}{% endif %}{% if membership.note %}
+Angaben: {{ membership.note }}{% endif %}
+
+Freischalten oder ablehnen:
+{{ review_url }}
+{% endautoescape %}

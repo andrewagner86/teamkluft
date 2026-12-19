@@ -54,6 +54,34 @@ body {
 .form .button { margin-top: 0.75rem; }
 .errors, .field-error { color: var(--error); }
 
+.button-secondary { background: #fff; color: var(--brand); border: 1px solid var(--brand); }
+.button-danger { background: var(--error); }
+.form select, .form textarea { padding: 0.65rem; font: inherit; border: 1px solid #c9c9cf; border-radius: var(--radius); }
+.form .checkbox { display: flex; gap: 0.5rem; align-items: flex-start; }
+.help { margin: 0; font-size: 0.875rem; color: var(--muted); }
+.small { font-size: 0.875rem; }
+.warn { color: var(--error); }
+
+.container-wide { max-width: 64rem; }
+.page-head { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 1rem 0; border-bottom: 1px solid #dcdce0; }
+.tabs a { padding: 0.5rem 0.75rem; text-decoration: none; color: var(--text); border-bottom: 2px solid transparent; }
+.tabs a.active { border-bottom-color: var(--brand); font-weight: 600; }
+.badge { display: inline-block; min-width: 1.5em; padding: 0 0.4em; border-radius: 999px; background: #e4e4e8; font-size: 0.8rem; text-align: center; }
+
+.cards { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.card { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding: 1rem; background: #fff; border-radius: var(--radius); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.card-main { flex: 1 1 20rem; display: grid; gap: 0.2rem; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
+.card-actions form { margin: 0; }
+.card-actions .button { padding: 0.5rem 0.9rem; }
+.tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.45rem; border-radius: 4px; background: #e7eefb; color: var(--brand); font-size: 0.8rem; }
+.note { font-style: italic; }
+
+.site-footer { display: flex; gap: 1rem; justify-content: center; padding: 2rem 1rem; font-size: 0.875rem; }
+.site-footer a { color: var(--muted); }
+
 .messages { list-style: none; padding: 0; }
 .msg { padding: 0.6rem 0.9rem; border-radius: var(--radius); background: #e7eefb; margin-bottom: 0.5rem; }
 .msg-warning, .msg-error { background: #fbe9e7; }

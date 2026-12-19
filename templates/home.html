@@ -7,6 +7,9 @@
     <p class="muted">Hier erscheinen bald die Artikel der laufenden Sammelbestellung.</p>
   {% else %}
     <p>Bitte melde dich an, um Vereinskleidung zu bestellen.</p>
-    <p><a class="button" href="{% url 'login' %}">Anmelden</a></p>
+    <p>
+      <a class="button" href="{% url 'login' %}">Anmelden</a>
+      {% if tenant.registration_open %}<a class="button button-secondary" href="{% url 'register' %}">Registrieren</a>{% endif %}
+    </p>
   {% endif %}
 {% endblock %}

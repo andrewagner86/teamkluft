@@ -30,7 +30,16 @@ class Tenant(models.Model):
         help_text="Der Shop ist unter <subdomain>.<Basisdomain> erreichbar.",
     )
     is_active = models.BooleanField("aktiv", default=True)
-    contact_email = models.EmailField("Kontakt-E-Mail", blank=True)
+    contact_email = models.EmailField(
+        "Kontakt-E-Mail", blank=True, help_text="Erhält Hinweise auf neue Registrierungen, solange es keinen Mandanten-Admin gibt."
+    )
+    registration_open = models.BooleanField(
+        "Selbstregistrierung erlaubt",
+        default=True,
+        help_text="Wenn aus, können nur bestehende Konten berechtigt werden.",
+    )
+    privacy_policy = models.TextField("Datenschutzerklärung", blank=True)
+    imprint = models.TextField("Impressum", blank=True)
     created_at = models.DateTimeField("angelegt am", auto_now_add=True)
 
     class Meta:

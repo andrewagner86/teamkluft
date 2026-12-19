@@ -6,15 +6,12 @@
   <h1>Anmelden</h1>
   <form method="post" class="form">
     {% csrf_token %}
-    {% if form.non_field_errors %}
-      <div class="errors">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
-    {% endif %}
-    {% for field in form %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-      {{ field }}
-      {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-    {% endfor %}
+    {% include "includes/form_fields.html" %}
     <input type="hidden" name="next" value="{{ next }}">
     <button type="submit" class="button">Anmelden</button>
   </form>
+  <p><a href="{% url 'password_reset' %}">Passwort vergessen?</a></p>
+  {% if tenant.registration_open %}
+    <p>Noch kein Zugang? <a href="{% url 'register' %}">Jetzt registrieren</a></p>
+  {% endif %}
 {% endblock %}

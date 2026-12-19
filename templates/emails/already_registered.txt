@@ -1,0 +1,13 @@
+{% autoescape off %}Hallo {{ user.first_name }},
+
+jemand hat versucht, sich mit deiner E-Mail-Adresse bei {{ tenant.name }} zu registrieren.
+Für diese Adresse gibt es bereits ein Konto.
+{% if has_access %}
+Du kannst dich direkt anmelden: {{ login_url }}
+Passwort vergessen? {{ password_reset_url }}
+{% else %}
+Dein Konto hat noch keinen Zugang zu diesem Shop. Bitte wende dich an den Verein,
+damit er dein bestehendes Konto berechtigt. Eine zweite Registrierung ist nicht nötig.
+{% endif %}
+Falls du das nicht warst, kannst du diese E-Mail ignorieren.
+{% endautoescape %}

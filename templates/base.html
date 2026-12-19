@@ -10,6 +10,7 @@
   <header class="site-header">
     <a class="brand" href="{% url 'home' %}">{{ tenant.name|default:"Onlineshop" }}</a>
     <nav>
+      {% if membership.is_tenant_admin %}<a href="{% url 'backoffice:index' %}">Verwaltung</a>{% endif %}
       {% if user.is_authenticated %}
         <span class="user">{{ user.get_short_name }}</span>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="link">Abmelden</button></form>
@@ -19,7 +20,7 @@
     </nav>
   </header>
 
-  <main class="container">
+  <main class="container{% block container_class %}{% endblock %}">
     {% if messages %}
       <ul class="messages">
         {% for message in messages %}<li class="msg msg-{{ message.tags }}">{{ message }}</li>{% endfor %}
@@ -27,5 +28,12 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+
+  {% if tenant %}
+    <footer class="site-footer">
+      <a href="{% url 'imprint' %}">Impressum</a>
+      <a href="{% url 'privacy' %}">Datenschutz</a>
+    </footer>
+  {% endif %}
 </body>
 </html>

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+
+{% block title %}Registrierung – {{ tenant.name }}{% endblock %}
+
+{% block content %}
+  <h1>Registrierung geschlossen</h1>
+  <p>Für diesen Shop ist keine Selbstregistrierung möglich. Bitte wende dich an den Verein{% if tenant.contact_email %} unter <a href="mailto:{{ tenant.contact_email }}">{{ tenant.contact_email }}</a>{% endif %}.</p>
+{% endblock %}

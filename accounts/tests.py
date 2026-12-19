@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.test import TestCase
+from django.utils import timezone
 
 from tenants.models import Tenant
 
@@ -17,7 +18,7 @@ class LoginTests(TestCase):
     def setUpTestData(cls):
         cls.a = Tenant.objects.create(name="Verein A", slug="verein-a")
         cls.b = Tenant.objects.create(name="Verein B", slug="verein-b")
-        cls.user = User.objects.create_user("Max@Example.org", PASSWORD, first_name="Max")
+        cls.user = User.objects.create_user("Max@Example.org", PASSWORD, first_name="Max", email_verified_at=timezone.now())
         cls.membership = Membership.objects.create(user=cls.user, tenant=cls.a, status=Membership.Status.ACTIVE)
 
     def login(self, sub, email="max@example.org"):
@@ -58,6 +59,13 @@ class LoginTests(TestCase):
     def test_blocking_in_one_tenant_does_not_affect_other(self):
         Membership.objects.create(user=self.user, tenant=self.b, status=Membership.Status.BLOCKED)
         self.assertRedirects(self.login("verein-a"), "/", fetch_redirect_response=False)
+
+    def test_unverified_email_cannot_log_in(self):
+        self.user.email_verified_at = None
+        self.user.save()
+        response = self.login("verein-a")
+        self.assertContains(response, "bestätige zuerst deine E-Mail-Adresse")
+        self.assertContains(response, 'href="/konto/bestaetigen/"')  # Link wird nicht maskiert
 
     def test_wrong_password(self):
         response = self.client.post(
