@@ -8,7 +8,7 @@
   <article class="product" data-product>
     <div class="gallery" data-gallery>
       {% for image in initial_images %}
-        <img src="{{ image.url }}" alt="{{ image.alt }}">
+        <img src="{{ image.url }}" srcset="{{ image.srcset }}" sizes="(min-width: 48rem) 50vw, 100vw" alt="{{ image.alt }}">
       {% empty %}
         <div class="no-image">Kein Bild</div>
       {% endfor %}

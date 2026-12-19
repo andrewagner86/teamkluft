@@ -140,7 +140,7 @@ def personalization_png(personalization):
         personalization.field,
         personalization.text,
         personalization.color_hex or "#000000",
-        image.image.path if image else None,
+        image.preview_path if image else None,
     )
 
 

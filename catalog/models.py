@@ -224,6 +224,31 @@ class ProductImage(models.Model):
         verbose_name_plural = "Artikelbilder"
         ordering = ["sort_order", "id"]
 
+    @property
+    def small_url(self):
+        from .images import SMALL, rendition_url
+
+        return rendition_url(self.image, SMALL)
+
+    @property
+    def large_url(self):
+        from .images import LARGE, rendition_url
+
+        return rendition_url(self.image, LARGE)
+
+    @property
+    def srcset(self):
+        from .images import LARGE, SMALL
+
+        return f"{self.small_url} {SMALL}w, {self.large_url} {LARGE}w"
+
+    @property
+    def preview_path(self):
+        """Datei für die serverseitige Personalisierungsvorschau (große Fassung, gleiche Proportionen)."""
+        from .images import LARGE, rendition_path
+
+        return rendition_path(self.image, LARGE)
+
 
 class Font(TenantAwareModel):
     """Schrift für Personalisierungen. TTF/OTF, weil auch der Server damit Vorschaubilder zeichnet."""

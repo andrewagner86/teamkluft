@@ -170,7 +170,7 @@ class PersonalizationAdminTests(TestCase):
         image.image.save("ruecken.png", ContentFile(png_bytes()), save=True)
         response = self.get(self.url(f"{field.pk}/"))
         self.assertContains(response, "data-area-editor")
-        self.assertContains(response, image.image.url)
+        self.assertContains(response, image.large_url)
 
     def test_server_preview(self):
         field = PersonalizationField.objects.create(

@@ -39,7 +39,7 @@
       {% if preview_image %}
         <p class="help">Ziehe auf dem Bild ein Rechteck auf, in dem der Name stehen soll. Die Werte links werden dabei ausgefüllt.</p>
         <div class="area-editor" data-area-editor>
-          <img src="{{ preview_image.image.url }}" alt="" draggable="false">
+          <img src="{{ preview_image.large_url }}" alt="" draggable="false">
           <div class="area-box" data-area-box hidden></div>
         </div>
       {% else %}

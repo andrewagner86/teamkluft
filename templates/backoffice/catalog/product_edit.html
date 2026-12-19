@@ -90,7 +90,7 @@
       <ul class="image-list">
         {% for image, f in image_rows %}
           <li class="image-item">
-            <img src="{{ image.image.url }}" alt="{{ image.alt_text }}">
+            <img src="{{ image.small_url }}" alt="{{ image.alt_text }}">
             <form method="post" action="{% url 'backoffice:product_image_edit' product.pk image.pk %}" class="form">
               {% csrf_token %}
               {% include "includes/form_fields.html" with form=f %}

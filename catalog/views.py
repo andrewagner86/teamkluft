@@ -21,7 +21,10 @@ def product_cards(products):
     """Daten für die Artikelübersicht: Preisspanne und Vorschaubild."""
     cards = []
     for product in products:
-        images = [{"url": i.image.url, "restrict": [v.pk for v in i.restrict_to.all()]} for i in product.images.all()]
+        images = [
+            {"url": i.small_url, "srcset": i.srcset, "restrict": [v.pk for v in i.restrict_to.all()]}
+            for i in product.images.all()
+        ]
         teaser = (select_images(images, []) or images or [None])[0]
         cards.append({"product": product, "price_range": price_range(product), "image": teaser})
     return cards

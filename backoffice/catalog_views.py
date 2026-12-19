@@ -247,7 +247,6 @@ def font_delete(request, pk):
     except ProtectedError:
         messages.error(request, f"„{font}“ wird noch für Personalisierungen verwendet.")
     else:
-        font.file.delete(save=False)
         messages.success(request, f"„{font}“ wurde gelöscht.")
     return redirect("backoffice:fonts")
 
@@ -301,7 +300,7 @@ def personalization_preview(request, pk, field_pk):
     colors = {c.hex.lower(): c.hex for c in field.colors.all()}
     color = colors.get(request.GET.get("color", "").lower()) or next(iter(colors.values()), "#000000")
     image = preview_image_for(product, [int(v) for v in request.GET.getlist("value") if v.isdigit()])
-    png = render_preview(field, text, color, image.image.path if image else None)
+    png = render_preview(field, text, color, image.preview_path if image else None)
     return HttpResponse(png, content_type="image/png")
 
 
@@ -342,7 +341,6 @@ def product_image_edit(request, pk, image_pk):
 @tenant_admin_required
 def product_image_delete(request, pk, image_pk):
     _, image = _get_image(pk, image_pk)
-    image.image.delete(save=False)
-    image.delete()
+    image.delete()  # Dateien räumt catalog.signals auf
     messages.success(request, "Bild gelöscht.")
     return redirect("backoffice:product_edit", pk=pk)

@@ -35,6 +35,8 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 - Am **Artikel** wählt man die angebotenen Werte mit Aufpreis. Aus allen Kombinationen entstehen automatisch die **Varianten** (`catalog.services.sync_variants`). Varianten lassen sich als nicht lieferbar markieren oder mit festem Preis versehen.
 - **Preis** = Grundpreis + Aufpreise der gewählten Werte, oder der feste Preis der Variante.
 - **Bilder** können auf Merkmalswerte eingeschränkt werden. Passen eingeschränkte Bilder zur Auswahl, ersetzen sie die allgemeinen. Die Logik steht in `select_images` und gleichlautend in `static/js/product.js`.
+- **Bildverarbeitung** (`catalog/images.py`, `catalog/signals.py`): Hochgeladene Artikelbilder und Größentabellen werden nach der EXIF-Ausrichtung gedreht, auf höchstens 2000 px verkleinert und neu gespeichert (JPEG, mit Transparenz PNG), wodurch Metadaten wie der GPS-Ort wegfallen. Für Artikelbilder entstehen WebP-Fassungen mit 480 und 1200 px Breite neben dem Original (`abc.jpg` → `abc.w480.webp`). Der Shop nutzt sie per `srcset`, fehlende Fassungen werden beim ersten Abruf erzeugt.
+- **Aufräumen**: Beim Löschen von Bildern, Artikeln (samt Bildern) und Schriften sowie beim Ersetzen einer Datei werden Original und Fassungen gelöscht, erst nach erfolgreichem Abschluss der Transaktion. Für Altlasten: `python manage.py cleanup_media` zeigt verwaiste Dateien unter `tenants/` an, mit `--delete` werden sie gelöscht. Dateien, die jünger als eine Stunde sind, bleiben unberührt.
 
 ### Personalisierung
 - **Schriften** (TTF/OTF) lädt der Mandanten-Admin unter *Verwaltung → Schriften* hoch. Für den ersten Mandanten ist das Caladea Bold, als TTF über Google Fonts erhältlich. Schriften werden vom eigenen Server ausgeliefert, nicht von Google.

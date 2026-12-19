@@ -72,7 +72,8 @@ def catalog_data(product):
 
     images = [
         {
-            "url": image.image.url,
+            "url": image.large_url,
+            "srcset": image.srcset,
             "alt": image.alt_text or product.name,
             "restrict": [v.pk for v in image.restrict_to.all()],
             "preview": image.shows_personalization,

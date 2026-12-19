@@ -121,7 +121,14 @@
     if (images.length && images.map((i) => i.url).join() === current.join()) return;
     gallery.replaceChildren(
       ...(images.length
-        ? images.map((img) => Object.assign(document.createElement("img"), { src: img.url, alt: img.alt }))
+        ? images.map((img) =>
+            Object.assign(document.createElement("img"), {
+              src: img.url,
+              srcset: img.srcset,
+              sizes: "(min-width: 48rem) 50vw, 100vw",
+              alt: img.alt,
+            })
+          )
         : [Object.assign(document.createElement("div"), { className: "no-image", textContent: "Kein Bild" })])
     );
   }
