@@ -1,1 +1,1 @@
-{% autoescape off %}{{ tenant.name }}: Bestellung „{{ order.order_round.name }}“ storniert{% endautoescape %}
+{% autoescape off %}{{ tenant.name }}: Bestellung Nr. {{ order.pk }} („{{ order.order_round.name }}“) storniert{% endautoescape %}

@@ -1,6 +1,6 @@
 {% load catalog_tags %}{% autoescape off %}Hallo {{ user.first_name }},
 
-wir haben an deiner Bestellung in der Sammelbestellung „{{ order.order_round.name }}“ etwas geändert:
+wir haben an deiner Bestellung Nr. {{ order.pk }} in der Sammelbestellung „{{ order.order_round.name }}“ etwas geändert:
 
 {{ item.product_name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %}{% for change in changes %}
 - {{ change }}{% endfor %}

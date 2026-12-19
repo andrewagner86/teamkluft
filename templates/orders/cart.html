@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load catalog_tags %}
 
 {% block title %}Warenkorb – {{ tenant.name }}{% endblock %}
 
 {% block content %}
-  <h1>{% if order.status == "submitted" %}Deine Bestellung{% else %}Warenkorb{% endif %}</h1>
+  <h1>Warenkorb</h1>
   {% if not order_round %}
     <p class="muted">Zurzeit läuft keine Sammelbestellung.</p>
   {% else %}
@@ -13,16 +14,13 @@
     {% endif %}
 
     {% if order and order.items.all %}
-      {% if order.status == "submitted" %}
-        <p class="msg msg-success">Abgeschickt am {{ order.submitted_at|date:"d.m.Y, H:i" }} Uhr.
-          {% if order.editable %}Änderungen bis zum Bestellschluss werden sofort übernommen.{% endif %}</p>
-      {% elif order_round.accepting_orders %}
-        <p class="msg msg-warning">Dein Warenkorb ist noch <strong>nicht abgeschickt</strong>. Nur abgeschickte Bestellungen werden beim Lieferanten bestellt.</p>
+      {% if order_round.accepting_orders %}
+        <p class="msg msg-warning">{% icon "alert-outline" %}<span>Dein Warenkorb ist noch <strong>nicht abgeschickt</strong>. Nur abgeschickte Bestellungen werden beim Lieferanten bestellt.</span></p>
       {% endif %}
 
       {% include "orders/_items.html" with editable=order.editable %}
 
-      {% if order.editable and order.status != "submitted" %}
+      {% if order.editable %}
         <form method="post" action="{% url 'order_submit' order.pk %}" class="form form-wide submit-form">
           {% csrf_token %}
           <label for="comment">Kommentar <span class="muted">(optional)</span></label>
@@ -34,12 +32,22 @@
           <button type="submit" class="button">{% icon "send" %}Bestellung abschicken</button>
         </form>
       {% endif %}
-      {% if order.status == "submitted" %}
-        <p><a href="{% url 'order_detail' order.pk %}">Bestellung ansehen oder stornieren</a></p>
-      {% endif %}
     {% else %}
       <p class="muted">Dein Warenkorb ist leer.</p>
     {% endif %}
     <p><a href="{% url 'home' %}">Weiter einkaufen</a></p>
+
+    {% if submitted %}
+      <section class="panel">
+        <h2>Bereits abgeschickt in dieser Sammelbestellung</h2>
+        <ul class="plain-list">
+          {% for o in submitted %}
+            <li><a href="{% url 'order_detail' o.pk %}">Bestellung Nr. {{ o.pk }}</a>
+              <span class="muted">· {{ o.submitted_at|date:"d.m.Y, H:i" }} Uhr · {{ o.item_count }} Artikel · {{ o.total|euro }}</span></li>
+          {% endfor %}
+        </ul>
+        {% if order_round.accepting_orders %}<p class="muted small">Bis zum Bestellschluss kannst du sie dort noch ändern oder stornieren. Neue Artikel kommen in eine weitere Bestellung.</p>{% endif %}
+      </section>
+    {% endif %}
   {% endif %}
 {% endblock %}

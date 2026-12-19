@@ -1,1 +1,1 @@
-Deine Bestellung „{{ order.order_round.name }}“ wurde geändert
+Deine Bestellung Nr. {{ order.pk }} („{{ order.order_round.name }}“) wurde geändert

@@ -118,10 +118,13 @@ class PickupSlot(models.Model):
 
 
 class Order(TenantAwareModel):
-    """Bestellung eines Kontos in einer Sammelbestellung (genau eine pro Konto und Runde).
+    """Bestellung eines Kontos in einer Sammelbestellung.
 
-    Entwurf = Warenkorb, zählt nicht. Abgeschickte Bestellungen können bis zum
-    Bestellschluss geändert werden, Änderungen gelten sofort.
+    Entwurf = Warenkorb, zählt nicht; pro Konto und Runde gibt es höchstens einen.
+    Jedes Abschicken macht daraus eine eigene Bestellung, ein Konto kann also
+    mehrere pro Runde haben. Abgeschickte Bestellungen können bis zum
+    Bestellschluss geändert oder storniert werden. Bei der Ausgabe werden alle
+    Bestellungen einer Person zusammengefasst (orders.services.Customer).
     """
 
     class Status(models.TextChoices):
@@ -150,7 +153,11 @@ class Order(TenantAwareModel):
         verbose_name = "Bestellung"
         verbose_name_plural = "Bestellungen"
         ordering = ["-created_at"]
-        constraints = [models.UniqueConstraint(fields=["order_round", "user"], name="one_order_per_user_and_round")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["order_round", "user"], condition=Q(status="draft"), name="one_cart_per_user_and_round"
+            )
+        ]
 
     def __str__(self):
         return f"Bestellung {self.pk} – {self.user}"
@@ -165,7 +172,8 @@ class Order(TenantAwareModel):
 
     @property
     def editable(self):
-        return self.order_round.accepting_orders
+        """Besteller dürfen Warenkorb und abgeschickte Bestellung bis zum Bestellschluss ändern."""
+        return self.status != self.Status.CANCELLED and self.order_round.accepting_orders
 
     @property
     def is_paid(self):
@@ -183,6 +191,15 @@ class Order(TenantAwareModel):
     @property
     def refund_amount(self):
         return max(-self.open_amount, Decimal("0"))
+
+    @property
+    def difference(self):
+        """Nach einer Korrektur an einer bezahlten Bestellung: nachzuzahlen (+) oder zu erstatten (−)."""
+        return self.open_amount if self.is_paid else Decimal("0")
+
+    @property
+    def done(self):
+        return self.is_paid and self.is_picked_up and not self.difference
 
     @property
     def customer_name(self):

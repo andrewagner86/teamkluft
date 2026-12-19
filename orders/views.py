@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Count
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -42,23 +41,24 @@ def cart_add(request, product_pk):
         errors = error.message_dict if hasattr(error, "error_dict") else {"__all__": error.messages}
         return render_product(request, product, errors=errors, posted=request.POST, status=400)
 
-    order = item.order
-    if order.status == Order.Status.SUBMITTED:
-        messages.success(request, f"„{item.product_name}“ wurde deiner abgeschickten Bestellung hinzugefügt.")
-    else:
-        messages.success(request, f"„{item.product_name}“ liegt im Warenkorb. Vergiss nicht, die Bestellung abzuschicken.")
+    messages.success(request, f"„{item.product_name}“ liegt im Warenkorb. Vergiss nicht, die Bestellung abzuschicken.")
     return redirect("cart")
 
 
 @member_required
 def cart(request):
     order_round = services.current_round()
-    order = services.get_order(order_round, request.user) if order_round else None
+    order = services.get_cart(order_round, request.user) if order_round else None
     has_personalization = bool(order) and OrderItemPersonalization.objects.filter(item__order=order).exists()
+    submitted = (
+        order_round.submitted_orders().filter(user=request.user).prefetch_related("items").order_by("submitted_at")
+        if order_round
+        else []
+    )
     return render(
         request,
         "orders/cart.html",
-        {"order_round": order_round, "order": order, "has_personalization": has_personalization},
+        {"order_round": order_round, "order": order, "has_personalization": has_personalization, "submitted": submitted},
     )
 
 
@@ -76,7 +76,10 @@ def _own_item(request, pk):
 
 
 def _back_to(order):
-    return reverse("cart") if order.order_round.accepting_orders else reverse("order_detail", args=[order.pk])
+    """Warenkorb-Positionen zurück zum Warenkorb, Positionen abgeschickter Bestellungen zur Bestellung."""
+    if order.status == Order.Status.DRAFT and order.order_round.accepting_orders:
+        return reverse("cart")
+    return reverse("order_detail", args=[order.pk])
 
 
 @require_POST
@@ -93,7 +96,7 @@ def item_update(request, pk):
         item.quantity = quantity
         item.save(update_fields=["quantity"])
         messages.success(request, "Position aktualisiert.")
-    return redirect("cart")
+    return redirect(_back_to(item.order))
 
 
 @require_POST
@@ -111,7 +114,7 @@ def item_delete(request, pk):
         messages.info(request, "Die letzte Position wurde entfernt, deine Bestellung ist damit storniert.")
     else:
         messages.success(request, "Position entfernt.")
-    return redirect("cart")
+    return redirect(_back_to(order))
 
 
 @require_POST
@@ -134,7 +137,9 @@ def order_submit(request, pk):
         [request.user.email],
         {"order": order, "user": request.user, "order_url": request.build_absolute_uri(reverse("order_detail", args=[order.pk]))},
     )
-    messages.success(request, "Danke! Deine Bestellung ist abgeschickt. Du bekommst eine Bestätigung per E-Mail.")
+    messages.success(
+        request, f"Danke! Deine Bestellung Nr. {order.pk} ist abgeschickt. Du bekommst eine Bestätigung per E-Mail."
+    )
     return redirect("order_detail", pk=order.pk)
 
 
@@ -148,19 +153,19 @@ def order_cancel(request, pk):
         messages.error(request, " ".join(error.messages))
         return redirect("order_detail", pk=pk)
     send_tenant_mail(request, "order_cancelled", [request.user.email], {"order": order, "user": request.user})
-    messages.success(request, "Deine Bestellung wurde storniert.")
+    messages.success(request, f"Deine Bestellung Nr. {order.pk} wurde storniert.")
     return redirect("order_detail", pk=pk)
 
 
 @member_required
 def my_orders(request):
-    # Leere Warenkörbe ausblenden
+    # Warenkörbe stehen im Warenkorb, hier nur abgeschickte und stornierte Bestellungen
     orders = (
         Order.objects.filter(user=request.user)
-        .annotate(position_count=Count("items"))
-        .exclude(status=Order.Status.DRAFT, position_count=0)
+        .exclude(status=Order.Status.DRAFT)
         .select_related("order_round")
         .prefetch_related("items")
+        .order_by("-order_round__starts_at", "-submitted_at", "-pk")
     )
     return render(request, "orders/my_orders.html", {"orders": orders})
 
@@ -172,6 +177,8 @@ def order_detail(request, pk):
         pk=pk,
         user=request.user,
     )
+    if order.status == Order.Status.DRAFT:
+        return redirect("cart")
     return render(request, "orders/order_detail.html", {"order": order})
 
 

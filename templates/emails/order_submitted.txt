@@ -1,6 +1,6 @@
 {% load catalog_tags %}{% autoescape off %}Hallo {{ user.first_name }},
 
-danke für deine Bestellung in der Sammelbestellung „{{ order.order_round.name }}“.
+danke für deine Bestellung Nr. {{ order.pk }} in der Sammelbestellung „{{ order.order_round.name }}“.
 {% for item in order.items.all %}
 - {{ item.quantity }} × {{ item.product_name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %}{% for p in item.personalizations.all %}
   {{ p.label }}: {{ p.text }}{% if p.color_name %} ({{ p.color_name }}){% endif %}{% endfor %}
@@ -10,7 +10,7 @@ Summe: {{ order.total|euro }}
 Bezahlt wird bei der Abholung.
 
 Bis zum Bestellschluss am {{ order.order_round.ends_at|date:"d.m.Y" }} um {{ order.order_round.ends_at|date:"H:i" }} Uhr
-kannst du deine Bestellung noch ändern oder stornieren:
+kannst du diese Bestellung noch ändern oder stornieren:
 {{ order_url }}
 {% if order.order_round.note %}
 {{ order.order_round.note }}

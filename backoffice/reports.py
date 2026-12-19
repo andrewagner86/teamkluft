@@ -18,7 +18,7 @@ from django.utils.text import slugify
 from accounts.models import Membership
 from catalog.templatetags.catalog_tags import euro
 from orders.models import Order, OrderItem, OrderItemPersonalization
-from orders.services import personalization_png
+from orders.services import customers, personalization_png
 
 REPORTS = {
     "suppliers": "Lieferantenliste",
@@ -151,15 +151,16 @@ def personalization_report(order_round):
 
 
 def packing_report(order_round):
-    """Eine Liste pro Besteller zum Packen und Abhaken bei der Ausgabe."""
+    """Eine Liste pro Person (alle ihre Bestellungen zusammen) zum Packen und Abhaken bei der Ausgabe."""
     report = Report(
         "Packliste",
         order_round,
         [
+            Column("Nr.", 1.2),
             Column("Menge", 1.4),
-            Column("Artikel", 5.2),
-            Column("Variante", 3.6),
-            Column("Personalisierung", 5.4),
+            Column("Artikel", 4.8),
+            Column("Variante", 3.4),
+            Column("Personalisierung", 4.8),
             Column("Betrag", 2.2, money=True),
         ],
         section_columns=["Besteller", "E-Mail", "Mannschaft / Abteilung"],
@@ -170,27 +171,30 @@ def packing_report(order_round):
         order_round.orders.filter(status=Order.Status.SUBMITTED)
         .select_related("user")
         .prefetch_related("items__personalizations")
-        .order_by("user__last_name", "user__first_name", "user__email")
+        .order_by("user__last_name", "user__first_name", "user__email", "submitted_at", "pk")
     )
     teams = dict(
         Membership.objects.filter(tenant=order_round.tenant, user__orders__in=orders).values_list("user_id", "team")
     )
-    for order in orders:
-        team = teams.get(order.user_id, "")
+    for customer in customers(orders):
+        team = teams.get(customer.user.pk, "")
         rows = [
-            [item.quantity, item.product_name, item.variant_label or "–", _personalization_text(item), item.total]
+            [order.pk, item.quantity, item.product_name, item.variant_label or "–", _personalization_text(item), item.total]
+            for order in customer.orders
             for item in order.items.all()
         ]
+        numbers = ", ".join(str(o.pk) for o in customer.orders)
+        label = "Bestellungen" if len(customer.orders) > 1 else "Bestellung"
         status = []
-        status.append(f"bezahlt {euro(order.paid_amount)}" if order.is_paid else "[  ] bezahlt")
-        status.append("abgeholt" if order.is_picked_up else "[  ] abgeholt")
+        status.append(f"bezahlt {euro(customer.paid_amount)}" if customer.is_paid else "[  ] bezahlt")
+        status.append("abgeholt" if customer.is_picked_up else "[  ] abgeholt")
         report.sections.append(
             Section(
-                order.customer_name,
-                [order.customer_name, order.user.email, team],
-                subheading=" · ".join(part for part in (order.user.email, team, f"Bestellung {order.pk}") if part),
+                customer.customer_name,
+                [customer.customer_name, customer.user.email, team],
+                subheading=" · ".join(part for part in (customer.user.email, team, f"{label} {numbers}") if part),
                 rows=rows,
-                footer=" · ".join([f"Summe {euro(order.total)}", *status]),
+                footer=" · ".join([f"Summe {euro(customer.total)}", *status]),
             )
         )
     return report

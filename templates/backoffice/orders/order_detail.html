@@ -10,6 +10,11 @@
     {{ order.user.email }} · Nr. {{ order.pk }} · <strong>{{ order.get_status_display }}</strong>
     {% if order.submitted_at %} · abgeschickt am {{ order.submitted_at|date:"d.m.Y, H:i" }} Uhr{% endif %}
   </p>
+  {% if other_orders %}
+    <p class="muted small">Weitere Bestellungen von {{ order.customer_name }} in dieser Sammelbestellung:
+      {% for o in other_orders %}<a href="{% url 'backoffice:order_detail' o.pk %}">Nr. {{ o.pk }}</a>{% if o.status != "submitted" %} ({{ o.get_status_display }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}.
+      In der <a href="{% url 'backoffice:round_handout' order.order_round.pk %}?show=all&amp;q={{ order.user.email|urlencode }}">Ausgabe</a> werden sie zusammengefasst.</p>
+  {% endif %}
   {% if order.comment %}<div class="msg">Kommentar des Bestellers: {{ order.comment|linebreaksbr }}</div>{% endif %}
 
   <section class="panel">
@@ -60,7 +65,9 @@
   {% if order.status == "submitted" %}
     <section class="panel">
       <h2>Ausgabe</h2>
-      {% include "backoffice/orders/_handout_actions.html" %}
+      {% url 'backoffice:order_handout_action' order.pk as action_url %}
+      {% include "backoffice/orders/_handout_actions.html" with target=order action_url=action_url %}
+      {% if other_orders %}<p class="help">Gilt nur für diese Bestellung. Für alle Bestellungen der Person auf einmal die Ausgabe-Ansicht nutzen.</p>{% endif %}
     </section>
   {% endif %}
 

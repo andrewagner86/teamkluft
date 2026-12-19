@@ -46,7 +46,7 @@ class TenantDeleteTests(TestCase):
 
     def test_confirmation_page_shows_what_will_be_deleted(self):
         response = self.client.get(self.url, headers=ADMIN_HOST)
-        self.assertContains(response, "5 Bestellungen")
+        self.assertContains(response, "7 Bestellungen")
         self.assertContains(response, "5 Artikel")
         self.assertContains(response, "5 Zugänge")
         self.assertContains(response, "4 Konten gehören nur zu diesem Mandanten")

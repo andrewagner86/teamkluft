@@ -39,7 +39,7 @@ class SeedDemoTests(TestCase):
         self.seed("--reset")
         self.assertEqual(Tenant.objects.filter(slug="demo").count(), 1)
         self.assertEqual(User.objects.filter(email="anna@demo.example").count(), 1)
-        self.assertEqual(Order.all_objects.filter(tenant__slug="demo", status="submitted").count(), 4)
+        self.assertEqual(Order.all_objects.filter(tenant__slug="demo", status="submitted").count(), 6)
 
     def test_demo_pages_render(self):
         self.seed()

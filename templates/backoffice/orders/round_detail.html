@@ -38,11 +38,11 @@
   <section class="panel">
     <h2>Stand</h2>
     <p>
-      <strong>{{ counts.submitted }}</strong> abgeschickte Bestellungen · Summe <strong>{{ cash.expected|euro }}</strong><br>
+      <strong>{{ counts.submitted }}</strong> abgeschickte Bestellungen{% if cash.count %} von {{ cash.count }} Person{{ cash.count|pluralize:"en" }}{% endif %} · Summe <strong>{{ cash.expected|euro }}</strong><br>
       <span class="muted">{{ counts.draft }} Warenkörbe noch nicht abgeschickt · {{ counts.cancelled }} storniert</span>
     </p>
     {% if cash.paid or cash.done %}
-      <p>Kasse: <strong>{{ cash.paid|euro }}</strong> eingenommen · offen {{ cash.open|euro }} · {{ cash.done }} von {{ cash.count }} ausgegeben</p>
+      <p>Kasse: <strong>{{ cash.paid|euro }}</strong> eingenommen · offen {{ cash.open|euro }} · {{ cash.done }} von {{ cash.count }} Personen ausgegeben</p>
     {% endif %}
     {% if summary %}
       <h3>Mengen (abgeschickte Bestellungen)</h3>
@@ -110,15 +110,16 @@
     {% if submitted_orders %}
       <div class="table-scroll">
         <table class="table">
-          <thead><tr><th>Besteller</th><th>Artikel</th><th>Summe</th><th>abgeschickt</th><th>bezahlt</th><th>abgeholt</th></tr></thead>
+          <thead><tr><th>Nr.</th><th>Besteller</th><th>Artikel</th><th>Summe</th><th>abgeschickt</th><th>bezahlt</th><th>abgeholt</th></tr></thead>
           <tbody>
             {% for o in submitted_orders %}
               <tr>
-                <td><a href="{% url 'backoffice:order_detail' o.pk %}">{{ o.customer_name }}</a></td>
+                <td><a href="{% url 'backoffice:order_detail' o.pk %}">{{ o.pk }}</a></td>
+                <td>{{ o.customer_name }}</td>
                 <td>{{ o.item_count }}</td>
                 <td>{{ o.total|euro }}</td>
                 <td>{{ o.submitted_at|date:"d.m.Y H:i" }}</td>
-                <td>{% if o.is_paid %}✓{% if o.open_amount %} <span class="warn">(Differenz {{ o.open_amount|euro }})</span>{% endif %}{% endif %}</td>
+                <td>{% if o.is_paid %}✓{% if o.difference %} <span class="warn">(Differenz {{ o.difference|euro }})</span>{% endif %}{% endif %}</td>
                 <td>{% if o.is_picked_up %}✓{% endif %}</td>
               </tr>
             {% endfor %}

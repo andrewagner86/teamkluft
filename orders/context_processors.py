@@ -1,6 +1,6 @@
 from django.db.models import Sum
 
-from .models import OrderItem
+from .models import Order, OrderItem
 from .services import current_round
 
 
@@ -12,7 +12,9 @@ def shop(request):
     count = 0
     if order_round:
         count = (
-            OrderItem.objects.filter(order__order_round=order_round, order__user=request.user).aggregate(n=Sum("quantity"))["n"]
+            OrderItem.objects.filter(
+                order__order_round=order_round, order__user=request.user, order__status=Order.Status.DRAFT
+            ).aggregate(n=Sum("quantity"))["n"]
             or 0
         )
     return {"current_round": order_round, "cart_count": count}

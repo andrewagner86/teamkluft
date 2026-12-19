@@ -1,5 +1,6 @@
 """Fachlogik für Sammelbestellung und Warenkorb."""
 
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -18,11 +19,12 @@ def current_round():
     return OrderRound.objects.filter(status=OrderRound.Status.OPEN).first()
 
 
-def get_order(order_round, user, create=False):
+def get_cart(order_round, user, create=False):
+    """Der Warenkorb (Bestellung im Entwurf) eines Kontos in der Runde."""
     if create:
-        order, _ = Order.objects.get_or_create(order_round=order_round, user=user)
+        order, _ = Order.objects.get_or_create(order_round=order_round, user=user, status=Order.Status.DRAFT)
         return order
-    return Order.objects.filter(order_round=order_round, user=user).first()
+    return Order.objects.filter(order_round=order_round, user=user, status=Order.Status.DRAFT).first()
 
 
 def add_to_cart(order_round, user, product, value_ids, personalization_inputs, quantity=1):
@@ -67,11 +69,7 @@ def add_to_cart(order_round, user, product, value_ids, personalization_inputs, q
         raise ValidationError(errors)
 
     with transaction.atomic():
-        order = get_order(order_round, user, create=True)
-        if order.status == Order.Status.CANCELLED:
-            order.status = Order.Status.DRAFT
-            order.submitted_at = None
-            order.save(update_fields=["status", "submitted_at", "updated_at"])
+        order = get_cart(order_round, user, create=True)
         item = OrderItem.objects.create(
             order=order,
             product=product,
@@ -96,6 +94,8 @@ def add_to_cart(order_round, user, product, value_ids, personalization_inputs, q
 
 
 def submit(order):
+    if order.status != Order.Status.DRAFT:
+        raise ValidationError("Diese Bestellung ist bereits abgeschickt.")
     if not order.editable:
         raise ValidationError("Der Bestellschluss ist erreicht.")
     if not order.items.exists():
@@ -106,6 +106,8 @@ def submit(order):
 
 
 def cancel(order):
+    if order.status != Order.Status.SUBMITTED:
+        raise ValidationError("Nur abgeschickte Bestellungen können storniert werden.")
     if not order.editable:
         raise ValidationError("Der Bestellschluss ist erreicht. Bitte wende dich an den Verein.")
     order.status = Order.Status.CANCELLED
@@ -199,15 +201,110 @@ def hand_out(order, user):
         set_picked_up(order, user)
 
 
-def cash_summary(orders):
-    """Kassenübersicht über abgeschickte Bestellungen einer Runde."""
-    expected = paid = Decimal("0")
-    done = 0
+@dataclass
+class Customer:
+    """Alle abgeschickten Bestellungen einer Person in einer Runde: eine Tüte, ein Betrag an der Ausgabe."""
+
+    user: object
+    orders: list = field(default_factory=list)
+
+    @property
+    def customer_name(self):
+        return self.orders[0].customer_name
+
+    @property
+    def total(self):
+        return sum((o.total for o in self.orders), Decimal("0"))
+
+    @property
+    def paid_amount(self):
+        return sum((o.paid_amount or Decimal("0") for o in self.orders), Decimal("0"))
+
+    @property
+    def open_amount(self):
+        return self.total - self.paid_amount
+
+    @property
+    def is_paid(self):
+        return all(o.is_paid for o in self.orders)
+
+    @property
+    def partly_paid(self):
+        return not self.is_paid and any(o.is_paid for o in self.orders)
+
+    @property
+    def is_picked_up(self):
+        return all(o.is_picked_up for o in self.orders)
+
+    @property
+    def picked_up_at(self):
+        return max((o.picked_up_at for o in self.orders if o.picked_up_at), default=None)
+
+    @property
+    def difference(self):
+        return sum((o.difference for o in self.orders), Decimal("0"))
+
+    @property
+    def refund_amount(self):
+        return max(-self.difference, Decimal("0"))
+
+    @property
+    def done(self):
+        return all(o.done for o in self.orders)
+
+    def matches(self, query):
+        needle = query.casefold()
+        return (
+            needle in self.customer_name.casefold()
+            or needle in self.user.email.casefold()
+            or any(str(o.pk) == query.lstrip("#") for o in self.orders)
+        )
+
+
+def customers(orders):
+    """Fasst Bestellungen pro Person zusammen, in der Reihenfolge des ersten Auftretens."""
+    grouped = {}
     for order in orders:
-        expected += order.total
-        paid += order.paid_amount or Decimal("0")
-        done += order.is_paid and order.is_picked_up
-    return {"expected": expected, "paid": paid, "open": expected - paid, "count": len(orders), "done": done}
+        grouped.setdefault(order.user_id, Customer(order.user)).orders.append(order)
+    return list(grouped.values())
+
+
+def customer_orders(order_round, user):
+    return list(
+        order_round.submitted_orders()
+        .filter(user=user)
+        .select_related("user", "order_round")
+        .prefetch_related("items__personalizations")
+        .order_by("submitted_at", "pk")
+    )
+
+
+HANDOUT_ACTIONS = {
+    # Aktion: (Funktion pro Bestellung, Meldung)
+    "hand_out": (hand_out, "Bezahlt und abgeholt: {name}."),
+    "paid": (lambda order, user: set_paid(order, user, True), "Bezahlt: {name}."),
+    "unpaid": (lambda order, user: set_paid(order, user, False), "Zahlung zurückgenommen: {name}."),
+    "picked_up": (lambda order, user: set_picked_up(order, user, True), "Abgeholt: {name}."),
+    "not_picked_up": (lambda order, user: set_picked_up(order, user, False), "Abholung zurückgenommen: {name}."),
+    "settle": (settle_difference, "Differenz verbucht: {name}."),
+}
+
+
+def apply_handout_action(orders, user, action):
+    """Führt eine Ausgabe-Aktion für eine Bestellung oder alle Bestellungen einer Person aus."""
+    func = HANDOUT_ACTIONS[action][0]
+    with transaction.atomic():
+        for order in orders:
+            func(order, user)
+
+
+def cash_summary(orders):
+    """Kassenübersicht über abgeschickte Bestellungen einer Runde; gezählt wird pro Person."""
+    people = customers(orders)
+    expected = sum((c.total for c in people), Decimal("0"))
+    paid = sum((c.paid_amount for c in people), Decimal("0"))
+    done = sum(1 for c in people if c.is_paid and c.is_picked_up)
+    return {"expected": expected, "paid": paid, "open": expected - paid, "count": len(people), "done": done}
 
 
 # --- Korrekturen durch Admins ----------------------------------------------

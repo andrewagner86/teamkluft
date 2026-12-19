@@ -27,23 +27,29 @@
     <a href="?show=all{% if query %}&amp;q={{ query|urlencode }}{% endif %}" class="{% if show == 'all' %}active{% endif %}">alle <span class="badge">{{ all_count }}</span></a>
   </nav>
 
-  {% for order in orders %}
-    <article class="panel handout-card{% if order.is_paid and order.is_picked_up %} handout-done{% endif %}">
+  {% for customer in customers %}
+    <article class="panel handout-card{% if customer.done %} handout-done{% endif %}">
       <div class="page-head">
-        <h2><a href="{% url 'backoffice:order_detail' order.pk %}">{{ order.customer_name }}</a></h2>
-        <span class="muted small">Nr. {{ order.pk }}</span>
+        <h2>{{ customer.customer_name }}</h2>
+        <span class="muted small">{{ customer.orders|length }} Bestellung{{ customer.orders|length|pluralize:"en" }} · {{ customer.total|euro }}</span>
       </div>
-      <ul class="handout-items">
-        {% for item in order.items.all %}
-          <li>
-            <strong>{{ item.quantity }} ×</strong> {{ item.product_name }}{% if item.variant_label %} · {{ item.variant_label }}{% endif %}
-            {% for p in item.personalizations.all %} · <strong>{{ p.text }}</strong>{% endfor %}
-            
-          </li>
-        {% endfor %}
-      </ul>
-      {% if order.admin_note %}<p class="msg small">{{ order.admin_note }}</p>{% endif %}
-      {% include "backoffice/orders/_handout_actions.html" %}
+      {% for order in customer.orders %}
+        <div class="handout-order">
+          <a href="{% url 'backoffice:order_detail' order.pk %}" class="small">Bestellung Nr. {{ order.pk }}</a>
+          {% if customer.orders|length > 1 and order.done %}<span class="status-ok small">erledigt</span>{% endif %}
+          <ul class="handout-items">
+            {% for item in order.items.all %}
+              <li>
+                <strong>{{ item.quantity }} ×</strong> {{ item.product_name }}{% if item.variant_label %} · {{ item.variant_label }}{% endif %}
+                {% for p in item.personalizations.all %} · <strong>{{ p.text }}</strong>{% endfor %}
+              </li>
+            {% endfor %}
+          </ul>
+          {% if order.admin_note %}<p class="msg small">{{ order.admin_note }}</p>{% endif %}
+        </div>
+      {% endfor %}
+      {% url 'backoffice:customer_handout_action' order_round.pk customer.user.pk as action_url %}
+      {% include "backoffice/orders/_handout_actions.html" with target=customer action_url=action_url %}
     </article>
   {% empty %}
     <p class="muted">{% if query %}Keine Bestellung gefunden.{% elif show == "open" %}Alles ausgegeben. 🎉{% else %}Keine Bestellungen.{% endif %}</p>

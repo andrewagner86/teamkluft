@@ -65,20 +65,27 @@ def announce_pickup(request, pk):
     if not slots:
         messages.error(request, "Bitte zuerst Abholtermine eintragen.")
         return redirect("backoffice:round_detail", pk=pk)
-    orders = order_round.submitted_orders().select_related("user").prefetch_related("items__personalizations")
+    orders = (
+        order_round.submitted_orders()
+        .select_related("user")
+        .prefetch_related("items__personalizations")
+        .order_by("submitted_at", "pk")
+    )
     sent = 0
-    for order in orders:
-        if order.is_picked_up:
+    orders_url = request.build_absolute_uri(reverse("my_orders"))
+    for customer in services.customers(orders):
+        if customer.is_picked_up:
             continue
         send_tenant_mail(
             request,
             "pickup_announcement",
-            [order.user.email],
+            [customer.user.email],
             {
-                "order": order,
-                "user": order.user,
+                "customer": customer,
+                "order_round": order_round,
+                "user": customer.user,
                 "slots": slots,
-                "order_url": request.build_absolute_uri(reverse("order_detail", args=[order.pk])),
+                "orders_url": orders_url,
             },
         )
         sent += 1
@@ -93,66 +100,68 @@ def announce_pickup(request, pk):
 
 @tenant_admin_required
 def handout(request, pk):
-    """Ausgabe-Ansicht fürs Handy: suchen, „bezahlt und abgeholt“ antippen, Kasse im Blick."""
+    """Ausgabe-Ansicht fürs Handy: pro Person eine Karte mit allen Bestellungen, ein Tipp für alles."""
     order_round = _round(pk)
     orders = list(
         order_round.submitted_orders()
         .select_related("user")
         .prefetch_related("items__personalizations")
-        .order_by("user__last_name", "user__first_name", "user__email")
+        .order_by("user__last_name", "user__first_name", "user__email", "submitted_at", "pk")
     )
     summary = services.cash_summary(orders)
+    people = services.customers(orders)
     query = request.GET.get("q", "").strip()
     show = request.GET.get("show", "open")
     if query:
-        needle = query.casefold()
-        orders = [
-            o for o in orders
-            if needle in o.customer_name.casefold()
-            or needle in o.user.email.casefold()
-            or str(o.pk) == query
-        ]
-    done = [o for o in orders if o.is_paid and o.is_picked_up and not o.open_amount]
-    pending = [o for o in orders if o not in done]
-    visible = {"open": pending, "done": done}.get(show, orders)
+        people = [c for c in people if c.matches(query)]
+    done = [c for c in people if c.done]
+    pending = [c for c in people if not c.done]
+    visible = {"open": pending, "done": done}.get(show, people)
     context = {
         "order_round": order_round,
-        "orders": visible,
+        "customers": visible,
         "summary": summary,
         "query": query,
         "show": show,
         "open_count": len(pending),
         "done_count": len(done),
-        "all_count": len(orders),
+        "all_count": len(people),
         "next_url": request.get_full_path(),
     }
     return render(request, "backoffice/orders/handout.html", context)
 
 
-HANDOUT_ACTIONS = {
-    "hand_out": (lambda order, user: services.hand_out(order, user), "Bezahlt und abgeholt: {name}."),
-    "paid": (lambda order, user: services.set_paid(order, user, True), "Bezahlt: {name}."),
-    "unpaid": (lambda order, user: services.set_paid(order, user, False), "Zahlung zurückgenommen: {name}."),
-    "picked_up": (lambda order, user: services.set_picked_up(order, user, True), "Abgeholt: {name}."),
-    "not_picked_up": (lambda order, user: services.set_picked_up(order, user, False), "Abholung zurückgenommen: {name}."),
-    "settle": (lambda order, user: services.settle_difference(order, user), "Differenz verbucht: {name}."),
-}
+def _run_handout_action(request, orders, name):
+    action = request.POST.get("action", "")
+    if action not in services.HANDOUT_ACTIONS:
+        raise Http404
+    try:
+        services.apply_handout_action(orders, request.user, action)
+    except ValidationError as error:
+        _error(request, error)
+    else:
+        messages.success(request, services.HANDOUT_ACTIONS[action][1].format(name=name))
 
 
 @require_POST
 @tenant_admin_required
-def handout_action(request, pk, action):
-    if action not in HANDOUT_ACTIONS:
-        raise Http404
+def handout_action(request, pk):
+    """Ausgabe-Aktion für eine einzelne Bestellung (aus der Bestellansicht)."""
     order = _order(pk)
-    func, message = HANDOUT_ACTIONS[action]
-    try:
-        func(order, request.user)
-    except ValidationError as error:
-        _error(request, error)
-    else:
-        messages.success(request, message.format(name=order.customer_name))
+    _run_handout_action(request, [order], f"{order.customer_name}, Bestellung Nr. {order.pk}")
     return _redirect_back(request, reverse("backoffice:order_detail", args=[pk]))
+
+
+@require_POST
+@tenant_admin_required
+def customer_handout_action(request, pk, user_pk):
+    """Ausgabe-Aktion für alle abgeschickten Bestellungen einer Person in der Runde."""
+    order_round = _round(pk)
+    orders = services.customer_orders(order_round, user_pk)
+    if not orders:
+        raise Http404
+    _run_handout_action(request, orders, orders[0].customer_name)
+    return _redirect_back(request, reverse("backoffice:round_handout", args=[pk]))
 
 
 # --- Korrekturen -----------------------------------------------------------
@@ -167,6 +176,10 @@ def order_detail(request, pk):
         "corrections_allowed": services.corrections_allowed(order),
         "status_actions": services.order_actions(order),
         "log_entries": order.log_entries.select_related("user")[:50],
+        "other_orders": order.order_round.orders.filter(user=order.user)
+        .exclude(pk=order.pk)
+        .exclude(status=Order.Status.DRAFT)
+        .order_by("submitted_at", "pk"),
         "next_url": request.get_full_path(),
     }
     return render(request, "backoffice/orders/order_detail.html", context)

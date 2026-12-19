@@ -292,6 +292,8 @@ class Command(BaseCommand):
         anna = self.order(current, "anna", Order.Status.SUBMITTED, now - timedelta(days=1), "Bitte zusammen packen.")
         self.item(anna, self.jacket, "Blau", "152", name="Emma")
         self.item(anna, self.shirt, "Blau", "140", quantity=2)
+        anna_later = self.order(current, "anna", Order.Status.SUBMITTED, now - timedelta(hours=3))
+        self.item(anna_later, self.cap)
         ben_cart = self.order(current, "ben", Order.Status.DRAFT)
         self.item(ben_cart, self.hoodie, "Grau", "XL")
 
@@ -311,6 +313,8 @@ class Command(BaseCommand):
         a = self.order(past, "anna", Order.Status.SUBMITTED, submitted)
         self.item(a, self.jacket, "Rot", "M", name="Anna", name_color="Gold")
         self.item(a, self.cap, quantity=2)
+        a2 = self.order(past, "anna", Order.Status.SUBMITTED, submitted + timedelta(days=4))
+        self.item(a2, self.pants, "Schwarz", "M")
         b = self.order(past, "ben", Order.Status.SUBMITTED, submitted)
         self.item(b, self.jacket, "Blau", "XXL", name="Becker")
         self.item(b, self.pants, "Schwarz", "XL")
@@ -337,7 +341,7 @@ Systemverwaltung: http://{settings.SYSTEM_SUBDOMAIN}.{base}:{port}/
 
 Passwort für alle Konten: {PASSWORD}
   verein@{EMAIL_DOMAIN}   Mandanten-Admin (Vera Vorstand)
-  anna@{EMAIL_DOMAIN}     Besteller, Bestellung abgeschickt
+  anna@{EMAIL_DOMAIN}     Besteller, zwei Bestellungen abgeschickt
   ben@{EMAIL_DOMAIN}      Besteller, Warenkorb noch nicht abgeschickt
   clara@{EMAIL_DOMAIN}    Besteller, noch nichts in der laufenden Runde
   david@{EMAIL_DOMAIN}    wartet auf Freischaltung

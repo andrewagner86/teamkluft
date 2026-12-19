@@ -143,11 +143,13 @@ Personalisierte Artikel lassen sich nicht umtauschen. Der Besteller bestätigt d
 - Status-Ablauf:
   `Entwurf → offen → geschlossen → beim Lieferanten bestellt → geliefert → abgeschlossen`
 - **Pro Mandant ist immer nur eine Sammelbestellung gleichzeitig „offen“.** Der Shop verhindert das Öffnen einer zweiten. Eine neue Runde kann aber schon als Entwurf vorbereitet werden, und die Abwicklung einer geschlossenen Runde (Lieferung, Ausgabe) darf parallel zur nächsten offenen Runde laufen.
-- Bis zum Bestellschluss können Besteller ihre Bestellung ändern oder stornieren. Danach ist sie gesperrt. Admins können auch danach noch korrigieren.
+- Ein Besteller kann in einer Runde **mehrere Bestellungen** abschicken, z. B. wenn er etwas vergessen hat. Bis zum Bestellschluss kann er jede davon ändern oder stornieren. Danach ist sie gesperrt. Admins können auch danach noch korrigieren.
 - Es gibt keine Mindestmengen. Jede vorgemerkte Position wird bestellt.
 
 ### 4.7 Bestellung (Vormerkung)
 - gehört zu einem Nutzerkonto und einer Sammelbestellung
+- der Warenkorb ist eine noch nicht abgeschickte Bestellung (höchstens einer pro Konto und Runde); jedes Abschicken erzeugt eine eigene Bestellung mit Nummer und Bestätigungsmail
+- bei Ausgabe, Kasse, Packliste und Abholmail werden alle Bestellungen einer Person zusammengefasst: eine Tüte, ein Betrag
 - Positionen: Variante, Menge, Personalisierungswerte, gespeicherter Preis
 - Status: `vorgemerkt → beim Lieferanten bestellt → abholbereit → abgeholt`
 - Zahlstatus: `offen → bezahlt` mit Betrag, Zahlart (vorerst: bar bei Abholung), Datum und erfassendem Admin

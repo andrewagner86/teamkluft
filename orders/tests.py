@@ -107,7 +107,8 @@ class OrderTestCase(TestCase):
         return self.post(f"/cart/add/{product.pk}/", data)
 
     def order(self, user=None):
-        return Order.all_objects.get(order_round=self.order_round, user=user or self.user)
+        """Die zuletzt angelegte Bestellung (oder der Warenkorb) des Kontos in der Runde."""
+        return Order.all_objects.filter(order_round=self.order_round, user=user or self.user).latest("pk")
 
     def set_deadline_passed(self):
         OrderRound.all_objects.filter(pk=self.order_round.pk).update(ends_at=timezone.now() - timedelta(minutes=1))
@@ -245,14 +246,56 @@ class SubmitAndChangeTests(OrderTestCase):
         self.post(f"/cart/items/{item.pk}/delete/")
         self.assertFalse(OrderItem.objects.exists())
 
-    def test_adding_to_submitted_order_keeps_it_submitted(self):
+    def test_adding_after_submit_starts_a_new_order(self):
+        self.add(product=self.shirt)
+        first = self.order()
+        self.post(f"/orders/{first.pk}/submit/")
+        response = self.get("/cart/")
+        self.assertContains(response, "Dein Warenkorb ist leer")
+        self.assertContains(response, f"Bestellung Nr. {first.pk}")
+        self.assertNotContains(response, 'class="badge"')
+
+        self.add(product=self.shirt, quantity=2)
+        second = self.order()
+        self.assertNotEqual(first.pk, second.pk)
+        self.assertEqual(second.status, Order.Status.DRAFT)
+        self.assertEqual(first.items.count(), 1)
+        self.assertContains(self.get("/cart/"), '<span class="badge">2</span>')
+
+        self.post(f"/orders/{second.pk}/submit/")
+        submitted = Order.all_objects.filter(user=self.user, status=Order.Status.SUBMITTED)
+        self.assertEqual(submitted.count(), 2)
+        self.assertIn(f"Bestellung Nr. {second.pk}", mail.outbox[-1].subject)
+        response = self.get("/orders/")
+        self.assertContains(response, f"Bestellung Nr. {first.pk}")
+        self.assertContains(response, f"Bestellung Nr. {second.pk}")
+
+    def test_only_one_cart_per_round(self):
+        self.add(product=self.shirt)
+        self.add(product=self.shirt)
+        self.assertEqual(Order.all_objects.filter(user=self.user, status=Order.Status.DRAFT).count(), 1)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Order.all_objects.create(order_round=self.order_round, user=self.user, tenant=self.tenant)
+
+    def test_change_submitted_order_on_its_page(self):
         self.add(product=self.shirt)
         order = self.order()
         self.post(f"/orders/{order.pk}/submit/")
+        response = self.get(f"/orders/{order.pk}/")
+        self.assertContains(response, 'name="quantity"')
+        item = order.items.get()
+        response = self.post(f"/cart/items/{item.pk}/", {"quantity": 3})
+        self.assertRedirects(response, f"/orders/{order.pk}/", fetch_redirect_response=False)
+        item.refresh_from_db()
+        self.assertEqual(item.quantity, 3)
+
+    def test_submitted_order_cannot_be_submitted_again(self):
         self.add(product=self.shirt)
-        order.refresh_from_db()
-        self.assertEqual(order.status, Order.Status.SUBMITTED)
-        self.assertEqual(order.items.count(), 2)
+        order = self.order()
+        self.post(f"/orders/{order.pk}/submit/")
+        mail.outbox.clear()
+        self.post(f"/orders/{order.pk}/submit/")
+        self.assertEqual(mail.outbox, [])
 
     def test_removing_last_item_cancels_submitted_order(self):
         self.add(product=self.shirt)
@@ -272,7 +315,9 @@ class SubmitAndChangeTests(OrderTestCase):
         self.assertEqual(order.status, Order.Status.CANCELLED)
         self.add(product=self.shirt)
         order.refresh_from_db()
-        self.assertEqual(order.status, Order.Status.DRAFT)
+        self.assertEqual(order.status, Order.Status.CANCELLED)
+        self.assertEqual(self.order().status, Order.Status.DRAFT)
+        self.assertNotEqual(self.order().pk, order.pk)
 
     def test_no_changes_after_deadline(self):
         self.add(product=self.shirt)
@@ -301,11 +346,12 @@ class SubmitAndChangeTests(OrderTestCase):
         self.assertEqual(self.post(f"/cart/items/{foreign_item.pk}/delete/").status_code, 404)
         self.assertTrue(OrderItem.objects.filter(pk=foreign_item.pk).exists())
 
-    def test_my_orders_hides_empty_carts(self):
-        Order.all_objects.create(order_round=self.order_round, user=self.user, tenant=self.tenant)
-        self.assertContains(self.get("/orders/"), "noch nichts bestellt")
+    def test_my_orders_lists_only_submitted_and_cancelled(self):
         self.add(product=self.shirt)
-        self.assertContains(self.get("/orders/"), "Frühjahr")
+        self.assertContains(self.get("/orders/"), "noch nichts bestellt")
+        order = self.order()
+        self.post(f"/orders/{order.pk}/submit/")
+        self.assertContains(self.get("/orders/"), f"Bestellung Nr. {order.pk}")
 
     def test_cart_page_warns_if_not_submitted(self):
         self.add(name="Tim")
