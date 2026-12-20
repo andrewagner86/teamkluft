@@ -63,6 +63,7 @@ Ergänzend:
 - Pro Mandant lässt sich die Selbstregistrierung ganz abschalten. Dann kann sich nur noch registrieren, wer einen gültigen Einladungscode hat. Bestehende Konten werden wie gewohnt berechtigt.
 - Admins können den Zugang zu ihrem Mandanten sperren. Gesperrte Nutzer können dort nicht mehr bestellen, ihre alten Bestellungen bleiben erhalten.
 - Passwort vergessen: Zurücksetzen per E-Mail-Link. Das neue Passwort gilt für alle Mandanten des Kontos.
+- **Eigenes Profil:** Mitglieder ändern Name, E-Mail-Adresse und Passwort selbst. Eine neue E-Mail-Adresse gilt erst nach Bestätigung über einen Link an diese Adresse, die alte Adresse wird informiert. Für Adress- und Passwortänderung ist das aktuelle Passwort nötig.
 - Status des Kontos: `E-Mail unbestätigt → bestätigt`
 - Status des Zugangs (pro Mandant): `wartet auf Freischaltung → aktiv | abgelehnt | gesperrt`
 

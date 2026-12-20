@@ -173,3 +173,96 @@ class InviteCodeForm(forms.ModelForm):
     def save(self, commit=True):
         self.instance.tenant = self.tenant
         return super().save(commit)
+
+
+# --- Eigenes Profil ------------------------------------------------------------------
+
+
+class ProfileNameForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in self.fields:
+            self.fields[name].required = True
+
+
+class CurrentPasswordMixin:
+    """Prüft das aktuelle Passwort. Fehlversuche zählen wie falsche Anmeldungen."""
+
+    wrong_password = "Das Passwort ist nicht richtig."
+
+    def check_current_password(self, field):
+        password = self.cleaned_data.get(field) or ""
+        checks = [("login_account_ip", f"{self.user.email}|{throttle.client_ip(self.request)}"), ("login_account", self.user.email)]
+        wait = throttle.wait_any(checks)
+        if wait:
+            raise forms.ValidationError(
+                f"Zu viele falsche Passwörter. Bitte warte {throttle.minutes_text(wait)}.", code="throttled"
+            )
+        if not self.user.check_password(password):
+            throttle.hit(checks)
+            raise forms.ValidationError(self.wrong_password, code="password_incorrect")
+        return password
+
+
+class EmailChangeForm(CurrentPasswordMixin, forms.Form):
+    new_email = forms.EmailField(label="Neue E-Mail-Adresse")
+    password = forms.CharField(
+        label="Aktuelles Passwort", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"})
+    )
+
+    def __init__(self, *args, user, request, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self.request = request
+
+    def clean_new_email(self):
+        email = User.objects.normalize_email(self.cleaned_data["new_email"]).lower()
+        if email == self.user.email:
+            raise forms.ValidationError("Das ist bereits deine E-Mail-Adresse.")
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Diese Adresse wird schon von einem anderen Konto verwendet.")
+        return email
+
+    def clean_password(self):
+        return self.check_current_password("password")
+
+
+class ProfilePasswordForm(CurrentPasswordMixin, forms.Form):
+    old_password = forms.CharField(
+        label="Aktuelles Passwort", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"})
+    )
+    new_password1 = forms.CharField(
+        label="Neues Passwort", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"})
+    )
+    new_password2 = forms.CharField(
+        label="Neues Passwort wiederholen", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"})
+    )
+
+    def __init__(self, *args, user, request, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self.request = request
+
+    def clean_old_password(self):
+        return self.check_current_password("old_password")
+
+    def clean(self):
+        cleaned = super().clean()
+        p1, p2 = cleaned.get("new_password1"), cleaned.get("new_password2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("new_password2", "Die Passwörter stimmen nicht überein.")
+        elif p1:
+            try:
+                password_validation.validate_password(p1, self.user)
+            except forms.ValidationError as error:
+                self.add_error("new_password1", error)
+        return cleaned
+
+    def save(self):
+        self.user.set_password(self.cleaned_data["new_password1"])
+        self.user.save(update_fields=["password"])
+        return self.user

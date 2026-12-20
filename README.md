@@ -71,6 +71,14 @@ Der erste Mandanten-Admin wird in der Systemverwaltung angelegt: Konto anlegen u
 
 Ohne `EMAIL_HOST` werden Mails nur in die Konsole bzw. ins Container-Log geschrieben. Dort findet man in der Entwicklung die Bestätigungslinks.
 
+### Eigenes Profil
+Unter `/account/profile/` (Name oben rechts in der Kopfzeile) ändern Mitglieder selbst:
+- **Name** (Vor- und Nachname, beide Pflicht).
+- **E-Mail-Adresse:** mit aktuellem Passwort. Ein Bestätigungslink (3 Tage gültig) geht an die neue Adresse, erst danach gilt sie. Die alte Adresse bekommt einen Hinweis. Adressen, die schon ein anderes Konto nutzt, werden abgelehnt.
+- **Passwort:** mit aktuellem Passwort, die Anmeldung bleibt bestehen, per Mail kommt ein Hinweis.
+
+Falsche Passwörter auf der Profilseite zählen wie fehlgeschlagene Anmeldungen. Das Konto gilt für alle Shops der Installation, die Seite nennt die anderen Shops.
+
 ### Schutz gegen Passwort-Ausprobieren und Mail-Spam
 - `accounts/throttle.py` zählt Versuche in der Datenbank (`ThrottleEvent`), damit alle Worker denselben Stand sehen.
 - Anmeldung (Shop und Systemverwaltung): Sperre nach 5 Fehlversuchen für Konto und IP in 15 Minuten, nach 20 für ein Konto von beliebigen IPs pro Stunde und nach 30 von einer IP in 15 Minuten. Während der Sperre wird auch das richtige Passwort abgelehnt. Unbekannte E-Mail-Adressen werden genauso behandelt, damit sich nicht prüfen lässt, welche Konten es gibt. Eine erfolgreiche Anmeldung setzt den Zähler für Konto und IP zurück.

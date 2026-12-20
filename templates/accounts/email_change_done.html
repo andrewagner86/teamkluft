@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}E-Mail-Adresse geändert – {{ tenant.name }}{% endblock %}
+
+{% block content %}
+  <h1>E-Mail-Adresse geändert</h1>
+  <p>Deine neue Adresse <strong>{{ new_email }}</strong> ist bestätigt. Melde dich ab jetzt mit ihr an.</p>
+  <p><a class="button" href="{% if user.is_authenticated %}{% url 'profile' %}{% else %}{% url 'login' %}{% endif %}">{% if user.is_authenticated %}{% icon "account-circle-outline" %}Zum Profil{% else %}{% icon "login" %}Anmelden{% endif %}</a></p>
+{% endblock %}

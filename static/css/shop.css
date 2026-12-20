@@ -256,3 +256,8 @@ a, a:hover, .link, .link:hover { text-decoration: none; }
 a { color: var(--brand); }
 .site-header a, .site-header .link { color: #fff; }
 .site-footer a { color: var(--muted); }
+
+/* Profil */
+.profile-sections { display: grid; gap: 1rem; max-width: 34rem; }
+.site-nav a.user { color: #fff; opacity: 1; }
+.profile-sections .panel { margin: 0; }

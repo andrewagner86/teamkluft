@@ -21,3 +21,20 @@ def read_verification_token(token):
         return data["u"], data["e"], data["t"]
     except (signing.BadSignature, KeyError, TypeError):
         return None
+
+
+EMAIL_CHANGE_SALT = "accounts.email-change"
+
+
+def make_email_change_token(user, new_email, tenant):
+    """Link an die neue Adresse. Wird ungültig, sobald sich die alte Adresse geändert hat."""
+    return signing.dumps({"u": user.pk, "o": user.email, "n": new_email, "t": tenant.pk}, salt=EMAIL_CHANGE_SALT)
+
+
+def read_email_change_token(token):
+    """Gibt (user_id, alte Adresse, neue Adresse, tenant_id) zurück oder None."""
+    try:
+        data = signing.loads(token, salt=EMAIL_CHANGE_SALT, max_age=MAX_AGE)
+        return data["u"], data["o"], data["n"], data["t"]
+    except (signing.BadSignature, KeyError, TypeError):
+        return None

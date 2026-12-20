@@ -18,7 +18,7 @@
       {% if membership %}<a href="{% url 'my_orders' %}">{% icon "clipboard-text-outline" %}Meine Bestellungen</a>{% endif %}
       {% if membership.is_tenant_admin %}<a href="{% url 'backoffice:index' %}">{% icon "cog-outline" %}Verwaltung</a>{% endif %}
       {% if user.is_authenticated %}
-        <span class="user">{% icon "account-circle-outline" %}{{ user.get_short_name }}</span>
+        <a href="{% url 'profile' %}" class="user" title="Mein Profil">{% icon "account-circle-outline" %}{{ user.get_short_name }}</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="link">{% icon "logout" %}Abmelden</button></form>
       {% else %}
         <a href="{% url 'login' %}">{% icon "login" %}Anmelden</a>

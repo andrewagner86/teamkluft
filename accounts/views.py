@@ -1,17 +1,29 @@
 from email.utils import formataddr
 
 from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import PasswordResetView
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from . import throttle
 from .emails import notify_admins_of_pending, send_tenant_mail, send_verification_mail
-from .forms import INVALID_INVITE, TOO_MANY_INVITE_ATTEMPTS, EmailForm, RegistrationForm
+from .forms import (
+    INVALID_INVITE,
+    TOO_MANY_INVITE_ATTEMPTS,
+    EmailChangeForm,
+    EmailForm,
+    ProfileNameForm,
+    ProfilePasswordForm,
+    RegistrationForm,
+)
 from .models import InviteCode, Membership, User
-from .tokens import read_verification_token
+from .tokens import make_email_change_token, read_email_change_token, read_verification_token
 
 
 def _check_invite(request, value):
@@ -139,3 +151,76 @@ def resend_verification(request):
         request.session["registered_email"] = form.cleaned_data["email"]
         return redirect("register_done")
     return render(request, "accounts/resend_verification.html", {"form": form})
+
+
+# --- Eigenes Profil ------------------------------------------------------------------
+
+PROFILE_FORMS = {"name": ProfileNameForm, "email": EmailChangeForm, "password": ProfilePasswordForm}
+
+
+@login_required
+def profile(request):
+    """Name, E-Mail-Adresse und Passwort ändern. Das Konto gilt für alle Shops der Installation."""
+    user = request.user
+    action = request.POST.get("action") if request.method == "POST" else None
+    if action is not None and action not in PROFILE_FORMS:
+        action = None
+
+    def build(name, bound):
+        data = request.POST if bound else None
+        if name == "name":
+            return ProfileNameForm(data, instance=user, prefix=name)
+        return PROFILE_FORMS[name](data, user=user, request=request, prefix=name)
+
+    forms = {name: build(name, name == action) for name in PROFILE_FORMS}
+    if action and forms[action].is_valid():
+        form = forms[action]
+        if action == "name":
+            form.save()
+            messages.success(request, "Dein Name wurde gespeichert.")
+        elif action == "email":
+            new_email = form.cleaned_data["new_email"]
+            checks = [("mail_address", new_email), ("mail_ip", throttle.client_ip(request))]
+            if throttle.check_and_hit(checks):
+                token = make_email_change_token(user, new_email, request.tenant)
+                url = request.build_absolute_uri(reverse("confirm_email_change", args=[token]))
+                send_tenant_mail(request, "email_change", [new_email], {"user": user, "new_email": new_email, "confirm_url": url})
+                messages.success(
+                    request,
+                    f"Wir haben einen Bestätigungslink an {new_email} geschickt. Erst nach dem Klick darauf gilt die neue Adresse.",
+                )
+            else:
+                messages.error(request, "Gerade wurden zu viele E-Mails verschickt. Bitte versuche es später erneut.")
+        else:
+            form.save()
+            update_session_auth_hash(request, user)  # angemeldet bleiben
+            send_tenant_mail(request, "password_changed", [user.email], {"user": user})
+            messages.success(request, "Dein Passwort wurde geändert.")
+        return redirect("profile")
+
+    memberships = Membership.objects.filter(user=user, status=Membership.Status.ACTIVE).select_related("tenant")
+    return render(
+        request,
+        "accounts/profile.html",
+        {"forms": forms, "other_shops": [m.tenant for m in memberships if m.tenant_id != request.tenant.pk]},
+    )
+
+
+def confirm_email_change(request, token):
+    payload = read_email_change_token(token)
+    if payload is None:
+        return render(request, "accounts/email_change_failed.html", status=400)
+    user_id, old_email, new_email, tenant_id = payload
+    if tenant_id != request.tenant.pk:
+        raise Http404
+    user = User.objects.filter(pk=user_id).first()
+    if user is None or user.email not in (old_email, new_email):
+        return render(request, "accounts/email_change_failed.html", status=400)
+    if user.email == old_email:
+        if User.objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+            return render(request, "accounts/email_change_failed.html", {"taken": True}, status=400)
+        user.email = new_email
+        user.email_verified_at = timezone.now()
+        user.save(update_fields=["email", "email_verified_at"])
+        send_tenant_mail(request, "email_changed", [old_email], {"user": user, "new_email": new_email})
+    return render(request, "accounts/email_change_done.html", {"new_email": new_email})

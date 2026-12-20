@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Link ungültig – {{ tenant.name }}{% endblock %}
+
+{% block content %}
+  <h1>Adresse nicht geändert</h1>
+  {% if taken %}
+    <p>Diese Adresse wird inzwischen von einem anderen Konto verwendet. Deine bisherige Adresse gilt weiter.</p>
+  {% else %}
+    <p>Der Bestätigungslink ist ungültig oder abgelaufen (er gilt 3 Tage). Deine bisherige Adresse gilt weiter.
+       Du kannst die Änderung in deinem Profil erneut anstoßen.</p>
+  {% endif %}
+  <p><a href="{% url 'profile' %}">{% icon "account-circle-outline" %}Mein Profil</a></p>
+{% endblock %}

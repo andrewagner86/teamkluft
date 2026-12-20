@@ -1,0 +1,11 @@
+{% autoescape off %}Hallo {{ user.first_name }},
+
+du möchtest die E-Mail-Adresse deines Kontos auf {{ new_email }} ändern.
+
+Bitte bestätige das über diesen Link (3 Tage gültig):
+{{ confirm_url }}
+
+Bis dahin gilt deine bisherige Adresse.
+
+Falls du das nicht warst, kannst du diese E-Mail ignorieren.
+{% endautoescape %}

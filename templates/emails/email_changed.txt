@@ -1,0 +1,7 @@
+{% autoescape off %}Hallo {{ user.first_name }},
+
+die E-Mail-Adresse deines Kontos wurde auf {{ new_email }} geändert.
+An diese Adresse kommen ab jetzt alle Nachrichten, und du meldest dich mit ihr an.
+
+Warst du das nicht? Dann wende dich bitte sofort an den Verein.
+{% endautoescape %}
