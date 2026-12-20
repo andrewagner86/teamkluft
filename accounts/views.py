@@ -43,7 +43,7 @@ def register(request):
                 user = User.objects.create_user(
                     data["email"], data["password1"], first_name=data["first_name"], last_name=data["last_name"]
                 )
-                Membership.objects.create(user=user, tenant=tenant, team=data["team"], note=data["note"])
+                Membership.objects.create(user=user, tenant=tenant)
             send_verification_mail(request, user)
         request.session["registered_email"] = data["email"]
         return redirect("register_done")

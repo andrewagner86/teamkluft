@@ -12,7 +12,7 @@ class MembershipInline(admin.TabularInline):
     model = Membership
     fk_name = "tenant"
     extra = 0
-    fields = ["user", "role", "status", "team", "created_at"]
+    fields = ["user", "role", "status", "created_at"]
     readonly_fields = ["created_at"]
     autocomplete_fields = ["user"]
 
@@ -23,7 +23,7 @@ class UserInline(admin.TabularInline):
     model = Membership
     fk_name = "user"
     extra = 0
-    fields = ["tenant", "role", "status", "team", "created_at"]
+    fields = ["tenant", "role", "status", "created_at"]
     readonly_fields = ["created_at"]
 
 

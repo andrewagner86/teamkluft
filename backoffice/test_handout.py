@@ -16,7 +16,6 @@ class HandoutTestCase(OrderTestCase):
     """Karl bestellt 2 Jacken Blau mit Namen (je 47 €), der andere Besteller 1 Jacke Rot (40 €)."""
 
     def setUp(self):
-        Membership.objects.filter(user=self.user, tenant=self.tenant).update(team="U13")
         self.client.force_login(self.user)
         self.add(value=self.blue, name="karl", color="#ffff00", quantity=2)
         self.post(f"/orders/{self.order().pk}/submit/", {"confirm_spelling": "1"})
@@ -60,16 +59,16 @@ class ReportTests(HandoutTestCase):
         self.assertEqual(lines[1], "Sport GmbH;Jacke;Blau;Name;KARL;Gelb;2;Karl")
         self.assertEqual(len(lines), 2)
 
-    def test_packing_list_xlsx_has_customer_team_and_amount(self):
+    def test_packing_list_xlsx_has_customer_and_amount(self):
         workbook = load_workbook(io.BytesIO(self.report("packing", "xlsx").content))
         rows = list(workbook.active.values)
-        self.assertEqual(rows[0][:3], ("Besteller", "E-Mail", "Mannschaft / Abteilung"))
+        self.assertEqual(rows[0][:3], ("Besteller", "E-Mail", "Nr."))
         karl = next(r for r in rows if r[0] == "Karl")
-        self.assertEqual(karl[1:3], ("kunde@example.org", "U13"))
-        self.assertEqual(karl[3], self.karl().pk)
-        self.assertEqual(karl[4], 2)
-        self.assertEqual(karl[7], "Name: KARL (Gelb)")
-        self.assertEqual(Decimal(str(karl[8])), Decimal("94.00"))
+        self.assertEqual(karl[1], "kunde@example.org")
+        self.assertEqual(karl[2], self.karl().pk)
+        self.assertEqual(karl[3], 2)
+        self.assertEqual(karl[6], "Name: KARL (Gelb)")
+        self.assertEqual(Decimal(str(karl[7])), Decimal("94.00"))
 
     def test_empty_round_pdf(self):
         now = timezone.now()
@@ -346,7 +345,7 @@ class MultipleOrdersTests(HandoutTestCase):
     def test_packing_list_groups_orders_per_person(self):
         workbook = load_workbook(io.BytesIO(self.report("packing", "xlsx").content))
         karl_rows = [r for r in list(workbook.active.values)[1:] if r[0] == "Karl"]
-        self.assertEqual({r[3] for r in karl_rows}, {o.pk for o in self.orders})
+        self.assertEqual({r[2] for r in karl_rows}, {o.pk for o in self.orders})
         pdf = self.report("packing", "pdf")
         self.assertEqual(pdf.status_code, 200)
 

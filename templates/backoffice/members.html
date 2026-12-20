@@ -24,8 +24,6 @@
             {% if m.role == "admin" %}<span class="tag">Admin</span>{% endif %}
             {% if m == membership %}<span class="tag">du</span>{% endif %}
             <div class="muted">{{ m.user.email }}{% if not m.user.email_verified %} · <span class="warn">E-Mail noch nicht bestätigt</span>{% endif %}</div>
-            {% if m.team %}<div>Mannschaft / Abteilung: {{ m.team }}</div>{% endif %}
-            {% if m.note %}<div class="note">„{{ m.note }}“</div>{% endif %}
             <div class="muted small">
               {{ m.get_status_display }} · registriert {{ m.created_at|date:"d.m.Y" }}
               {% if m.decided_by %} · zuletzt geändert von {{ m.decided_by }} am {{ m.decided_at|date:"d.m.Y" }}{% endif %}

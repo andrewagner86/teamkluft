@@ -25,8 +25,6 @@ def registration_data(**overrides):
         "email": "Lena@Example.org",
         "password1": PASSWORD,
         "password2": PASSWORD,
-        "team": "U12",
-        "note": "Mutter von Tim",
         "privacy_accepted": "on",
     }
     data.update(overrides)
@@ -69,7 +67,6 @@ class RegistrationTests(TestCase):
         self.assertEqual(membership.tenant, self.tenant)
         self.assertEqual(membership.status, Membership.Status.PENDING)
         self.assertEqual(membership.role, Membership.Role.CUSTOMER)
-        self.assertEqual((membership.team, membership.note), ("U12", "Mutter von Tim"))
 
         self.assertEqual(len(mail.outbox), 1)
         message = mail.outbox[0]

@@ -92,8 +92,6 @@ class Membership(models.Model):
     )
     role = models.CharField("Rolle", max_length=20, choices=Role.choices, default=Role.CUSTOMER)
     status = models.CharField("Status", max_length=20, choices=Status.choices, default=Status.PENDING)
-    team = models.CharField("Mannschaft / Abteilung", max_length=200, blank=True)
-    note = models.TextField("Angaben bei der Registrierung", blank=True)
     created_at = models.DateTimeField("angelegt am", auto_now_add=True)
     decided_at = models.DateTimeField("entschieden am", null=True, blank=True)
     decided_by = models.ForeignKey(

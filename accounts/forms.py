@@ -84,14 +84,6 @@ class RegistrationForm(forms.Form):
     email = forms.EmailField(label="E-Mail")
     password1 = forms.CharField(label="Passwort", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
     password2 = forms.CharField(label="Passwort wiederholen", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
-    team = forms.CharField(label="Mannschaft / Abteilung", max_length=200, required=False)
-    note = forms.CharField(
-        label="Wer bist du?",
-        required=False,
-        max_length=1000,
-        widget=forms.Textarea(attrs={"rows": 3}),
-        help_text="Hilft dem Verein bei der Freischaltung, z. B. „Mutter von Lena, U12“.",
-    )
     privacy_accepted = forms.BooleanField(label="Ich habe die Datenschutzerklärung gelesen.")
 
     def clean_email(self):

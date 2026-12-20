@@ -151,19 +151,18 @@ class Command(BaseCommand):
             User.objects.create_superuser(f"system@{EMAIL_DOMAIN}", PASSWORD, first_name="System", last_name="Admin")
 
         self.users = {}
-        for key, first, last, role, status, team in [
-            ("verein", "Vera", "Vorstand", Membership.Role.ADMIN, Membership.Status.ACTIVE, "Vorstand"),
-            ("anna", "Anna", "Albers", Membership.Role.CUSTOMER, Membership.Status.ACTIVE, "U13"),
-            ("ben", "Ben", "Becker", Membership.Role.CUSTOMER, Membership.Status.ACTIVE, "Herren 1"),
-            ("clara", "Clara", "Conrad", Membership.Role.CUSTOMER, Membership.Status.ACTIVE, "U11"),
-            ("david", "David", "Dorn", Membership.Role.CUSTOMER, Membership.Status.PENDING, "Alte Herren"),
+        for key, first, last, role, status in [
+            ("verein", "Vera", "Vorstand", Membership.Role.ADMIN, Membership.Status.ACTIVE),
+            ("anna", "Anna", "Albers", Membership.Role.CUSTOMER, Membership.Status.ACTIVE),
+            ("ben", "Ben", "Becker", Membership.Role.CUSTOMER, Membership.Status.ACTIVE),
+            ("clara", "Clara", "Conrad", Membership.Role.CUSTOMER, Membership.Status.ACTIVE),
+            ("david", "David", "Dorn", Membership.Role.CUSTOMER, Membership.Status.PENDING),
         ]:
             email = f"{key}@{EMAIL_DOMAIN}"
             user = User.objects.filter(email=email).first() or User.objects.create_user(
                 email, PASSWORD, first_name=first, last_name=last, email_verified_at=now
             )
-            note = "Vater von Emil, spielt selbst bei den Alten Herren" if status == Membership.Status.PENDING else ""
-            Membership.objects.create(user=user, tenant=self.tenant, role=role, status=status, team=team, note=note)
+            Membership.objects.create(user=user, tenant=self.tenant, role=role, status=status)
             self.users[key] = user
 
         with tenant_context(self.tenant):

@@ -15,7 +15,6 @@ from xml.sax.saxutils import escape
 from django.utils import timezone
 from django.utils.text import slugify
 
-from accounts.models import Membership
 from catalog.templatetags.catalog_tags import euro
 from orders.models import Order, OrderItem, OrderItemPersonalization
 from orders.services import customers, personalization_png
@@ -163,7 +162,7 @@ def packing_report(order_round):
             Column("Personalisierung", 4.8),
             Column("Betrag", 2.2, money=True),
         ],
-        section_columns=["Besteller", "E-Mail", "Mannschaft / Abteilung"],
+        section_columns=["Besteller", "E-Mail"],
         keep_sections_together=True,
         empty_text="Keine abgeschickten Bestellungen.",
     )
@@ -173,11 +172,7 @@ def packing_report(order_round):
         .prefetch_related("items__personalizations")
         .order_by("user__last_name", "user__first_name", "user__email", "submitted_at", "pk")
     )
-    teams = dict(
-        Membership.objects.filter(tenant=order_round.tenant, user__orders__in=orders).values_list("user_id", "team")
-    )
     for customer in customers(orders):
-        team = teams.get(customer.user.pk, "")
         rows = [
             [order.pk, item.quantity, item.product_name, item.variant_label or "–", _personalization_text(item), item.total]
             for order in customer.orders
@@ -191,8 +186,8 @@ def packing_report(order_round):
         report.sections.append(
             Section(
                 customer.customer_name,
-                [customer.customer_name, customer.user.email, team],
-                subheading=" · ".join(part for part in (customer.user.email, team, f"{label} {numbers}") if part),
+                [customer.customer_name, customer.user.email],
+                subheading=" · ".join(part for part in (customer.user.email, f"{label} {numbers}") if part),
                 rows=rows,
                 footer=" · ".join([f"Summe {euro(customer.total)}", *status]),
             )

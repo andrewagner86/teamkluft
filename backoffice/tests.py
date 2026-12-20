@@ -29,7 +29,7 @@ class BackofficeTestCase(TestCase):
         cls.customer = make_user("kunde@example.org", first_name="Karl", last_name="Kunde")
         cls.customer_membership = Membership.objects.create(user=cls.customer, tenant=cls.a, status=Status.ACTIVE)
         cls.pending = make_user("neu@example.org", first_name="Nina", last_name="Neu")
-        cls.pending_membership = Membership.objects.create(user=cls.pending, tenant=cls.a, note="U12")
+        cls.pending_membership = Membership.objects.create(user=cls.pending, tenant=cls.a)
 
     def get(self, path, sub="verein-a"):
         return self.client.get(path, headers={"host": host(sub)})
