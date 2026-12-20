@@ -251,9 +251,8 @@ body {
 .copy-field button[hidden] { display: none; }
 .tag-warn { background: #fbe9e7; }
 
-/* Links ohne Unterstreichung; beim Überfahren als Hinweis unterstrichen */
-a { color: var(--brand); text-decoration: none; }
-a:hover, .link:hover { text-decoration: underline; }
+/* Links ohne Unterstreichung, auch beim Überfahren */
+a, a:hover, .link, .link:hover { text-decoration: none; }
+a { color: var(--brand); }
 .site-header a, .site-header .link { color: #fff; }
 .site-footer a { color: var(--muted); }
-.button:hover, .subnav a:hover, .tabs a:hover, .product-card:hover, .brand:hover { text-decoration: none; }
