@@ -5,7 +5,10 @@ from django.urls import reverse
 from django.utils.html import format_html
 
 from . import throttle
-from .models import Membership, User
+from .models import InviteCode, Membership, User, generate_invite_code, normalize_invite_code
+
+INVALID_INVITE = "Dieser Einladungscode ist ungültig oder abgelaufen."
+TOO_MANY_INVITE_ATTEMPTS = "Zu viele falsche Einladungscodes von deinem Anschluss. Bitte versuche es später erneut."
 
 STATUS_MESSAGES = {
     Membership.Status.PENDING: "Dein Zugang wartet noch auf die Freischaltung.",
@@ -84,10 +87,31 @@ class RegistrationForm(forms.Form):
     email = forms.EmailField(label="E-Mail")
     password1 = forms.CharField(label="Passwort", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
     password2 = forms.CharField(label="Passwort wiederholen", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+    invite_code = forms.CharField(
+        label="Einladungscode",
+        max_length=40,
+        required=False,
+        help_text="Hast du vom Verein einen Code bekommen, ist dein Zugang nach der Bestätigung deiner E-Mail sofort aktiv.",
+    )
     privacy_accepted = forms.BooleanField(label="Ich habe die Datenschutzerklärung gelesen.")
+
+    def __init__(self, *args, invite=None, invite_error="", code_required=False, **kwargs):
+        """invite/invite_error: Ergebnis der Code-Prüfung in der View (dort wird gegen Durchprobieren gezählt)."""
+        super().__init__(*args, **kwargs)
+        self.invite = invite
+        self.invite_error = invite_error
+        if code_required:
+            field = self.fields["invite_code"]
+            field.required = True
+            field.help_text = "Die Registrierung ist nur mit einem Einladungscode des Vereins möglich."
 
     def clean_email(self):
         return User.objects.normalize_email(self.cleaned_data["email"]).lower()
+
+    def clean_invite_code(self):
+        if self.invite_error:
+            raise forms.ValidationError(self.invite_error, code="invalid_invite")
+        return self.cleaned_data["invite_code"]
 
     def clean(self):
         cleaned = super().clean()
@@ -114,3 +138,38 @@ class EmailForm(forms.Form):
 
 class GrantAccessForm(EmailForm):
     role = forms.ChoiceField(label="Rolle", choices=Membership.Role.choices, initial=Membership.Role.CUSTOMER)
+
+
+class InviteCodeForm(forms.ModelForm):
+    class Meta:
+        model = InviteCode
+        fields = ["code", "label", "valid_until", "is_active"]
+        widgets = {"valid_until": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def __init__(self, *args, tenant, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.tenant = tenant
+        field = self.fields["code"]
+        field.widget.attrs.update(autocomplete="off", autocapitalize="characters")
+        if self.instance.pk is None:
+            field.required = False
+            field.help_text = "Leer lassen, dann wird ein zufälliger Code erzeugt."
+
+    def clean_code(self):
+        code = normalize_invite_code(self.cleaned_data["code"])
+        if not code:
+            if self.instance.pk:
+                raise forms.ValidationError("Bitte einen Code angeben.")
+            code = generate_invite_code()
+            while InviteCode.objects.filter(tenant=self.tenant, code=code).exists():
+                code = generate_invite_code()
+        elif len(code) < 6:
+            raise forms.ValidationError("Der Code muss mindestens 6 Zeichen haben, damit er nicht leicht zu erraten ist.")
+        duplicates = InviteCode.objects.filter(tenant=self.tenant, code=code).exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise forms.ValidationError("Diesen Code gibt es schon.")
+        return code
+
+    def save(self, commit=True):
+        self.instance.tenant = self.tenant
+        return super().save(commit)

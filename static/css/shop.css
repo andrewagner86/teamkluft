@@ -241,3 +241,12 @@ body {
 .msg .icon { margin-top: 0.15em; }
 .site-nav form { display: flex; }
 .site-nav .link { justify-content: flex-start; }
+
+/* Einladungscodes */
+.button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.invite-code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 1.05em; letter-spacing: 0.05em; }
+.copy-field { flex-basis: 100%; display: flex; gap: 0.4rem; align-items: stretch; }
+.copy-field input { flex: 1; min-width: 0; padding: 0.45rem 0.6rem; font: inherit; font-size: 0.85rem; color: var(--muted, #555); background: #f6f6f8; border: 1px solid #c9c9cf; border-radius: var(--radius); }
+.copy-field .button { padding: 0.45rem 0.9rem; }
+.copy-field button[hidden] { display: none; }
+.tag-warn { background: #fbe9e7; }

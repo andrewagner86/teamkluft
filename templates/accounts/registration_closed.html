@@ -3,6 +3,13 @@
 {% block title %}Registrierung – {{ tenant.name }}{% endblock %}
 
 {% block content %}
-  <h1>Registrierung geschlossen</h1>
-  <p>Für diesen Shop ist keine Selbstregistrierung möglich. Bitte wende dich an den Verein{% if tenant.contact_email %} unter <a href="mailto:{{ tenant.contact_email }}">{{ tenant.contact_email }}</a>{% endif %}.</p>
+  <h1>Registrierung nur mit Einladung</h1>
+  <p>Für diesen Shop ist eine Registrierung nur mit einem Einladungscode des Vereins möglich.
+     Du hast keinen? Bitte wende dich an den Verein{% if tenant.contact_email %} unter <a href="mailto:{{ tenant.contact_email }}">{{ tenant.contact_email }}</a>{% endif %}.</p>
+  <form method="get" action="{% url 'register' %}" class="form">
+    <label for="id_code">Einladungscode</label>
+    <input type="text" name="code" id="id_code" value="{{ code }}" maxlength="40" autocomplete="off" autocapitalize="characters" required>
+    {% if error %}<p class="field-error">{{ error }}</p>{% endif %}
+    <button type="submit" class="button">{% icon "ticket-confirmation-outline" %}Weiter</button>
+  </form>
 {% endblock %}

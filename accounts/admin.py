@@ -3,7 +3,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.utils import timezone
 
-from .models import Membership, ThrottleEvent, User
+from .models import InviteCode, Membership, ThrottleEvent, User
 
 
 class MembershipInline(admin.TabularInline):
@@ -70,6 +70,14 @@ class MembershipAdmin(admin.ModelAdmin):
     list_filter = ["tenant", "role", "status"]
     search_fields = ["user__email", "user__first_name", "user__last_name", "tenant__name"]
     autocomplete_fields = ["user"]
+
+
+@admin.register(InviteCode)
+class InviteCodeAdmin(admin.ModelAdmin):
+    list_display = ["code", "tenant", "label", "valid_until", "is_active", "created_at"]
+    list_filter = ["tenant", "is_active"]
+    search_fields = ["code", "label", "tenant__name"]
+    readonly_fields = ["created_at", "created_by"]
 
 
 @admin.register(ThrottleEvent)

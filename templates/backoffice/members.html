@@ -5,7 +5,10 @@
 {% block backoffice_content %}
   <div class="page-head">
     <h1>Zugänge</h1>
-    <a class="button" href="{% url 'backoffice:grant_access' %}">{% icon "account-key-outline" %}Bestehendes Konto berechtigen</a>
+    <div class="button-row">
+      <a class="button button-secondary" href="{% url 'backoffice:invites' %}">{% icon "ticket-confirmation-outline" %}Einladungscodes</a>
+      <a class="button" href="{% url 'backoffice:grant_access' %}">{% icon "account-key-outline" %}Bestehendes Konto berechtigen</a>
+    </div>
   </div>
 
   <nav class="tabs">
@@ -25,7 +28,7 @@
             {% if m == membership %}<span class="tag">du</span>{% endif %}
             <div class="muted">{{ m.user.email }}{% if not m.user.email_verified %} · <span class="warn">E-Mail noch nicht bestätigt</span>{% endif %}</div>
             <div class="muted small">
-              {{ m.get_status_display }} · registriert {{ m.created_at|date:"d.m.Y" }}
+              {{ m.get_status_display }} · registriert {{ m.created_at|date:"d.m.Y" }}{% if m.invite_code %} mit Einladungscode {{ m.invite_code.code }}{% endif %}
               {% if m.decided_by %} · zuletzt geändert von {{ m.decided_by }} am {{ m.decided_at|date:"d.m.Y" }}{% endif %}
             </div>
           </div>

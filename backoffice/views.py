@@ -6,8 +6,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.emails import send_tenant_mail
-from accounts.forms import GrantAccessForm
-from accounts.models import Membership, User
+from accounts.forms import GrantAccessForm, InviteCodeForm
+from accounts.models import InviteCode, Membership, User
 
 from .decorators import tenant_admin_required
 
@@ -34,7 +34,7 @@ def index(request):
 
 @tenant_admin_required
 def members(request):
-    tenant_members = Membership.objects.filter(tenant=request.tenant).select_related("user")
+    tenant_members = Membership.objects.filter(tenant=request.tenant).select_related("user", "invite_code")
     # order_by() leert die Standardsortierung, sonst würde nach ihr mitgruppiert.
     counts = dict(tenant_members.order_by().values_list("status").annotate(n=Count("id")))
 
@@ -103,3 +103,43 @@ def grant_access(request):
                 messages.success(request, f"{user} hat jetzt Zugang zu {request.tenant.name}.")
                 return redirect("backoffice:members")
     return render(request, "backoffice/grant_access.html", {"form": form})
+
+
+# --- Einladungscodes -------------------------------------------------------------
+
+
+@tenant_admin_required
+def invites(request, pk=None):
+    """Liste der Einladungscodes, daneben das Formular zum Anlegen oder Bearbeiten."""
+    codes = InviteCode.objects.filter(tenant=request.tenant).annotate(use_count=Count("memberships"))
+    editing = get_object_or_404(codes, pk=pk) if pk else None
+    form = InviteCodeForm(request.POST or None, instance=editing, tenant=request.tenant)
+    if request.method == "POST" and form.is_valid():
+        if editing is None:
+            form.instance.created_by = request.user
+        invite = form.save()
+        messages.success(request, f"Einladungscode {invite.code} wurde gespeichert.")
+        return redirect("backoffice:invites")
+
+    register_url = request.build_absolute_uri(reverse("register"))
+    for code in codes:
+        code.link = f"{register_url}?code={code.code}"
+    return render(
+        request,
+        "backoffice/invites.html",
+        {"codes": codes, "form": form, "editing": editing, "registration_open": request.tenant.registration_open},
+    )
+
+
+@require_POST
+@tenant_admin_required
+def invite_delete(request, pk):
+    invite = get_object_or_404(
+        InviteCode.objects.annotate(use_count=Count("memberships")), pk=pk, tenant=request.tenant
+    )
+    if invite.use_count:
+        messages.error(request, "Mit diesem Code haben sich schon Personen registriert. Deaktiviere ihn stattdessen.")
+    else:
+        invite.delete()
+        messages.success(request, f"Einladungscode {invite.code} wurde gelöscht.")
+    return redirect("backoffice:invites")

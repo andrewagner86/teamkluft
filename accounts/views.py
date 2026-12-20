@@ -9,19 +9,44 @@ from django.utils import timezone
 
 from . import throttle
 from .emails import notify_admins_of_pending, send_tenant_mail, send_verification_mail
-from .forms import EmailForm, RegistrationForm
-from .models import Membership, User
+from .forms import INVALID_INVITE, TOO_MANY_INVITE_ATTEMPTS, EmailForm, RegistrationForm
+from .models import InviteCode, Membership, User
 from .tokens import read_verification_token
+
+
+def _check_invite(request, value):
+    """Gültiger Einladungscode oder (None, Fehlertext). Falsche Codes zählen gegen Durchprobieren."""
+    if not value:
+        return None, ""
+    checks = [("invite_ip", throttle.client_ip(request))]
+    if throttle.wait_any(checks):
+        return None, TOO_MANY_INVITE_ATTEMPTS
+    invite = InviteCode.find_usable(request.tenant, value)
+    if invite is None:
+        throttle.hit(checks)
+        return None, INVALID_INVITE
+    return invite, ""
 
 
 def register(request):
     tenant = request.tenant
-    if not tenant.registration_open:
-        return render(request, "accounts/registration_closed.html", status=403)
     if request.user.is_authenticated:
         return redirect("home")
 
-    form = RegistrationForm(request.POST or None)
+    code = (request.POST.get("invite_code") if request.method == "POST" else request.GET.get("code")) or ""
+    invite, invite_error = _check_invite(request, code)
+    if not tenant.registration_open and invite is None:
+        # Ohne Selbstregistrierung geht es nur mit gültigem Einladungscode.
+        context = {"code": code, "error": invite_error}
+        return render(request, "accounts/registration_closed.html", context, status=403)
+
+    form = RegistrationForm(
+        request.POST or None,
+        invite=invite,
+        invite_error=invite_error,
+        code_required=not tenant.registration_open,
+        initial={"invite_code": code},
+    )
     if request.method == "POST" and form.is_valid():
         ip = throttle.client_ip(request)
         if not throttle.check_and_hit([("register_ip", ip)]):
@@ -43,12 +68,21 @@ def register(request):
                 user = User.objects.create_user(
                     data["email"], data["password1"], first_name=data["first_name"], last_name=data["last_name"]
                 )
-                Membership.objects.create(user=user, tenant=tenant)
+                if form.invite:
+                    Membership.objects.create(
+                        user=user,
+                        tenant=tenant,
+                        invite_code=form.invite,
+                        status=Membership.Status.ACTIVE,
+                        decided_at=timezone.now(),
+                    )
+                else:
+                    Membership.objects.create(user=user, tenant=tenant)
             send_verification_mail(request, user)
         request.session["registered_email"] = data["email"]
         return redirect("register_done")
 
-    return render(request, "accounts/register.html", {"form": form})
+    return render(request, "accounts/register.html", {"form": form, "invite": invite})
 
 
 def register_done(request):

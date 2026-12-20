@@ -1,3 +1,5 @@
+import secrets
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
@@ -92,6 +94,14 @@ class Membership(models.Model):
     )
     role = models.CharField("Rolle", max_length=20, choices=Role.choices, default=Role.CUSTOMER)
     status = models.CharField("Status", max_length=20, choices=Status.choices, default=Status.PENDING)
+    invite_code = models.ForeignKey(
+        "InviteCode",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="memberships",
+        verbose_name="registriert mit Einladungscode",
+    )
     created_at = models.DateTimeField("angelegt am", auto_now_add=True)
     decided_at = models.DateTimeField("entschieden am", null=True, blank=True)
     decided_by = models.ForeignKey(
@@ -141,6 +151,90 @@ class Membership(models.Model):
         self.decided_at = timezone.now()
         self.decided_by = by
         self.save(update_fields=["status", "decided_at", "decided_by"])
+
+
+# Ohne leicht verwechselbare Zeichen (0/O, 1/I/L), damit Codes sich gut abtippen lassen.
+CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+def generate_invite_code():
+    part = lambda: "".join(secrets.choice(CODE_ALPHABET) for _ in range(4))  # noqa: E731
+    return f"{part()}-{part()}"
+
+
+def normalize_invite_code(value):
+    return "".join((value or "").split()).upper()
+
+
+class InviteCodeQuerySet(models.QuerySet):
+    def usable(self):
+        today = timezone.localdate()
+        return self.filter(is_active=True).filter(models.Q(valid_until__isnull=True) | models.Q(valid_until__gte=today))
+
+
+class InviteCode(models.Model):
+    """Code für die Registrierung: wer ihn angibt, ist sofort freigeschaltet. Mehrfach nutzbar."""
+
+    tenant = models.ForeignKey(
+        "tenants.Tenant", on_delete=models.CASCADE, related_name="invite_codes", verbose_name="Mandant"
+    )
+    code = models.CharField(
+        "Code",
+        max_length=40,
+        help_text="Groß- und Kleinschreibung sowie Leerzeichen spielen bei der Eingabe keine Rolle.",
+    )
+    label = models.CharField(
+        "Bezeichnung", max_length=200, blank=True, help_text="Nur für die Verwaltung, z. B. „Elternabend U13“."
+    )
+    valid_until = models.DateField(
+        "gültig bis", null=True, blank=True, help_text="Einschließlich dieses Tages. Leer lassen für unbegrenzt."
+    )
+    is_active = models.BooleanField("aktiv", default=True, help_text="Ausschalten sperrt den Code sofort.")
+    created_at = models.DateTimeField("angelegt am", auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="angelegt von",
+    )
+
+    objects = InviteCodeQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "Einladungscode"
+        verbose_name_plural = "Einladungscodes"
+        constraints = [models.UniqueConstraint(fields=["tenant", "code"], name="unique_invite_code_per_tenant")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.code
+
+    def save(self, *args, **kwargs):
+        self.code = normalize_invite_code(self.code)
+        super().save(*args, **kwargs)
+
+    @property
+    def is_expired(self):
+        return self.valid_until is not None and self.valid_until < timezone.localdate()
+
+    @property
+    def is_usable(self):
+        return self.is_active and not self.is_expired
+
+    @property
+    def state(self):
+        if not self.is_active:
+            return "deaktiviert"
+        return "abgelaufen" if self.is_expired else "gültig"
+
+    @classmethod
+    def find_usable(cls, tenant, value):
+        code = normalize_invite_code(value)
+        if not code or tenant is None:
+            return None
+        return cls.objects.usable().filter(tenant=tenant, code=code).first()
 
 
 class ThrottleEvent(models.Model):

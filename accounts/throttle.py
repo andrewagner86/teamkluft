@@ -22,6 +22,8 @@ LIMITS = {
     "mail_address": (3, timedelta(hours=1)),
     "mail_ip": (10, timedelta(hours=1)),
     "register_ip": (10, timedelta(hours=1)),
+    # Falsche Einladungscodes (gegen Durchprobieren)
+    "invite_ip": (10, timedelta(hours=1)),
 }
 RETENTION = timedelta(days=1)
 

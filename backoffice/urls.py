@@ -9,6 +9,9 @@ urlpatterns = [
     # Zugänge
     path("members/", views.members, name="members"),
     path("members/grant/", views.grant_access, name="grant_access"),
+    path("members/invites/", views.invites, name="invites"),
+    path("members/invites/<int:pk>/", views.invites, name="invite_edit"),
+    path("members/invites/<int:pk>/delete/", views.invite_delete, name="invite_delete"),
     path("members/<int:pk>/<slug:action>/", views.member_action, name="member_action"),
     # Sammelbestellungen
     path("rounds/", order_views.rounds, name="rounds"),

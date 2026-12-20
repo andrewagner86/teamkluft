@@ -1,0 +1,62 @@
+{% extends "backoffice/base.html" %}
+{% load static %}
+
+{% block page_title %}Einladungscodes{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% url 'backoffice:members' %}">{% icon "arrow-left" %}Zugänge</a></p>
+  <h1>Einladungscodes</h1>
+  <p>Wer sich mit einem gültigen Code registriert, ist nach der Bestätigung seiner E-Mail-Adresse sofort freigeschaltet.
+     Ein Code kann beliebig oft verwendet werden, bis er abläuft oder du ihn deaktivierst.
+     Am einfachsten verteilst du den Link, der den Code schon enthält.</p>
+  {% if not registration_open %}
+    <div class="msg">{% icon "information-outline" %}<span>Die Selbstregistrierung ist für diesen Shop ausgeschaltet. Registrieren können sich nur Personen mit gültigem Code.</span></div>
+  {% endif %}
+
+  <div class="two-col">
+    <div>
+      {% if codes %}
+        <ul class="cards">
+          {% for invite in codes %}
+            <li class="card{% if invite == editing %} highlight{% endif %}">
+              <div class="card-main">
+                <div><strong class="invite-code">{{ invite.code }}</strong>
+                {% if invite.is_usable %}<span class="tag">gültig</span>{% else %}<span class="tag tag-warn">{{ invite.state }}</span>{% endif %}</div>
+                {% if invite.label %}<div>{{ invite.label }}</div>{% endif %}
+                <div class="muted small">
+                  {% if invite.valid_until %}gültig bis {{ invite.valid_until|date:"d.m.Y" }}{% else %}unbegrenzt gültig{% endif %}
+                  · {{ invite.use_count }} Registrierung{{ invite.use_count|pluralize:"en" }}
+                  · angelegt {{ invite.created_at|date:"d.m.Y" }}{% if invite.created_by %} von {{ invite.created_by }}{% endif %}
+                </div>
+              </div>
+              <div class="card-actions">
+                <a class="button button-secondary" href="{% url 'backoffice:invite_edit' invite.pk %}">{% icon "pencil-outline" %}Bearbeiten</a>
+                {% if not invite.use_count %}
+                  <form method="post" action="{% url 'backoffice:invite_delete' invite.pk %}">{% csrf_token %}<button class="link danger" type="submit">{% icon "delete-outline" %}Löschen</button></form>
+                {% endif %}
+              </div>
+              {% if invite.is_usable %}
+                <div class="copy-field">
+                  <input type="text" id="invite-link-{{ invite.pk }}" value="{{ invite.link }}" readonly aria-label="Registrierungslink mit Code {{ invite.code }}">
+                  <button type="button" class="button button-secondary" data-copy="invite-link-{{ invite.pk }}" hidden>{% icon "content-copy" %}<span>Kopieren</span></button>
+                </div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Noch kein Einladungscode angelegt.</p>
+      {% endif %}
+    </div>
+    <div class="panel">
+      <h2>{% if editing %}Code {{ editing.code }} bearbeiten{% else %}Neuer Einladungscode{% endif %}</h2>
+      <form method="post" class="form">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" %}
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+        {% if editing %}<a href="{% url 'backoffice:invites' %}">Abbrechen</a>{% endif %}
+      </form>
+    </div>
+  </div>
+  <script src="{% static 'js/copy.js' %}" defer></script>
+{% endblock %}

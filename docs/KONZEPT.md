@@ -59,7 +59,8 @@ Bestellen kann nur, wer einen freigeschalteten Zugang zum Mandanten hat.
 5. Erst danach kann er bestellen.
 
 Ergänzend:
-- Pro Mandant lässt sich die Selbstregistrierung ganz abschalten. Dann legen nur Admins Konten an oder verschicken **Einladungslinks**, die bereits freigeschaltet sind.
+- **Einladungscodes:** Admins legen Codes an, optional mit Ablaufdatum (gültig einschließlich dieses Tages). Wer sich mit einem gültigen Code registriert, ist nach der E-Mail-Bestätigung sofort freigeschaltet, die Schritte 3 und 4 entfallen. Ein Code kann beliebig oft verwendet werden, bis er abläuft oder deaktiviert wird. Verteilt wird er am einfachsten als Link, der den Code schon enthält. Beim Zugang ist vermerkt, mit welchem Code er entstanden ist.
+- Pro Mandant lässt sich die Selbstregistrierung ganz abschalten. Dann kann sich nur noch registrieren, wer einen gültigen Einladungscode hat. Bestehende Konten werden wie gewohnt berechtigt.
 - Admins können den Zugang zu ihrem Mandanten sperren. Gesperrte Nutzer können dort nicht mehr bestellen, ihre alten Bestellungen bleiben erhalten.
 - Passwort vergessen: Zurücksetzen per E-Mail-Link. Das neue Passwort gilt für alle Mandanten des Kontos.
 - Status des Kontos: `E-Mail unbestätigt → bestätigt`

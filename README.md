@@ -65,6 +65,8 @@ Fachliches Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
 2. Nach der Bestätigung werden die Mandanten-Admins per Mail informiert. Gibt es noch keinen Admin, geht die Mail an die Kontakt-E-Mail des Mandanten.
 3. Unter `/manage/members/` schalten Admins den Zugang frei oder lehnen ihn ab. Der Nutzer wird jeweils per Mail informiert.
 
+Einladungscodes (`/manage/members/invites/`): Wer bei der Registrierung einen gültigen Code angibt, bekommt sofort einen aktiven Zugang; nach der E-Mail-Bestätigung geht keine Freischaltungs-Bitte an die Admins. Codes sind mehrfach nutzbar, optional bis zu einem Datum gültig (einschließlich) und lassen sich deaktivieren. Groß-/Kleinschreibung und Leerzeichen spielen keine Rolle. Der Link `/account/register/?code=…` füllt das Feld vor. Ist die Selbstregistrierung des Mandanten aus, geht die Registrierung nur mit gültigem Code. Benutzte Codes lassen sich nicht löschen, nur deaktivieren.
+
 Der erste Mandanten-Admin wird in der Systemverwaltung angelegt: Konto anlegen und beim Mandanten einen Zugang mit Rolle „Mandanten-Admin“ und Status „aktiv“ hinzufügen. Vom Systemadmin angelegte Konten gelten als bestätigt.
 
 Ohne `EMAIL_HOST` werden Mails nur in die Konsole bzw. ins Container-Log geschrieben. Dort findet man in der Entwicklung die Bestätigungslinks.
@@ -72,7 +74,7 @@ Ohne `EMAIL_HOST` werden Mails nur in die Konsole bzw. ins Container-Log geschri
 ### Schutz gegen Passwort-Ausprobieren und Mail-Spam
 - `accounts/throttle.py` zählt Versuche in der Datenbank (`ThrottleEvent`), damit alle Worker denselben Stand sehen.
 - Anmeldung (Shop und Systemverwaltung): Sperre nach 5 Fehlversuchen für Konto und IP in 15 Minuten, nach 20 für ein Konto von beliebigen IPs pro Stunde und nach 30 von einer IP in 15 Minuten. Während der Sperre wird auch das richtige Passwort abgelehnt. Unbekannte E-Mail-Adressen werden genauso behandelt, damit sich nicht prüfen lässt, welche Konten es gibt. Eine erfolgreiche Anmeldung setzt den Zähler für Konto und IP zurück.
-- Passwort-Reset, erneuter Bestätigungslink und „bereits registriert“-Hinweis: höchstens 3 Mails pro Adresse und 10 pro IP und Stunde. Die Antwortseite ist dieselbe, es wird nur keine Mail mehr verschickt. Registrierungen: höchstens 10 pro IP und Stunde.
+- Passwort-Reset, erneuter Bestätigungslink und „bereits registriert“-Hinweis: höchstens 3 Mails pro Adresse und 10 pro IP und Stunde. Die Antwortseite ist dieselbe, es wird nur keine Mail mehr verschickt. Registrierungen: höchstens 10 pro IP und Stunde. Falsche Einladungscodes: höchstens 10 pro IP und Stunde, danach wird jeder Code abgelehnt.
 - Hinter einem Reverse-Proxy muss `SHOP_TRUSTED_PROXIES` gesetzt sein, sonst sehen alle Besucher wie die IP des Proxys aus. IPv6-Adressen werden als /64-Netz gezählt.
 - Sperre aufheben: in der Systemverwaltung unter „Fehlversuche (Sperren)“ die Einträge zur E-Mail löschen. Einträge älter als ein Tag werden automatisch entfernt.
 
@@ -106,7 +108,7 @@ $env:DJANGO_DEBUG = "1"
 .\.venv\Scripts\python manage.py seed_demo --reset  # Demo-Daten löschen und frisch anlegen
 ```
 
-Legt den Mandanten „TSV Musterstadt“ unter http://demo.localhost:8000/ an. Er enthält fünf Artikel mit gezeichneten Platzhalterbildern, Namensdruck auf Trainingsjacke und Funktionsshirt, eine offene Sammelbestellung und eine gelieferte (für Auswertungen und Ausgabe). Dazu kommen Testkonten (`verein@`, `anna@`, `ben@`, `clara@`, `david@`, `system@demo.example`, Passwort `Demo-Passwort-1`). Der Befehl läuft nur mit `DJANGO_DEBUG=1`. Die Platzhalterschrift kennt keine Umlaute, für echte Namen die richtige Schrift hochladen.
+Legt den Mandanten „TSV Musterstadt“ unter http://demo.localhost:8000/ an. Er enthält fünf Artikel mit gezeichneten Platzhalterbildern, Namensdruck auf Trainingsjacke und Funktionsshirt, eine offene Sammelbestellung und eine gelieferte (für Auswertungen und Ausgabe). Dazu kommen Testkonten (`verein@`, `anna@`, `ben@`, `clara@`, `david@`, `system@demo.example`, Passwort `Demo-Passwort-1`) und der Einladungscode `TSV-WILLKOMMEN` (60 Tage gültig) sowie ein abgelaufener Code. Der Befehl läuft nur mit `DJANGO_DEBUG=1`. Die Platzhalterschrift kennt keine Umlaute, für echte Namen die richtige Schrift hochladen.
 
 Tests:
 

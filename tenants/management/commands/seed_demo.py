@@ -17,7 +17,7 @@ from django.db import transaction
 from django.utils import timezone
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
-from accounts.models import Membership, User
+from accounts.models import InviteCode, Membership, User
 from catalog.models import (
     Attribute,
     AttributeValue,
@@ -41,6 +41,7 @@ from tenants.services import delete_tenant
 SLUG = "demo"
 EMAIL_DOMAIN = "demo.example"
 PASSWORD = "Demo-Passwort-1"
+INVITE_CODE = "TSV-WILLKOMMEN"
 
 COLORS = {"Rot": "#c62828", "Blau": "#1e4fa3", "Schwarz": "#222222", "Grau": "#8a8f98"}
 LIGHT_BACKGROUND = "#eef0f3"
@@ -164,6 +165,16 @@ class Command(BaseCommand):
             )
             Membership.objects.create(user=user, tenant=self.tenant, role=role, status=status)
             self.users[key] = user
+
+        today = timezone.localdate()
+        InviteCode.objects.create(
+            tenant=self.tenant, code=INVITE_CODE, label="Elternabend Jugend", valid_until=today + timedelta(days=60),
+            created_by=self.users["verein"],
+        )
+        InviteCode.objects.create(
+            tenant=self.tenant, code="SOMMER-2026", label="Sommerfest (abgelaufen)", valid_until=today - timedelta(days=30),
+            created_by=self.users["verein"],
+        )
 
         with tenant_context(self.tenant):
             self.create_catalog()
@@ -345,6 +356,9 @@ Passwort für alle Konten: {PASSWORD}
   clara@{EMAIL_DOMAIN}    Besteller, noch nichts in der laufenden Runde
   david@{EMAIL_DOMAIN}    wartet auf Freischaltung
   system@{EMAIL_DOMAIN}   Systemadmin (nur Systemverwaltung)
+
+Einladungscode (sofort freigeschaltet): {INVITE_CODE}
+  http://{SLUG}.{base}:{port}/account/register/?code={INVITE_CODE}
 
 E-Mails erscheinen in der Konsole des Servers.
 """)
