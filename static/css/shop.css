@@ -1,4 +1,4 @@
-/* Grundlayout, mobil zuerst. Mandanten-Branding folgt später über CSS-Variablen. */
+/* Grundlayout, mobil zuerst. Branding (Logo, Farben) folgt später über CSS-Variablen. */
 :root {
   --brand: #1f4e8c;
   --text: #1d1d1f;

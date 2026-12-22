@@ -1,1 +1,1 @@
-{% autoescape off %}{{ tenant.name }}: Deine E-Mail-Adresse wurde geändert{% endautoescape %}
+{% autoescape off %}{{ shop.name }}: Deine E-Mail-Adresse wurde geändert{% endautoescape %}

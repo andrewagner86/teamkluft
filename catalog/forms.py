@@ -3,8 +3,6 @@ from decimal import Decimal
 from django import forms
 from django.forms import inlineformset_factory, modelformset_factory
 
-from tenants.forms import TenantModelForm
-
 from .models import (
     Attribute,
     AttributeValue,
@@ -21,24 +19,31 @@ from .models import (
 from .personalization import validate_font_file
 
 
-class SupplierForm(TenantModelForm):
-    tenant_unique_fields = ("name",)
+class UniqueNameForm(forms.ModelForm):
+    """Prüft, dass der Name ohne Rücksicht auf Groß-/Kleinschreibung frei ist (wie der Constraint im Modell)."""
+
+    def clean_name(self):
+        name = self.cleaned_data["name"]
+        if name and self._meta.model.objects.filter(name__iexact=name).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("Dieser Name ist bereits vergeben.")
+        return name
+
+
+class SupplierForm(UniqueNameForm):
 
     class Meta:
         model = Supplier
         fields = ["name", "contact_person", "email", "phone", "customer_number"]
 
 
-class CategoryForm(TenantModelForm):
-    tenant_unique_fields = ("name",)
+class CategoryForm(UniqueNameForm):
 
     class Meta:
         model = Category
         fields = ["name", "sort_order"]
 
 
-class AttributeForm(TenantModelForm):
-    tenant_unique_fields = ("name",)
+class AttributeForm(UniqueNameForm):
 
     class Meta:
         model = Attribute
@@ -51,7 +56,7 @@ AttributeValueFormSet = inlineformset_factory(
 )
 
 
-class ProductForm(TenantModelForm):
+class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
         fields = [
@@ -146,8 +151,7 @@ class ProductImageEditForm(ProductImageForm):
 # --- Personalisierung ------------------------------------------------------------
 
 
-class FontForm(TenantModelForm):
-    tenant_unique_fields = ("name",)
+class FontForm(UniqueNameForm):
 
     class Meta:
         model = Font
@@ -161,7 +165,7 @@ class FontForm(TenantModelForm):
         return file
 
 
-class PersonalizationFieldForm(TenantModelForm):
+class PersonalizationFieldForm(forms.ModelForm):
     class Meta:
         model = PersonalizationField
         fields = [

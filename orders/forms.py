@@ -3,7 +3,6 @@ from django.core.exceptions import ValidationError
 
 from catalog.personalization import clean_text
 from catalog.templatetags.catalog_tags import euro
-from tenants.forms import TenantModelForm
 
 from .models import OrderItem, OrderRound, PickupSlot
 
@@ -17,7 +16,7 @@ class DateTimeLocalInput(forms.DateTimeInput):
         super().__init__(format=DATETIME_FORMAT, **kwargs)
 
 
-class OrderRoundForm(TenantModelForm):
+class OrderRoundForm(forms.ModelForm):
     class Meta:
         model = OrderRound
         fields = ["name", "starts_at", "ends_at", "products", "note"]

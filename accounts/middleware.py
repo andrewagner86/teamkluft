@@ -1,27 +1,22 @@
 from django.contrib import messages
 from django.contrib.auth import logout
 
-from .models import Membership
 
+class AccessMiddleware:
+    """Beendet die Sitzung, wenn ein Konto nicht mehr freigeschaltet ist.
 
-class MembershipMiddleware:
-    """Hängt den Zugang des angemeldeten Kontos zum aktuellen Mandanten an die Anfrage.
-
-    Wird ein Zugang gesperrt oder entzogen, während jemand angemeldet ist,
-    wird die Sitzung bei der nächsten Anfrage beendet.
+    Wird ein Konto gesperrt, während jemand angemeldet ist, ist er bei der
+    nächsten Anfrage abgemeldet. Die Systemverwaltung unter /admin/ regelt
+    ihren Zugang selbst über `is_staff`.
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        request.membership = None
-        tenant = getattr(request, "tenant", None)
-        if tenant is not None and request.user.is_authenticated:
-            membership = Membership.objects.filter(user=request.user, tenant=tenant).first()
-            if membership is None or not membership.is_active:
-                logout(request)
-                messages.warning(request, "Deine Sitzung wurde beendet, weil dein Zugang nicht mehr aktiv ist.")
-            else:
-                request.membership = membership
+        if request.path.startswith("/admin/"):
+            return self.get_response(request)
+        if request.user.is_authenticated and not request.user.is_member:
+            logout(request)
+            messages.warning(request, "Deine Sitzung wurde beendet, weil dein Zugang nicht mehr aktiv ist.")
         return self.get_response(request)

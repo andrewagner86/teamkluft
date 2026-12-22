@@ -1,4 +1,4 @@
-"""Katalogpflege für Mandanten-Admins: Lieferanten, Kategorien, Merkmale, Artikel."""
+"""Katalogpflege für Admins: Lieferanten, Kategorien, Merkmale, Artikel."""
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -28,7 +28,7 @@ from catalog.models import Attribute, Category, Font, PersonalizationField, Prod
 from catalog.personalization import clean_text, render_preview
 from catalog.services import preview_image_for, sync_variants, variant_price
 
-from .decorators import tenant_admin_required
+from .decorators import admin_required
 
 
 # --- Einfache Stammdaten (Lieferanten, Kategorien) ----------------------------
@@ -61,7 +61,7 @@ def _simple_delete(request, model, pk, redirect_to):
     return redirect(redirect_to)
 
 
-@tenant_admin_required
+@admin_required
 def suppliers(request, pk=None):
     return _simple_list(
         request, Supplier, SupplierForm, "backoffice/catalog/suppliers.html", "Lieferanten", "supplier", "suppliers", pk
@@ -69,12 +69,12 @@ def suppliers(request, pk=None):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def supplier_delete(request, pk):
     return _simple_delete(request, Supplier, pk, "backoffice:suppliers")
 
 
-@tenant_admin_required
+@admin_required
 def categories(request, pk=None):
     return _simple_list(
         request, Category, CategoryForm, "backoffice/catalog/categories.html", "Kategorien", "category", "categories", pk
@@ -82,7 +82,7 @@ def categories(request, pk=None):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def category_delete(request, pk):
     return _simple_delete(request, Category, pk, "backoffice:categories")
 
@@ -90,13 +90,13 @@ def category_delete(request, pk):
 # --- Merkmale ------------------------------------------------------------------
 
 
-@tenant_admin_required
+@admin_required
 def attributes(request):
     items = Attribute.objects.prefetch_related("values")
     return render(request, "backoffice/catalog/attributes.html", {"attributes": items})
 
 
-@tenant_admin_required
+@admin_required
 def attribute_edit(request, pk=None):
     attribute = get_object_or_404(Attribute.objects, pk=pk) if pk else Attribute()
     form = AttributeForm(request.POST or None, instance=attribute)
@@ -116,7 +116,7 @@ def attribute_edit(request, pk=None):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def attribute_delete(request, pk):
     return _simple_delete(request, Attribute, pk, "backoffice:attributes")
 
@@ -124,13 +124,13 @@ def attribute_delete(request, pk):
 # --- Artikel -------------------------------------------------------------------
 
 
-@tenant_admin_required
+@admin_required
 def products(request):
     items = Product.objects.select_related("category", "supplier").annotate(variant_count=Count("variants"))
     return render(request, "backoffice/catalog/products.html", {"products": items})
 
 
-@tenant_admin_required
+@admin_required
 def product_create(request):
     if not Supplier.objects.exists():
         messages.info(request, "Lege zuerst einen Lieferanten an.")
@@ -168,7 +168,7 @@ def _get_product(pk):
     return get_object_or_404(Product.objects.select_related("supplier", "category"), pk=pk)
 
 
-@tenant_admin_required
+@admin_required
 def product_edit(request, pk):
     product = _get_product(pk)
     if request.method == "POST":
@@ -182,7 +182,7 @@ def product_edit(request, pk):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def product_options(request, pk):
     product = _get_product(pk)
     form = ProductOptionsForm(product, request.POST)
@@ -200,7 +200,7 @@ def product_options(request, pk):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def product_variants(request, pk):
     product = _get_product(pk)
     formset = VariantFormSet(request.POST, queryset=product.variants.prefetch_related("values"), prefix="variants")
@@ -212,7 +212,7 @@ def product_variants(request, pk):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def product_delete(request, pk):
     product = _get_product(pk)
     try:
@@ -227,7 +227,7 @@ def product_delete(request, pk):
 # --- Schriften -------------------------------------------------------------------
 
 
-@tenant_admin_required
+@admin_required
 def fonts(request):
     form = FontForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
@@ -239,7 +239,7 @@ def fonts(request):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def font_delete(request, pk):
     font = get_object_or_404(Font.objects, pk=pk)
     try:
@@ -254,7 +254,7 @@ def font_delete(request, pk):
 # --- Personalisierung ------------------------------------------------------------
 
 
-@tenant_admin_required
+@admin_required
 def personalization_edit(request, pk, field_pk=None):
     product = _get_product(pk)
     if not Font.objects.exists():
@@ -279,7 +279,7 @@ def personalization_edit(request, pk, field_pk=None):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def personalization_delete(request, pk, field_pk):
     product = _get_product(pk)
     field = get_object_or_404(PersonalizationField, pk=field_pk, product=product)
@@ -288,7 +288,7 @@ def personalization_delete(request, pk, field_pk):
     return redirect(reverse("backoffice:product_edit", args=[pk]) + "#personalisierung")
 
 
-@tenant_admin_required
+@admin_required
 def personalization_preview(request, pk, field_pk):
     """Serverseitig gezeichnete Vorschau, wie sie später in Bestätigungen und Listen erscheint."""
     product = _get_product(pk)
@@ -308,7 +308,7 @@ def personalization_preview(request, pk, field_pk):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def product_image_add(request, pk):
     product = _get_product(pk)
     form = ProductImageForm(product, request.POST, request.FILES)
@@ -325,7 +325,7 @@ def _get_image(product_pk, image_pk):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def product_image_edit(request, pk, image_pk):
     product, image = _get_image(pk, image_pk)
     form = ProductImageEditForm(product, request.POST, instance=image, prefix=f"img{image.pk}")
@@ -338,7 +338,7 @@ def product_image_edit(request, pk, image_pk):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def product_image_delete(request, pk, image_pk):
     _, image = _get_image(pk, image_pk)
     image.delete()  # Dateien räumt catalog.signals auf

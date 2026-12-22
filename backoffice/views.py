@@ -5,16 +5,18 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from accounts.emails import send_tenant_mail
-from accounts.forms import GrantAccessForm, InviteCodeForm
-from accounts.models import InviteCode, Membership, User
+from accounts.emails import send_shop_mail
+from accounts.forms import InviteCodeForm
+from accounts.models import InviteCode, User
+from shop.forms import ShopSettingsForm
+from shop.models import ShopSettings
 
-from .decorators import tenant_admin_required
+from .decorators import admin_required
 
-Status = Membership.Status
-Role = Membership.Role
+Status = User.Status
+Role = User.Role
 
-# Aktionen, die ein Admin am eigenen Zugang nicht ausführen darf (er würde sich aussperren).
+# Aktionen, die ein Admin am eigenen Konto nicht ausführen darf (er würde sich aussperren).
 SELF_FORBIDDEN = {"block", "reject", "make_customer"}
 
 ACTION_MESSAGES = {
@@ -22,98 +24,74 @@ ACTION_MESSAGES = {
     "reject": "Die Registrierung von {user} wurde abgelehnt.",
     "block": "{user} wurde gesperrt.",
     "unblock": "{user} wurde entsperrt.",
-    "make_admin": "{user} ist jetzt Mandanten-Admin.",
+    "make_admin": "{user} ist jetzt Admin.",
     "make_customer": "{user} ist jetzt Besteller.",
 }
 
 
-@tenant_admin_required
+@admin_required
 def index(request):
     return redirect("backoffice:members")
 
 
-@tenant_admin_required
+@admin_required
 def members(request):
-    tenant_members = Membership.objects.filter(tenant=request.tenant).select_related("user", "invite_code")
+    accounts = User.objects.select_related("invite_code", "decided_by")
     # order_by() leert die Standardsortierung, sonst würde nach ihr mitgruppiert.
-    counts = dict(tenant_members.order_by().values_list("status").annotate(n=Count("id")))
+    counts = dict(accounts.order_by().values_list("status").annotate(n=Count("id")))
 
     status = request.GET.get("status")
     if status not in {*Status.values, "all"}:
         status = Status.PENDING if counts.get(Status.PENDING) else Status.ACTIVE
-    shown = tenant_members if status == "all" else tenant_members.filter(status=status)
-    shown = shown.order_by("-created_at") if status == Status.PENDING else shown.order_by("user__last_name", "user__first_name")
+    shown = accounts if status == "all" else accounts.filter(status=status)
+    shown = shown.order_by("-date_joined") if status == Status.PENDING else shown.order_by("last_name", "first_name")
 
     tabs = [(value, label, counts.get(value, 0)) for value, label in Status.choices]
     return render(
         request,
         "backoffice/members.html",
-        {"memberships": shown, "status": status, "tabs": tabs, "total": sum(counts.values())},
+        {"members": shown, "status": status, "tabs": tabs, "total": sum(counts.values())},
     )
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def member_action(request, pk, action):
-    membership = get_object_or_404(Membership.objects.select_related("user"), pk=pk, tenant=request.tenant)
+    member = get_object_or_404(User, pk=pk)
     back = request.POST.get("next") or reverse("backoffice:members")
 
     if action not in ACTION_MESSAGES:
         raise Http404
-    if membership.pk == request.membership.pk and action in SELF_FORBIDDEN:
-        messages.error(request, "Diese Aktion kannst du nicht für deinen eigenen Zugang ausführen.")
+    if member.pk == request.user.pk and action in SELF_FORBIDDEN:
+        messages.error(request, "Diese Aktion kannst du nicht für dein eigenes Konto ausführen.")
         return redirect(back)
 
-    if action in Membership.TRANSITIONS:
-        if not membership.can(action):
+    if action in User.TRANSITIONS:
+        if not member.can(action):
             messages.error(request, "Diese Aktion ist im aktuellen Status nicht möglich.")
             return redirect(back)
-        membership.transition(action, by=request.user)
+        member.transition(action, by=request.user)
         if action == "approve":
-            send_tenant_mail(request, "access_approved", [membership.user.email], {"user": membership.user})
+            send_shop_mail(request, "access_approved", [member.email], {"user": member})
         elif action == "reject":
-            send_tenant_mail(request, "access_rejected", [membership.user.email], {"user": membership.user})
+            send_shop_mail(request, "access_rejected", [member.email], {"user": member})
     else:
-        membership.role = Role.ADMIN if action == "make_admin" else Role.CUSTOMER
-        membership.save(update_fields=["role"])
+        member.role = Role.ADMIN if action == "make_admin" else Role.CUSTOMER
+        member.save(update_fields=["role"])
 
-    messages.success(request, ACTION_MESSAGES[action].format(user=membership.user))
+    messages.success(request, ACTION_MESSAGES[action].format(user=member))
     return redirect(back)
-
-
-@tenant_admin_required
-def grant_access(request):
-    """Ein bestehendes Konto (z. B. von einem anderen Mandanten) für diesen Mandanten berechtigen."""
-    form = GrantAccessForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        user = User.objects.filter(email__iexact=form.cleaned_data["email"]).first()
-        if user is None:
-            form.add_error("email", "Zu dieser E-Mail-Adresse gibt es kein Konto. Die Person kann sich selbst registrieren.")
-        else:
-            membership, created = Membership.objects.get_or_create(user=user, tenant=request.tenant)
-            if not created and membership.is_active:
-                form.add_error("email", "Dieses Konto hat bereits einen aktiven Zugang.")
-            elif not created and membership.status == Status.BLOCKED:
-                form.add_error("email", "Dieser Zugang ist gesperrt. Entsperre ihn in der Liste.")
-            else:
-                membership.role = form.cleaned_data["role"]
-                membership.save(update_fields=["role"])
-                membership.transition("approve", by=request.user)
-                send_tenant_mail(request, "access_granted", [user.email], {"user": user})
-                messages.success(request, f"{user} hat jetzt Zugang zu {request.tenant.name}.")
-                return redirect("backoffice:members")
-    return render(request, "backoffice/grant_access.html", {"form": form})
 
 
 # --- Einladungscodes -------------------------------------------------------------
 
 
-@tenant_admin_required
+@admin_required
 def invites(request, pk=None):
     """Liste der Einladungscodes, daneben das Formular zum Anlegen oder Bearbeiten."""
-    codes = InviteCode.objects.filter(tenant=request.tenant).annotate(use_count=Count("memberships"))
+    codes = InviteCode.objects.annotate(use_count=Count("users"))
     editing = get_object_or_404(codes, pk=pk) if pk else None
-    form = InviteCodeForm(request.POST or None, instance=editing, tenant=request.tenant)
+    form = InviteCodeForm(request.POST or None, instance=editing)
     if request.method == "POST" and form.is_valid():
         if editing is None:
             form.instance.created_by = request.user
@@ -127,19 +105,30 @@ def invites(request, pk=None):
     return render(
         request,
         "backoffice/invites.html",
-        {"codes": codes, "form": form, "editing": editing, "registration_open": request.tenant.registration_open},
+        {"codes": codes, "form": form, "editing": editing, "registration_open": ShopSettings.load().registration_open},
     )
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def invite_delete(request, pk):
-    invite = get_object_or_404(
-        InviteCode.objects.annotate(use_count=Count("memberships")), pk=pk, tenant=request.tenant
-    )
+    invite = get_object_or_404(InviteCode.objects.annotate(use_count=Count("users")), pk=pk)
     if invite.use_count:
         messages.error(request, "Mit diesem Code haben sich schon Personen registriert. Deaktiviere ihn stattdessen.")
     else:
         invite.delete()
         messages.success(request, f"Einladungscode {invite.code} wurde gelöscht.")
     return redirect("backoffice:invites")
+
+
+# --- Einstellungen ---------------------------------------------------------------
+
+
+@admin_required
+def shop_settings(request):
+    form = ShopSettingsForm(request.POST or None, instance=ShopSettings.load())
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Die Einstellungen wurden gespeichert.")
+        return redirect("backoffice:settings")
+    return render(request, "backoffice/settings.html", {"form": form})

@@ -1,5 +1,5 @@
 {% autoescape off %}Hallo {{ user.first_name }},
 
-deine Registrierung bei {{ tenant.name }} wurde leider nicht freigeschaltet.
+deine Registrierung bei {{ shop.name }} wurde leider nicht freigeschaltet.
 Bei Fragen wende dich bitte direkt an den Verein.
 {% endautoescape %}

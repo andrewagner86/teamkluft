@@ -6,9 +6,9 @@ app_name = "backoffice"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("settings/", views.shop_settings, name="settings"),
     # Zugänge
     path("members/", views.members, name="members"),
-    path("members/grant/", views.grant_access, name="grant_access"),
     path("members/invites/", views.invites, name="invites"),
     path("members/invites/<int:pk>/", views.invites, name="invite_edit"),
     path("members/invites/<int:pk>/delete/", views.invite_delete, name="invite_delete"),

@@ -1,4 +1,4 @@
-"""Findet und löscht Dateien unter MEDIA_ROOT/tenants/, auf die kein Datensatz mehr verweist.
+"""Findet und löscht Dateien in den Upload-Ordnern unter MEDIA_ROOT, auf die kein Datensatz mehr verweist.
 
 Neue Löschungen räumt catalog.signals selbst auf. Der Befehl ist für Altlasten,
 abgebrochene Uploads oder nach einer Änderung der Fassungsbreiten gedacht.
@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from catalog.images import rendition_names
-from catalog.models import Font, Product, ProductImage
+from catalog.models import UPLOAD_FOLDERS, Font, Product, ProductImage
 
 MIN_AGE_SECONDS = 3600  # gerade hochgeladene Dateien nicht anfassen
 
@@ -31,16 +31,17 @@ def referenced_files():
 
 def orphaned_files(root, now=None):
     now = now or time.time()
-    base = Path(root) / "tenants"
-    if not base.is_dir():
-        return []
     referenced = referenced_files()
     result = []
-    for path in sorted(base.rglob("*")):
-        if not path.is_file() or now - path.stat().st_mtime < MIN_AGE_SECONDS:
+    for folder in UPLOAD_FOLDERS:
+        base = Path(root) / folder
+        if not base.is_dir():
             continue
-        if path.relative_to(root).as_posix() not in referenced:
-            result.append(path)
+        for path in sorted(base.rglob("*")):
+            if not path.is_file() or now - path.stat().st_mtime < MIN_AGE_SECONDS:
+                continue
+            if path.relative_to(root).as_posix() not in referenced:
+                result.append(path)
     return result
 
 

@@ -1,1 +1,1 @@
-{% autoescape off %}{{ tenant.name }}: Registrierung mit deiner E-Mail-Adresse{% endautoescape %}
+{% autoescape off %}{{ shop.name }}: Registrierung mit deiner E-Mail-Adresse{% endautoescape %}

@@ -3,8 +3,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from orders.models import Order, OrderRound
-from orders.tests import OrderTestCase, host
-from tenants.context import tenant_context
+from orders.tests import OrderTestCase
 
 # Leeres Abholtermin-Formset, wie es der Browser mitschickt
 NO_PICKUP = {"pickup-TOTAL_FORMS": "0", "pickup-INITIAL_FORMS": "0"}
@@ -27,10 +26,9 @@ class RoundAdminTests(OrderTestCase):
                 "note": "Lieferung vor den Ferien",
             },
         )
-        order_round = OrderRound.all_objects.get(name="Herbst 2027")
+        order_round = OrderRound.objects.get(name="Herbst 2027")
         self.assertRedirects(response, f"/manage/rounds/{order_round.pk}/", fetch_redirect_response=False)
         self.assertEqual(order_round.status, OrderRound.Status.DRAFT)
-        self.assertEqual(order_round.tenant, self.tenant)
         self.assertEqual(list(order_round.products.all()), [self.shirt])
 
     def test_end_before_start_rejected(self):
@@ -48,9 +46,8 @@ class RoundAdminTests(OrderTestCase):
 
     def test_second_open_round_rejected_with_message(self):
         now = timezone.now()
-        with tenant_context(self.tenant):
-            second = OrderRound.objects.create(name="Herbst", starts_at=now, ends_at=now + timedelta(days=3))
-        response = self.client.post(f"/manage/rounds/{second.pk}/open/", headers={"host": host()}, follow=True)
+        second = OrderRound.objects.create(name="Herbst", starts_at=now, ends_at=now + timedelta(days=3))
+        response = self.client.post(f"/manage/rounds/{second.pk}/open/", follow=True)
         self.assertContains(response, "bereits eine andere Sammelbestellung offen")
         second.refresh_from_db()
         self.assertEqual(second.status, OrderRound.Status.DRAFT)
@@ -90,26 +87,18 @@ class RoundAdminTests(OrderTestCase):
         self.assertContains(response, "TIM")
         self.assertContains(response, "preview.png")
 
-    def test_foreign_round_not_accessible(self):
-        now = timezone.now()
-        with tenant_context(self.other):
-            foreign = OrderRound.objects.create(name="Fremd", starts_at=now, ends_at=now + timedelta(days=1))
-        self.assertEqual(self.get(f"/manage/rounds/{foreign.pk}/").status_code, 404)
-        self.assertEqual(self.post(f"/manage/rounds/{foreign.pk}/open/").status_code, 404)
-
     def test_customer_forbidden(self):
         self.client.force_login(self.user)
         self.assertEqual(self.get("/manage/rounds/").status_code, 403)
 
     def test_delete_draft_round(self):
         now = timezone.now()
-        with tenant_context(self.tenant):
-            draft = OrderRound.objects.create(name="Entwurf", starts_at=now, ends_at=now + timedelta(days=1))
+        draft = OrderRound.objects.create(name="Entwurf", starts_at=now, ends_at=now + timedelta(days=1))
         self.post(f"/manage/rounds/{draft.pk}/delete/")
-        self.assertFalse(OrderRound.all_objects.filter(pk=draft.pk).exists())
+        self.assertFalse(OrderRound.objects.filter(pk=draft.pk).exists())
         # Offene Runde lässt sich nicht löschen
         self.post(f"/manage/rounds/{self.order_round.pk}/delete/")
-        self.assertTrue(OrderRound.all_objects.filter(pk=self.order_round.pk).exists())
+        self.assertTrue(OrderRound.objects.filter(pk=self.order_round.pk).exists())
 
     def test_pages_render(self):
         for path in ["/manage/rounds/", "/manage/rounds/new/", f"/manage/rounds/{self.order_round.pk}/edit/"]:

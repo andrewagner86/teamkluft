@@ -18,6 +18,7 @@ from django.utils.text import slugify
 from catalog.templatetags.catalog_tags import euro
 from orders.models import Order, OrderItem, OrderItemPersonalization
 from orders.services import customers, personalization_png
+from shop.models import ShopSettings
 
 REPORTS = {
     "suppliers": "Lieferantenliste",
@@ -264,7 +265,7 @@ def to_pdf(report):
     cell_style = styles["BodyText"].clone("cell", fontSize=9, leading=11)
     head_style = cell_style.clone("head", fontName="Helvetica-Bold")
     order_round = report.order_round
-    tenant_name = order_round.tenant.name
+    shop_name = ShopSettings.load().name
     created = timezone.localtime().strftime("%d.%m.%Y, %H:%M")
 
     def cell(value, column):
@@ -301,13 +302,13 @@ def to_pdf(report):
     def on_page(canvas, doc):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(doc.leftMargin, 1 * cm, f"{tenant_name} · {order_round.name} · {report.title} · erstellt {created}")
+        canvas.drawString(doc.leftMargin, 1 * cm, f"{shop_name} · {order_round.name} · {report.title} · erstellt {created}")
         canvas.drawRightString(A4[0] - doc.rightMargin, 1 * cm, f"Seite {doc.page}")
         canvas.restoreState()
 
     story = [
         Paragraph(escape(f"{report.title} – {order_round.name}"), styles["Title"]),
-        Paragraph(escape(f"{tenant_name} · Stand {created} Uhr · nur abgeschickte Bestellungen"), styles["Normal"]),
+        Paragraph(escape(f"{shop_name} · Stand {created} Uhr · nur abgeschickte Bestellungen"), styles["Normal"]),
         Spacer(1, 0.5 * cm),
     ]
     if not report.sections:
@@ -335,7 +336,7 @@ def to_pdf(report):
         topMargin=1.5 * cm,
         bottomMargin=1.8 * cm,
         title=f"{report.title} – {order_round.name}",
-        author=tenant_name,
+        author=shop_name,
     )
     document.build(story, onFirstPage=on_page, onLaterPages=on_page)
     return output.getvalue()

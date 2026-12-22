@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 
-{% block title %}Mein Profil – {{ tenant.name }}{% endblock %}
+{% block title %}Mein Profil – {{ shop.name }}{% endblock %}
 
 {% block content %}
   <h1>Mein Profil</h1>
-  <p class="muted">Angemeldet als {{ user.email }}.{% if other_shops %} Dein Konto gilt auch für {% for shop in other_shops %}{{ shop.name }}{% if not forloop.last %}, {% endif %}{% endfor %}. Änderungen gelten überall.{% endif %}</p>
+  <p class="muted">Angemeldet als {{ user.email }}.</p>
 
   <div class="profile-sections">
     <section class="panel">

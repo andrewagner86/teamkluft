@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static catalog_tags %}
 
-{% block title %}{{ product.name }} – {{ tenant.name }}{% endblock %}
+{% block title %}{{ product.name }} – {{ shop.name }}{% endblock %}
 
 {% block content %}
   <p><a href="{% url 'home' %}">{% icon "arrow-left" %}Alle Artikel</a></p>

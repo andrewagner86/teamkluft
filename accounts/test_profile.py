@@ -4,32 +4,27 @@ from django.core import mail
 from django.test import TestCase
 from django.utils import timezone
 
-from tenants.models import Tenant
-
-from .models import Membership, ThrottleEvent, User
-from .test_registration import PASSWORD, host
+from .models import ThrottleEvent, User
+from .test_registration import PASSWORD
 from .tokens import make_email_change_token
 
 
 class ProfileTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.tenant = Tenant.objects.create(name="Verein A", slug="verein-a")
-        cls.other = Tenant.objects.create(name="Verein B", slug="verein-b")
         cls.user = User.objects.create_user(
-            "karl@example.org", PASSWORD, first_name="Karl", last_name="Kunde", email_verified_at=timezone.now()
+            "karl@example.org", PASSWORD, first_name="Karl", last_name="Kunde", email_verified_at=timezone.now(),
+            status=User.Status.ACTIVE,
         )
-        for tenant in (cls.tenant, cls.other):
-            Membership.objects.create(user=cls.user, tenant=tenant, status=Membership.Status.ACTIVE)
 
     def setUp(self):
         self.client.force_login(self.user)
 
-    def get(self, path, sub="verein-a"):
-        return self.client.get(path, headers={"host": host(sub)})
+    def get(self, path):
+        return self.client.get(path)
 
-    def post(self, data, sub="verein-a"):
-        return self.client.post("/account/profile/", data, headers={"host": host(sub)})
+    def post(self, data):
+        return self.client.post("/account/profile/", data)
 
     def confirm_link(self):
         return re.search(r"https?://[^/\s]+(/account/email/[^\s]+/)", mail.outbox[-1].body).group(1)
@@ -39,10 +34,10 @@ class ProfileTests(TestCase):
         response = self.get("/account/profile/")
         self.assertRedirects(response, "/account/login/?next=/account/profile/", fetch_redirect_response=False)
 
-    def test_header_links_to_profile_and_page_shows_other_shops(self):
+    def test_header_links_to_profile(self):
         response = self.get("/account/profile/")
         self.assertContains(response, 'href="/account/profile/"')
-        self.assertContains(response, "Dein Konto gilt auch für Verein B")
+        self.assertContains(response, "Angemeldet als karl@example.org")
 
     def test_change_name(self):
         response = self.post({"action": "name", "name-first_name": "Karla", "name-last_name": "Muster"})
@@ -78,9 +73,7 @@ class ProfileTests(TestCase):
         self.assertEqual(self.get(link).status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
         # Anmelden mit der neuen Adresse
-        response = self.client.post(
-            "/account/login/", {"username": "neu@example.org", "password": PASSWORD}, headers={"host": host("verein-a")}
-        )
+        response = self.client.post("/account/login/", {"username": "neu@example.org", "password": PASSWORD})
         self.assertEqual(response.status_code, 302)
 
     def test_email_change_needs_correct_password(self):
@@ -97,20 +90,18 @@ class ProfileTests(TestCase):
         self.assertContains(response, "bereits deine E-Mail-Adresse")
 
     def test_confirmation_fails_if_address_taken_meanwhile(self):
-        token = make_email_change_token(self.user, "neu@example.org", self.tenant)
+        token = make_email_change_token(self.user, "neu@example.org")
         User.objects.create_user("neu@example.org", PASSWORD)
         response = self.get(f"/account/email/{token}/")
         self.assertContains(response, "von einem anderen Konto verwendet", status_code=400)
         self.user.refresh_from_db()
         self.assertEqual(self.user.email, "karl@example.org")
 
-    def test_invalid_or_foreign_tenant_token(self):
+    def test_invalid_token(self):
         self.assertEqual(self.get("/account/email/kaputt/").status_code, 400)
-        token = make_email_change_token(self.user, "neu@example.org", self.other)
-        self.assertEqual(self.get(f"/account/email/{token}/").status_code, 404)
 
     def test_old_link_invalid_after_another_change(self):
-        token = make_email_change_token(self.user, "erst@example.org", self.tenant)
+        token = make_email_change_token(self.user, "erst@example.org")
         User.objects.filter(pk=self.user.pk).update(email="zwischen@example.org")
         self.assertEqual(self.get(f"/account/email/{token}/").status_code, 400)
 

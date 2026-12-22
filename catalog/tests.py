@@ -1,10 +1,8 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
-
-from tenants.context import tenant_context
-from tenants.models import Tenant
 
 from . import services
 from .forms import CategoryForm, ProductForm
@@ -14,22 +12,19 @@ from .templatetags.catalog_tags import euro, price_range_label
 
 
 class CatalogTestCase(TestCase):
-    """Ein Mandant mit Farbe (Rot, Blau) und Größe (S, M, XL) und einer Jacke."""
+    """Farbe (Rot, Blau) und Größe (S, M, XL) und einer Jacke."""
 
     @classmethod
     def setUpTestData(cls):
-        cls.tenant = Tenant.objects.create(name="Verein A", slug="verein-a")
-        cls.other = Tenant.objects.create(name="Verein B", slug="verein-b")
-        with tenant_context(cls.tenant):
-            cls.supplier = Supplier.objects.create(name="Sport GmbH")
-            color = Attribute.objects.create(name="Farbe", sort_order=1)
-            size = Attribute.objects.create(name="Größe", sort_order=2)
-            cls.red = AttributeValue.objects.create(attribute=color, value="Rot")
-            cls.blue = AttributeValue.objects.create(attribute=color, value="Blau")
-            cls.s = AttributeValue.objects.create(attribute=size, value="S", sort_order=1)
-            cls.m = AttributeValue.objects.create(attribute=size, value="M", sort_order=2)
-            cls.xl = AttributeValue.objects.create(attribute=size, value="XL", sort_order=3)
-            cls.product = Product.objects.create(name="Jacke", supplier=cls.supplier, base_price=Decimal("40.00"))
+        cls.supplier = Supplier.objects.create(name="Sport GmbH")
+        color = Attribute.objects.create(name="Farbe", sort_order=1)
+        size = Attribute.objects.create(name="Größe", sort_order=2)
+        cls.red = AttributeValue.objects.create(attribute=color, value="Rot")
+        cls.blue = AttributeValue.objects.create(attribute=color, value="Blau")
+        cls.s = AttributeValue.objects.create(attribute=size, value="S", sort_order=1)
+        cls.m = AttributeValue.objects.create(attribute=size, value="M", sort_order=2)
+        cls.xl = AttributeValue.objects.create(attribute=size, value="XL", sort_order=3)
+        cls.product = Product.objects.create(name="Jacke", supplier=cls.supplier, base_price=Decimal("40.00"))
 
     def add_options(self, *values_with_surcharge):
         for value, surcharge in values_with_surcharge:
@@ -136,29 +131,20 @@ class FormatTests(TestCase):
         self.assertEqual(price_range_label(None), "nicht lieferbar")
 
 
-class TenantFormTests(CatalogTestCase):
-    def test_choices_limited_to_current_tenant(self):
-        with tenant_context(self.other):
-            Supplier.objects.create(name="Fremder Lieferant")
-            Category.objects.create(name="Fremde Kategorie")
-        with tenant_context(self.tenant):
-            form = ProductForm()
-            self.assertEqual(list(form.fields["supplier"].queryset), [self.supplier])
-            self.assertEqual(list(form.fields["category"].queryset), [])
-            # Einziger Lieferant wird vorbelegt
-            self.assertEqual(form.fields["supplier"].initial, self.supplier)
+class FormTests(CatalogTestCase):
+    def test_only_supplier_is_preselected(self):
+        form = ProductForm()
+        self.assertEqual(form.fields["supplier"].initial, self.supplier)
+        Supplier.objects.create(name="Zweiter Lieferant")
+        self.assertIsNone(ProductForm().fields["supplier"].initial)
 
-    def test_foreign_supplier_rejected(self):
-        with tenant_context(self.other):
-            foreign = Supplier.objects.create(name="Fremder Lieferant")
-        with tenant_context(self.tenant):
-            form = ProductForm({"name": "X", "supplier": foreign.pk, "base_price": "10", "sort_order": 0})
-            self.assertFalse(form.is_valid())
-            self.assertIn("supplier", form.errors)
+    def test_unique_name_ignores_case(self):
+        Category.objects.create(name="Jacken")
+        form = CategoryForm({"name": "jacken", "sort_order": 0})
+        self.assertFalse(form.is_valid())
+        self.assertIn("bereits vergeben", form.errors["name"][0])
+        self.assertTrue(CategoryForm({"name": "Hosen", "sort_order": 0}).is_valid())
 
-    def test_unique_name_per_tenant(self):
-        with tenant_context(self.tenant):
-            Category.objects.create(name="Jacken")
-            self.assertFalse(CategoryForm({"name": "jacken", "sort_order": 0}).is_valid())
-        with tenant_context(self.other):
-            self.assertTrue(CategoryForm({"name": "Jacken", "sort_order": 0}).is_valid())
+    def test_unique_name_enforced_in_database(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Supplier.objects.create(name="sport gmbh")

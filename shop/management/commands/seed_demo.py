@@ -1,7 +1,7 @@
-"""Legt einen Demo-Mandanten mit Katalog, Sammelbestellungen und Testkonten zum Ausprobieren an.
+"""Füllt den Shop mit Demo-Katalog, Sammelbestellungen und Testkonten zum Ausprobieren.
 
-    python manage.py seed_demo           # anlegen (bricht ab, wenn es den Demo-Mandanten schon gibt)
-    python manage.py seed_demo --reset   # vorhandene Demo-Daten löschen und neu anlegen
+    python manage.py seed_demo           # anlegen (bricht ab, wenn es schon Shop-Daten gibt)
+    python manage.py seed_demo --reset   # alle Shop-Daten und Demo-Konten löschen und neu anlegen
 
 Nur mit DJANGO_DEBUG=1, damit die Testkonten nie versehentlich in einer echten Installation landen.
 """
@@ -17,7 +17,7 @@ from django.db import transaction
 from django.utils import timezone
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
-from accounts.models import InviteCode, Membership, User
+from accounts.models import InviteCode, User
 from catalog.models import (
     Attribute,
     AttributeValue,
@@ -34,11 +34,8 @@ from catalog.services import sync_variants, variant_key, variant_price
 from catalog.templatetags.catalog_tags import euro
 from orders.models import Order, OrderItem, OrderItemPersonalization, OrderRound, PickupSlot
 from orders.services import log
-from tenants.context import tenant_context
-from tenants.models import Tenant
-from tenants.services import delete_tenant
+from shop.models import ShopSettings
 
-SLUG = "demo"
 EMAIL_DOMAIN = "demo.example"
 PASSWORD = "Demo-Passwort-1"
 INVITE_CODE = "TSV-WILLKOMMEN"
@@ -109,8 +106,13 @@ def _size_chart():
     return ContentFile(output.getvalue(), name="groessen.png")
 
 
+# Löschreihenfolge: Bestellungen schützen Artikel, Varianten und Sammelbestellungen (PROTECT),
+# Artikel schützen Lieferanten und Merkmalswerte, Personalisierungen ihre Schrift.
+DELETE_ORDER = [Order, OrderRound, Product, Font, Attribute, Supplier, Category, InviteCode]
+
+
 class Command(BaseCommand):
-    help = "Legt den Demo-Mandanten „TSV Musterstadt“ mit Beispieldaten und Testkonten an (nur mit DJANGO_DEBUG=1)."
+    help = "Füllt den Shop „TSV Musterstadt“ mit Beispieldaten und Testkonten (nur mit DJANGO_DEBUG=1)."
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Vorhandene Demo-Daten vorher löschen")
@@ -118,67 +120,64 @@ class Command(BaseCommand):
     def handle(self, *args, reset=False, **options):
         if not settings.DEBUG:
             raise CommandError("Nur mit DJANGO_DEBUG=1 erlaubt: der Befehl legt Konten mit bekanntem Passwort an.")
-        existing = Tenant.objects.filter(slug=SLUG).first()
+        existing = any(model.objects.exists() for model in DELETE_ORDER)
         if existing and not reset:
-            raise CommandError("Den Demo-Mandanten gibt es schon. Mit --reset wird er gelöscht und neu angelegt.")
+            raise CommandError("Es gibt schon Shop-Daten. Mit --reset werden alle gelöscht und die Demo neu angelegt.")
         if reset:
-            self.reset(existing)
+            self.reset()
         with transaction.atomic():
             self.create()
         self.summary()
 
     # --- Löschen -------------------------------------------------------------
 
-    def reset(self, tenant):
+    def reset(self):
+        # Bilddateien räumt catalog.signals nach dem Abschluss der Transaktion auf.
         with transaction.atomic():
-            if tenant:
-                delete_tenant(tenant, delete_accounts=True)  # Reihenfolge und Dateien regelt der Service
-            User.objects.filter(email__endswith=f"@{EMAIL_DOMAIN}", orders__isnull=True).delete()
+            for model in DELETE_ORDER:
+                model.objects.all().delete()
+            User.objects.filter(email__endswith=f"@{EMAIL_DOMAIN}").delete()
         self.stdout.write("Vorhandene Demo-Daten gelöscht.")
 
     # --- Anlegen -------------------------------------------------------------
 
     def create(self):
         now = timezone.now()
-        self.tenant = Tenant.objects.create(
+        ShopSettings(
             name="TSV Musterstadt",
-            slug=SLUG,
             contact_email=f"vorstand@{EMAIL_DOMAIN}",
             registration_open=True,
             privacy_policy="Demo-Datenschutzerklärung. In einer echten Installation steht hier der Text des Vereins.",
             imprint="TSV Musterstadt e. V. (Demo)\nMusterstraße 1\n12345 Musterstadt",
-        )
+        ).save()
         if not User.objects.filter(email=f"system@{EMAIL_DOMAIN}").exists():
             User.objects.create_superuser(f"system@{EMAIL_DOMAIN}", PASSWORD, first_name="System", last_name="Admin")
 
         self.users = {}
         for key, first, last, role, status in [
-            ("verein", "Vera", "Vorstand", Membership.Role.ADMIN, Membership.Status.ACTIVE),
-            ("anna", "Anna", "Albers", Membership.Role.CUSTOMER, Membership.Status.ACTIVE),
-            ("ben", "Ben", "Becker", Membership.Role.CUSTOMER, Membership.Status.ACTIVE),
-            ("clara", "Clara", "Conrad", Membership.Role.CUSTOMER, Membership.Status.ACTIVE),
-            ("david", "David", "Dorn", Membership.Role.CUSTOMER, Membership.Status.PENDING),
+            ("verein", "Vera", "Vorstand", User.Role.ADMIN, User.Status.ACTIVE),
+            ("anna", "Anna", "Albers", User.Role.CUSTOMER, User.Status.ACTIVE),
+            ("ben", "Ben", "Becker", User.Role.CUSTOMER, User.Status.ACTIVE),
+            ("clara", "Clara", "Conrad", User.Role.CUSTOMER, User.Status.ACTIVE),
+            ("david", "David", "Dorn", User.Role.CUSTOMER, User.Status.PENDING),
         ]:
-            email = f"{key}@{EMAIL_DOMAIN}"
-            user = User.objects.filter(email=email).first() or User.objects.create_user(
-                email, PASSWORD, first_name=first, last_name=last, email_verified_at=now
+            self.users[key] = User.objects.create_user(
+                f"{key}@{EMAIL_DOMAIN}", PASSWORD, first_name=first, last_name=last, email_verified_at=now,
+                role=role, status=status,
             )
-            Membership.objects.create(user=user, tenant=self.tenant, role=role, status=status)
-            self.users[key] = user
 
         today = timezone.localdate()
         InviteCode.objects.create(
-            tenant=self.tenant, code=INVITE_CODE, label="Elternabend Jugend", valid_until=today + timedelta(days=60),
+            code=INVITE_CODE, label="Elternabend Jugend", valid_until=today + timedelta(days=60),
             created_by=self.users["verein"],
         )
         InviteCode.objects.create(
-            tenant=self.tenant, code="SOMMER-2026", label="Sommerfest (abgelaufen)", valid_until=today - timedelta(days=30),
+            code="SOMMER-2026", label="Sommerfest (abgelaufen)", valid_until=today - timedelta(days=30),
             created_by=self.users["verein"],
         )
 
-        with tenant_context(self.tenant):
-            self.create_catalog()
-            self.create_rounds(now)
+        self.create_catalog()
+        self.create_rounds(now)
 
     def create_catalog(self):
         supplier = Supplier.objects.create(
@@ -340,25 +339,24 @@ class Command(BaseCommand):
     # --- Ausgabe -------------------------------------------------------------
 
     def summary(self):
-        port = "8000"
-        base = settings.BASE_DOMAIN
+        base = "http://localhost:8000"
         self.stdout.write(self.style.SUCCESS("\nDemo-Daten angelegt."))
         self.stdout.write(f"""
 Server starten:   $env:DJANGO_DEBUG = "1"; .\\.venv\\Scripts\\python manage.py runserver
-Shop:             http://{SLUG}.{base}:{port}/
-Verwaltung:       http://{SLUG}.{base}:{port}/manage/
-Systemverwaltung: http://{settings.SYSTEM_SUBDOMAIN}.{base}:{port}/
+Shop:             {base}/
+Verwaltung:       {base}/manage/
+Systemverwaltung: {base}/admin/
 
 Passwort für alle Konten: {PASSWORD}
-  verein@{EMAIL_DOMAIN}   Mandanten-Admin (Vera Vorstand)
+  verein@{EMAIL_DOMAIN}   Admin (Vera Vorstand)
   anna@{EMAIL_DOMAIN}     Besteller, zwei Bestellungen abgeschickt
   ben@{EMAIL_DOMAIN}      Besteller, Warenkorb noch nicht abgeschickt
   clara@{EMAIL_DOMAIN}    Besteller, noch nichts in der laufenden Runde
   david@{EMAIL_DOMAIN}    wartet auf Freischaltung
-  system@{EMAIL_DOMAIN}   Systemadmin (nur Systemverwaltung)
+  system@{EMAIL_DOMAIN}   Superuser (Systemverwaltung und Admin)
 
 Einladungscode (sofort freigeschaltet): {INVITE_CODE}
-  http://{SLUG}.{base}:{port}/account/register/?code={INVITE_CODE}
+  {base}/account/register/?code={INVITE_CODE}
 
 E-Mails erscheinen in der Konsole des Servers.
 """)

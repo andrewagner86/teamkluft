@@ -9,16 +9,13 @@ import shutil
 import tempfile
 from decimal import Decimal
 
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from PIL import Image, ImageFont
 
-from accounts.models import Membership, User
-from tenants.context import tenant_context
-from tenants.models import Tenant
+from accounts.models import User
 
 from .models import Font, PersonalizationColor, PersonalizationField, Product, ProductImage, Supplier
 from .personalization import clean_text, fit_font_size, normalize, render_preview
@@ -122,15 +119,14 @@ class FitFontSizeTests(SimpleTestCase):
 class RenderAndShopTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.tenant = Tenant.objects.create(name="Verein A", slug="verein-a")
-        cls.user = User.objects.create_user("kunde@example.org", PASSWORD, email_verified_at=timezone.now())
-        Membership.objects.create(user=cls.user, tenant=cls.tenant, status=Membership.Status.ACTIVE)
-        with tenant_context(cls.tenant):
-            supplier = Supplier.objects.create(name="Sport GmbH")
-            cls.product = Product.objects.create(name="Jacke", supplier=supplier, base_price=Decimal("40"))
-            cls.font = Font(name="Vereinsschrift")
-            cls.font.file.save("vereinsschrift.ttf", ContentFile(test_font_bytes()), save=False)
-            cls.font.save()
+        cls.user = User.objects.create_user(
+            "kunde@example.org", PASSWORD, email_verified_at=timezone.now(), status=User.Status.ACTIVE
+        )
+        supplier = Supplier.objects.create(name="Sport GmbH")
+        cls.product = Product.objects.create(name="Jacke", supplier=supplier, base_price=Decimal("40"))
+        cls.font = Font(name="Vereinsschrift")
+        cls.font.file.save("vereinsschrift.ttf", ContentFile(test_font_bytes()), save=False)
+        cls.font.save()
         cls.field = PersonalizationField.objects.create(
             product=cls.product, font=cls.font, surcharge=Decimal("5.00"),
             area_x=10, area_y=20, area_width=80, area_height=20,
@@ -144,7 +140,7 @@ class RenderAndShopTests(TestCase):
         shutil.rmtree(MEDIA_ROOT, ignore_errors=True)
 
     def get(self, path):
-        return self.client.get(path, headers={"host": f"verein-a.{settings.BASE_DOMAIN}"})
+        return self.client.get(path)
 
     def test_render_on_image_draws_text_inside_area(self):
         base = io.BytesIO(png_bytes((400, 400), "white"))

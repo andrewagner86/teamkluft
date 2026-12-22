@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import member_required
-from accounts.emails import send_tenant_mail
+from accounts.emails import send_shop_mail
 from catalog.models import Attribute
 from catalog.views import render_product, shop_products
 
@@ -71,7 +71,6 @@ def _own_item(request, pk):
         OrderItem.objects.select_related("order__order_round"),
         pk=pk,
         order__user=request.user,
-        order__tenant=request.tenant,
     )
 
 
@@ -110,7 +109,7 @@ def item_delete(request, pk):
     item.delete()
     if order.status == Order.Status.SUBMITTED and not order.items.exists():
         services.cancel(order)
-        send_tenant_mail(request, "order_cancelled", [request.user.email], {"order": order, "user": request.user})
+        send_shop_mail(request, "order_cancelled", [request.user.email], {"order": order, "user": request.user})
         messages.info(request, "Die letzte Position wurde entfernt, deine Bestellung ist damit storniert.")
     else:
         messages.success(request, "Position entfernt.")
@@ -131,7 +130,7 @@ def order_submit(request, pk):
     except ValidationError as error:
         messages.error(request, " ".join(error.messages))
         return redirect("cart")
-    send_tenant_mail(
+    send_shop_mail(
         request,
         "order_submitted",
         [request.user.email],
@@ -152,7 +151,7 @@ def order_cancel(request, pk):
     except ValidationError as error:
         messages.error(request, " ".join(error.messages))
         return redirect("order_detail", pk=pk)
-    send_tenant_mail(request, "order_cancelled", [request.user.email], {"order": order, "user": request.user})
+    send_shop_mail(request, "order_cancelled", [request.user.email], {"order": order, "user": request.user})
     messages.success(request, f"Deine Bestellung Nr. {order.pk} wurde storniert.")
     return redirect("order_detail", pk=pk)
 
@@ -184,10 +183,9 @@ def order_detail(request, pk):
 
 @member_required
 def personalization_preview(request, pk):
-    """Vorschaubild einer personalisierten Position, für Besteller und Mandanten-Admins."""
-    is_admin = request.membership.is_tenant_admin
-    lookup = {"item__order__tenant": request.tenant}
-    if not is_admin:
+    """Vorschaubild einer personalisierten Position, für Besteller und Admins."""
+    lookup = {}
+    if not request.user.is_shop_admin:
         lookup["item__order__user"] = request.user
     personalization = get_object_or_404(
         OrderItemPersonalization.objects.select_related("field__font", "item__variant", "item__product"), pk=pk, **lookup

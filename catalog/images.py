@@ -6,7 +6,7 @@ Hochgeladene Bilder werden beim Speichern
 - neu kodiert (JPEG, mit Transparenz PNG), wodurch Metadaten wie GPS-Ort wegfallen.
 
 Für Artikelbilder entstehen zusätzlich WebP-Fassungen in den Breiten RENDITION_WIDTHS,
-abgelegt neben dem Original: tenants/1/products/abc.jpg -> tenants/1/products/abc.w480.webp.
+abgelegt neben dem Original: products/abc.jpg -> products/abc.w480.webp.
 Fehlende Fassungen (z. B. ältere Bilder) werden beim ersten Abruf erzeugt.
 """
 

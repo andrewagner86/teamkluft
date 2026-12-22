@@ -1,76 +1,64 @@
 # Konzept: Onlineshop für Vereinskleidung (Arbeitstitel „onlineshop“)
 
-Stand: 19.12.2026 · Status: v5, abgestimmt
+Stand: 22.12.2026 · Status: v6, abgestimmt
 
 ## 1. Ziel
 
 Registrierte und freigeschaltete Nutzer können Vereinskleidung online auswählen und vormerken. Bezahlt und geliefert wird nicht sofort. Die Bestellungen werden in einer **Sammelbestellung** gesammelt. Nach Ende der Sammelphase bestellt der Verein alles gebündelt beim Lieferanten, verteilt die Kleidung und kassiert bei der Abholung.
 
-Der Shop ist ein **eigenständiges Projekt**, läuft im **Docker-Container** und ist **mandantenfähig**. Mehrere Vereine oder Projekte können also eine Installation nutzen, jeder mit eigenen Artikeln, Nutzern und Sammelbestellungen.
+Der Shop ist ein **eigenständiges Projekt** und läuft im **Docker-Container**. Eine Installation ist **ein Shop für einen Verein**. Will ein weiterer Verein oder ein Projekt den Shop nutzen, bekommt er ein eigenes Deployment mit eigener Datenbank, eigenen Konten und eigener Domain.
 
-## 2. Mandanten
+## 2. Ein Shop pro Installation
 
-Ein **Mandant** ist ein Verein, eine Abteilung oder ein Projekt mit eigenem Shop.
+Der Shop wird **selbst gehostet**. Für jeden Verein gibt es eine eigene Installation. Das ist bei selbst gehosteter Software üblich und hat Vorteile:
+- **Klare Trennung:** Daten, Konten, Backups und Mail-Konfiguration eines Vereins liegen nie in derselben Datenbank wie die eines anderen.
+- **Datenschutz:** Jeder Verein ist allein für seine Daten verantwortlich. Es gibt keine Konten, die für mehrere Vereine gelten und bei denen unklar wäre, wer Auskunft gibt oder löscht.
+- **Einfacher Betrieb:** Eine feste Domain mit normalem TLS-Zertifikat, kein Wildcard-DNS. Mit Docker Compose ist ein weiteres Deployment schnell angelegt.
+- **Einfacherer Code:** Keine Mandanten-ID an den Tabellen, keine Filterung, die man vergessen könnte.
 
-- Jeder Mandant hat eigene Artikel, Merkmale, Bilder, Preise, Sammelbestellungen, Bestellungen und Nutzer.
-- Mandanten sind streng voneinander getrennt. Kein Mandant sieht Daten eines anderen.
-- Einstellungen pro Mandant:
-  - Name, Logo, Farben (einfaches Branding)
-  - Impressum, Datenschutzerklärung, Kontaktadresse
-  - Absenderadresse und -name für E-Mails
-  - Abholorte (als Vorlage für die Abholtermine) und allgemeine Hinweise zur Abholung
-  - Schriftarten für die Personalisierung
-  - Löschfrist für alte Bestellungen
-- **Jeder Mandant hat eine eigene Subdomain**, z. B. `verein-a.shop.example.de`. Die Anwendung erkennt den Mandanten am Hostnamen der Anfrage.
-  - Systemadmin-Bereich unter einer eigenen Adresse, z. B. `admin.shop.example.de`
-  - Betrieb: Wildcard-DNS-Eintrag (`*.shop.example.de`) und Wildcard-TLS-Zertifikat (Let's Encrypt per DNS-Challenge) am Reverse Proxy (z. B. Traefik oder Caddy). Ein neuer Mandant braucht dann keine Änderung an DNS oder Proxy.
-  - Entwicklung: `verein-a.localhost` funktioniert in gängigen Browsern ohne weitere Einrichtung.
-  - Später möglich: eigene Domains pro Mandant (`shop.verein-a.de`) über eine Zuordnungstabelle Domain → Mandant.
+**Einstellungen des Shops** pflegen die Admins in der Verwaltung:
+- Name des Shops (Seitenkopf, Absendername der E-Mails), Kontakt-E-Mail
+- Selbstregistrierung an/aus
+- Impressum und Datenschutzerklärung
+- Später möglich: Logo und Farben (einfaches Branding), Abholorte als Vorlage, allgemeine Hinweise zur Abholung, Löschfrist für alte Bestellungen
 
-**Technische Umsetzung (Vorschlag):** Alle Mandanten liegen in einer Datenbank. Jede fachliche Tabelle trägt eine Mandanten-ID, die die Anwendung bei jeder Abfrage automatisch berücksichtigt. Das ist einfach zu betreiben und zu sichern. Eigene Datenbanken pro Mandant lohnen sich erst bei sehr vielen oder sehr großen Mandanten.
+Technische Einstellungen (Domain, Mailserver, Datenbank) kommen aus Umgebungsvariablen des Deployments.
 
 ## 3. Rollen und Zugang
 
 | Rolle | Aufgaben |
 |---|---|
-| **Systemadmin** (Betreiber der Installation) | Mandanten anlegen, Mandanten-Admins einrichten, Systemeinstellungen (Mailserver, Backup) |
-| **Mandanten-Admin** (z. B. Kleidungswart, Vorstand) | Registrierungen freischalten, Artikel, Varianten, Bilder und Preise pflegen, Sammelbestellungen steuern, Auswertungen, Ausgabe und Zahlung erfassen |
+| **Betreiber** (wer die Installation betreibt) | Deployment einrichten, ersten Admin anlegen (`createsuperuser`), technische Systemverwaltung, Backup |
+| **Admin** (z. B. Kleidungswart, Vorstand) | Registrierungen freischalten, weitere Admins ernennen, Einstellungen pflegen, Artikel, Varianten, Bilder und Preise pflegen, Sammelbestellungen steuern, Auswertungen, Ausgabe und Zahlung erfassen |
 | **Besteller** | Artikel ansehen, für die laufende Sammelbestellung vormerken, eigene Bestellungen bis zum Bestellschluss ändern, Bestellhistorie ansehen |
 
-### 3.1 Nutzerkonto und Mandanten-Zugang
-Ein Nutzerkonto (E-Mail, Passwort, Name) gibt es **einmal pro Person** für die ganze Installation. Wofür es gilt, regelt ein **Mandanten-Zugang** (Mitgliedschaft):
-
-- Ein Zugang verbindet ein Konto mit einem Mandanten. Er hat eine **Rolle** (Besteller oder Mandanten-Admin) und einen **Status** (wartet auf Freischaltung, aktiv, abgelehnt, gesperrt).
-- Bei der Registrierung entsteht das Konto zusammen mit dem Zugang zu genau dem Mandanten, auf dessen Subdomain man sich registriert hat. Vorerst gilt ein Konto also nur für **einen Mandanten**.
-- **Zugang für einen weiteren Mandanten:** Der Admin dieses Mandanten oder der Systemadmin berechtigt ein bestehendes Konto anhand der E-Mail-Adresse. Der Nutzer bekommt eine Info-Mail und meldet sich dort mit denselben Zugangsdaten an. Eine zweite Registrierung ist nicht nötig.
-- Später möglich: Ein angemeldeter Nutzer beantragt auf einer anderen Subdomain selbst einen Zugang. Der Antrag läuft durch dieselbe Freischaltung.
-- Rolle und Status gelten **pro Mandant**. Jemand kann bei Verein A Admin und bei Verein B Besteller sein. Eine Sperre bei A betrifft B nicht.
-- Bestellungen und Freischaltungen gehören immer zum jeweiligen Mandanten. Ein Mandant sieht nichts davon, dass das Konto auch anderswo genutzt wird.
-- Anmeldung pro Subdomain: Die Sitzung gilt nur für den jeweiligen Mandanten. Mit denselben Zugangsdaten meldet man sich bei jedem Mandanten einzeln an. Das ist einfacher und trennt die Mandanten sauberer als eine gemeinsame Anmeldung für alle Subdomains.
-- Ein Mandanten-Admin kann beim Freischalten nur die Angaben sehen, die für seinen Mandanten gemacht wurden. Persönliche Daten des Kontos (E-Mail, Name) kann nur der Nutzer selbst ändern.
+### 3.1 Nutzerkonto
+Ein Nutzerkonto (E-Mail, Passwort, Name) gibt es **einmal pro Person** im Shop. Es hat eine **Rolle** (Besteller oder Admin) und einen **Status** (wartet auf Freischaltung, aktiv, abgelehnt, gesperrt).
+- Persönliche Daten des Kontos (E-Mail, Name, Passwort) ändert nur der Nutzer selbst.
+- Die technische Systemverwaltung (Django-Admin) ist nur für den Betreiber gedacht. Der Shop wird in der eigenen Verwaltungsoberfläche gepflegt.
 
 ### 3.2 Registrierung mit Freischaltung
-Bestellen kann nur, wer einen freigeschalteten Zugang zum Mandanten hat.
+Bestellen kann nur, wer ein freigeschaltetes Konto hat.
 
-1. Ein Interessent registriert sich auf der Subdomain des Mandanten mit Name, E-Mail und Passwort.
+1. Ein Interessent registriert sich mit Name, E-Mail und Passwort.
 2. Er bestätigt seine E-Mail-Adresse über einen Link.
-3. Der Zugang zum Mandanten steht auf **„wartet auf Freischaltung“**. Die Mandanten-Admins bekommen eine Benachrichtigung.
+3. Das Konto steht auf **„wartet auf Freischaltung“**. Die Admins bekommen eine Benachrichtigung.
 4. Ein Admin **schaltet frei oder lehnt ab**. Der Nutzer wird per E-Mail informiert.
 5. Erst danach kann er bestellen.
 
 Ergänzend:
-- **Einladungscodes:** Admins legen Codes an, optional mit Ablaufdatum (gültig einschließlich dieses Tages). Wer sich mit einem gültigen Code registriert, ist nach der E-Mail-Bestätigung sofort freigeschaltet, die Schritte 3 und 4 entfallen. Ein Code kann beliebig oft verwendet werden, bis er abläuft oder deaktiviert wird. Verteilt wird er am einfachsten als Link, der den Code schon enthält. Beim Zugang ist vermerkt, mit welchem Code er entstanden ist.
-- Pro Mandant lässt sich die Selbstregistrierung ganz abschalten. Dann kann sich nur noch registrieren, wer einen gültigen Einladungscode hat. Bestehende Konten werden wie gewohnt berechtigt.
-- Admins können den Zugang zu ihrem Mandanten sperren. Gesperrte Nutzer können dort nicht mehr bestellen, ihre alten Bestellungen bleiben erhalten.
-- Passwort vergessen: Zurücksetzen per E-Mail-Link. Das neue Passwort gilt für alle Mandanten des Kontos.
+- **Einladungscodes:** Admins legen Codes an, optional mit Ablaufdatum (gültig einschließlich dieses Tages). Wer sich mit einem gültigen Code registriert, ist nach der E-Mail-Bestätigung sofort freigeschaltet, die Schritte 3 und 4 entfallen. Ein Code kann beliebig oft verwendet werden, bis er abläuft oder deaktiviert wird. Verteilt wird er am einfachsten als Link, der den Code schon enthält. Am Konto ist vermerkt, mit welchem Code es entstanden ist.
+- Die Selbstregistrierung lässt sich ganz abschalten. Dann kann sich nur noch registrieren, wer einen gültigen Einladungscode hat.
+- Admins können Konten sperren. Gesperrte Nutzer können nicht mehr bestellen, ihre alten Bestellungen bleiben erhalten.
+- Passwort vergessen: Zurücksetzen per E-Mail-Link.
 - **Eigenes Profil:** Mitglieder ändern Name, E-Mail-Adresse und Passwort selbst. Eine neue E-Mail-Adresse gilt erst nach Bestätigung über einen Link an diese Adresse, die alte Adresse wird informiert. Für Adress- und Passwortänderung ist das aktuelle Passwort nötig.
-- Status des Kontos: `E-Mail unbestätigt → bestätigt`
-- Status des Zugangs (pro Mandant): `wartet auf Freischaltung → aktiv | abgelehnt | gesperrt`
+- Status der E-Mail-Adresse: `unbestätigt → bestätigt`
+- Status des Kontos: `wartet auf Freischaltung → aktiv | abgelehnt | gesperrt`
 
 ## 4. Fachliches Modell
 
 ### 4.0 Lieferant
-Aktuell gibt es nur einen Lieferanten. Weil es später mehrere werden können, ist der Lieferant trotzdem ein **eigener Datensatz pro Mandant**:
+Aktuell gibt es nur einen Lieferanten. Weil es später mehrere werden können, ist der Lieferant trotzdem ein **eigener Datensatz**:
 - Name, Ansprechpartner, E-Mail, Telefon, Kundennummer des Vereins beim Lieferanten
 - Jeder Artikel ist genau einem Lieferanten zugeordnet. Gibt es nur einen, wird er automatisch vorbelegt, und der Admin muss nichts auswählen.
 - Die Lieferantenliste wird **pro Lieferant** erzeugt. Bei einem Lieferanten ist das eine Liste, bei mehreren entsteht automatisch eine pro Lieferant.
@@ -114,10 +102,10 @@ Der Preis wird beim Vormerken **in der Bestellposition gespeichert**. Spätere P
 ### 4.5 Personalisierung
 Aktuell gibt es nur eine Personalisierung: **einen Namen**. Das Modell erlaubt trotzdem mehrere Felder pro Artikel, damit später z. B. eine Rückennummer ohne Umbau dazukommen kann.
 
-**Schriftarten (pro Mandant):**
+**Schriftarten:**
 - Der Admin lädt Schriftdateien hoch (TTF/OTF/WOFF2) und gibt ihnen einen Namen, z. B. „Vereinsschrift Block“.
 - Hinweis: Die Lizenz der Schrift muss die Nutzung im Web erlauben. Für Schriften wie Google Fonts ist das gegeben.
-- Erster Mandant: **Caladea Bold**. Die Schrift ist frei lizenziert und über Google Fonts erhältlich. Sie wird als Datei mitgeliefert und lokal ausgeliefert, nicht von Google-Servern geladen. Das ist wegen der DSGVO wichtig.
+- Erster Verein: **Caladea Bold**. Die Schrift ist frei lizenziert und über Google Fonts erhältlich. Sie wird als Datei mitgeliefert und lokal ausgeliefert, nicht von Google-Servern geladen. Das ist wegen der DSGVO wichtig.
 
 **Personalisierungsfeld am Artikel**, festgelegt vom Admin:
 - Bezeichnung, z. B. „Name auf dem Rücken“
@@ -144,7 +132,7 @@ Personalisierte Artikel lassen sich nicht umtauschen. Der Besteller bestätigt d
 - Auswahl der Artikel, die in dieser Runde bestellbar sind (Standard: alle aktiven)
 - Status-Ablauf:
   `Entwurf → offen → geschlossen → beim Lieferanten bestellt → geliefert → abgeschlossen`
-- **Pro Mandant ist immer nur eine Sammelbestellung gleichzeitig „offen“.** Der Shop verhindert das Öffnen einer zweiten. Eine neue Runde kann aber schon als Entwurf vorbereitet werden, und die Abwicklung einer geschlossenen Runde (Lieferung, Ausgabe) darf parallel zur nächsten offenen Runde laufen.
+- **Es ist immer nur eine Sammelbestellung gleichzeitig „offen“.** Der Shop verhindert das Öffnen einer zweiten. Eine neue Runde kann aber schon als Entwurf vorbereitet werden, und die Abwicklung einer geschlossenen Runde (Lieferung, Ausgabe) darf parallel zur nächsten offenen Runde laufen.
 - Ein Besteller kann in einer Runde **mehrere Bestellungen** abschicken, z. B. wenn er etwas vergessen hat. Bis zum Bestellschluss kann er jede davon ändern oder stornieren. Danach ist sie gesperrt. Admins können auch danach noch korrigieren.
 - Es gibt keine Mindestmengen. Jede vorgemerkte Position wird bestellt.
 
@@ -161,7 +149,7 @@ Personalisierte Artikel lassen sich nicht umtauschen. Der Besteller bestätigt d
 Pro Sammelbestellung legt der Admin einen oder mehrere **Abholtermine** an:
 - **Datum und Uhrzeit von–bis**, z. B. „Sa 14.03.2027, 10:00–12:00 Uhr“
 - Auch längere **Zeiträume** sind möglich, z. B. „16.03.–20.03.2027, jeweils 17:00–19:00 Uhr beim Training“. Technisch sind das ein Start- und ein Enddatum, die Uhrzeit, ggf. die Wochentage und ein Hinweistext.
-- Ort: Auswahl aus den Abholorten des Mandanten oder Freitext
+- Ort: Auswahl aus den Abholorten des Vereins oder Freitext
 - Hinweis, z. B. „Bitte passend bezahlen“
 
 Die Termine stehen in der Benachrichtigung „Ware ist abholbereit“, auf der Shop-Startseite und unter „Meine Bestellungen“. Termine lassen sich nachträglich ergänzen. Bei Änderung oder Absage werden alle betroffenen Besteller per E-Mail informiert.
@@ -177,7 +165,7 @@ Die Termine stehen in der Benachrichtigung „Ware ist abholbereit“, auf der S
 6. Bestätigung per E-Mail. Bis zum Bestellschluss kann der Besteller unter „Meine Bestellungen“ ändern oder stornieren.
 7. Benachrichtigung, sobald die Ware abholbereit ist, mit dem zu zahlenden Betrag und den Abholterminen.
 
-### 5.2 Mandanten-Admin
+### 5.2 Admin
 1. Registrierungen freischalten.
 2. Lieferant, Schriftarten und Abholorte einmalig anlegen. Danach Artikel mit Merkmalen, Varianten, Bildern, Preisen und Personalisierung anlegen, inklusive Vorschau-Bereich.
 3. Sammelbestellung anlegen und öffnen. Optional Info-Mail an alle aktiven Nutzer.
@@ -193,16 +181,15 @@ Die Termine stehen in der Benachrichtigung „Ware ist abholbereit“, auf der S
 
 ## 6. Nicht-funktionale Anforderungen
 - **Mobil zuerst**: Die meisten bestellen vom Handy aus. Auch die Ausgabe-Ansicht muss auf dem Handy funktionieren.
-- **Datenschutz (DSGVO)**: nur nötige Daten speichern, Datenschutzerklärung und Impressum pro Mandant, alte Bestellungen nach einer festgelegten Frist löschen oder anonymisieren, Nutzer können ihr Konto löschen lassen
-- **Sicherheit**: Passwörter gehasht, Schutz gegen Brute-Force beim Login, strikte Trennung der Mandanten (mit automatisierten Tests abgesichert)
+- **Datenschutz (DSGVO)**: nur nötige Daten speichern, Datenschutzerklärung und Impressum in den Einstellungen, alte Bestellungen nach einer festgelegten Frist löschen oder anonymisieren, Nutzer können ihr Konto löschen lassen
+- **Sicherheit**: Passwörter gehasht, Schutz gegen Brute-Force beim Login, Vereine durch getrennte Installationen vollständig voneinander getrennt
 - **Betrieb**: Docker-Compose mit App, Datenbank und Reverse Proxy. Bilder liegen in einem Volume. Ein einfaches Backup umfasst Datenbank-Dump und Bilder. Konfiguration über Umgebungsvariablen.
 - **Erweiterbarkeit**: Zahlarten werden austauschbar angelegt, damit Lastschrift oder PayPal später ohne Umbau dazukommen können.
 
 ## 7. Technik (Vorschlag)
 **Python/Django + PostgreSQL im Docker-Container**
 - Benutzerverwaltung, Login, Passwort-Reset und Rechte bringt Django mit.
-- Die eingebaute Admin-Oberfläche eignet sich für den Systemadmin. Für Mandanten-Admins ist eine eigene, einfache Oberfläche sinnvoll, weil sie mobil gut bedienbar sein muss.
-- Mandantentrennung über eine Mandanten-ID an allen Tabellen und eine zentrale Filterung
+- Die eingebaute Admin-Oberfläche eignet sich für den Betreiber. Für Admins ist eine eigene, einfache Oberfläche sinnvoll, weil sie mobil gut bedienbar sein muss.
 - Oberfläche serverseitig gerendert (Django-Templates, ggf. HTMX für die Variantenauswahl). Das hält das Projekt schlank, eine separate Frontend-App ist nicht nötig.
 - **Personalisierungs-Vorschau**: Im Browser wird die hochgeladene Schrift per `@font-face` geladen und der Name als SVG über das Artikelbild gelegt. Das reagiert sofort auf jede Eingabe, ohne Serveranfrage. Für E-Mails und PDFs erzeugt der Server dasselbe SVG und wandelt es in ein Bild um (z. B. mit Pillow oder CairoSVG). Beide Wege nutzen dieselben Regeln für Schreibweise, Größe und Position.
 - PDF-Export z. B. mit WeasyPrint, Excel-Export mit openpyxl
@@ -210,21 +197,18 @@ Die Termine stehen in der Benachrichtigung „Ware ist abholbereit“, auf der S
 
 ## 8. Ausbaustufen
 **Stufe 1 (MVP)**
-- Mandanten (vom Systemadmin angelegt) mit Grundeinstellungen, erreichbar über die eigene Subdomain
+- Ein Shop pro Installation mit Grundeinstellungen (Name, Kontakt, Registrierung, Impressum, Datenschutz)
 - Registrierung mit E-Mail-Bestätigung und Freischaltung, Login, Passwort-Reset
-- Bestehendes Konto für einen weiteren Mandanten berechtigen
 - Artikel, Merkmale, Varianten, Bilder, Grundpreis, Merkmals- und Personalisierungs-Aufpreise
-- Lieferant als eigener Datensatz (zunächst einer pro Mandant)
+- Lieferant als eigener Datensatz (zunächst einer)
 - Personalisierung „Name“ mit Schriftart, Schreibweise, Farbe und Vorschau auf dem Artikelbild
-- Sammelbestellung mit Bestellschluss, nur eine offene Runde pro Mandant, Bestellen und Ändern bis zum Bestellschluss
+- Sammelbestellung mit Bestellschluss, nur eine offene Runde gleichzeitig, Bestellen und Ändern bis zum Bestellschluss
 - Abholtermine (einzelne Termine und Zeiträume) mit Benachrichtigung
 - Lieferantenliste, Personalisierungsliste mit Vorschaubildern, Packliste (CSV/PDF)
 - Ausgabe-Ansicht mit Barzahlung bei Abholung
 
 **Stufe 2**
-- Einladungslinks, Branding pro Mandant
-- Nutzer beantragt selbst einen Zugang bei einem weiteren Mandanten
-- Eigene Domains pro Mandant
+- Einladungslinks, Branding (Logo, Farben)
 - Info-Mails an Nutzer
 - Besteller wählt einen Abholtermin aus (mit optionaler Höchstzahl pro Termin)
 - Weitere Personalisierungsfelder (z. B. Rückennummer)
@@ -232,7 +216,7 @@ Die Termine stehen in der Benachrichtigung „Ware ist abholbereit“, auf der S
 
 **Stufe 3**
 - Preisgruppen und Rabatte
-- Mehrere Lieferanten pro Mandant mit getrennten Bestelllisten und eigenem Status, Lagerbestand für Restposten (Sofortverkauf)
+- Mehrere Lieferanten mit getrennten Bestelllisten und eigenem Status, Lagerbestand für Restposten (Sofortverkauf)
 - Statistiken über mehrere Runden
 
 ## 9. Entschiedene Punkte
@@ -242,16 +226,16 @@ Die Termine stehen in der Benachrichtigung „Ware ist abholbereit“, auf der S
 | Preise | Grundpreis plus Aufpreise je Merkmalswert und je Personalisierung, keine Preisgruppen |
 | Bezahlung | Bar bei Abholung. Lastschrift und PayPal kommen eventuell später. |
 | Betrieb | Docker, eigenständig, keine Anbindung an Admidio |
-| Mandanten | Eine Installation für mehrere Vereine oder Projekte |
-| Mandanten-URL | Eigene Subdomain pro Mandant |
-| Nutzerkonten | Ein Konto pro Person, vorerst für einen Mandanten. Ein Admin kann es für weitere Mandanten berechtigen. Rolle und Status gelten pro Mandant. |
+| Installationen | Ein Shop pro Installation. Ein weiterer Verein bekommt ein eigenes Deployment (keine Mandanten in einer Installation, entschieden am 22.12.2026). |
+| URL | Eine feste Domain pro Installation |
+| Nutzerkonten | Ein Konto pro Person und Shop, mit Rolle und Status. Keine Konten über mehrere Installationen. |
 
 | Lieferanten | Aktuell einer. Er ist aber ein eigener Datensatz, damit später mehrere möglich sind. |
 | Personalisierung | Aktuell nur ein Name. Schriftart, Schreibweise und Farbe gibt der Admin vor. Der Besteller sieht eine generierte Vorschau auf dem Artikelbild. |
-| Sammelbestellungen | Pro Mandant nur eine offene Runde gleichzeitig |
+| Sammelbestellungen | Nur eine offene Runde gleichzeitig |
 | Abholung | Der Admin gibt Abholtermine mit Datum, Uhrzeit oder Zeitraum und Ort vor. |
 | Mindestmengen | Keine |
-| Schrift (erster Mandant) | Caladea Bold, lokal ausgeliefert |
+| Schrift (erster Verein) | Caladea Bold, lokal ausgeliefert |
 
 ## 10. Offene Fragen
 Derzeit keine. Neue Fragen werden hier während der Umsetzung gesammelt.

@@ -6,10 +6,9 @@ from django.core import mail
 from django.utils import timezone
 from openpyxl import load_workbook
 
-from accounts.models import Membership
 from catalog.templatetags.catalog_tags import euro
 from orders.models import Order, OrderLog, OrderRound, PickupSlot
-from orders.tests import OrderTestCase, host
+from orders.tests import OrderTestCase
 
 
 class HandoutTestCase(OrderTestCase):
@@ -26,7 +25,7 @@ class HandoutTestCase(OrderTestCase):
         mail.outbox.clear()
 
     def karl(self):
-        return Order.all_objects.get(order_round=self.order_round, user=self.user)
+        return Order.objects.get(order_round=self.order_round, user=self.user)
 
     def report(self, name, fmt):
         return self.get(f"/manage/rounds/{self.order_round.pk}/reports/{name}.{fmt}")
@@ -49,7 +48,7 @@ class ReportTests(HandoutTestCase):
         self.assertIn("Sport GmbH;J-1;Jacke;Rot;1;", lines)
 
     def test_drafts_and_cancelled_orders_are_not_counted(self):
-        Order.all_objects.filter(user=self.other_user).update(status=Order.Status.DRAFT)
+        Order.objects.filter(user=self.other_user).update(status=Order.Status.DRAFT)
         content = self.report("suppliers", "csv").content.decode("utf-8-sig")
         self.assertNotIn("Rot", content)
 
@@ -72,8 +71,8 @@ class ReportTests(HandoutTestCase):
 
     def test_empty_round_pdf(self):
         now = timezone.now()
-        empty = OrderRound.all_objects.create(
-            tenant=self.tenant, name="Leer", starts_at=now, ends_at=now + timedelta(days=1)
+        empty = OrderRound.objects.create(
+            name="Leer", starts_at=now, ends_at=now + timedelta(days=1)
         )
         response = self.get(f"/manage/rounds/{empty.pk}/reports/packing.pdf")
         self.assertEqual(response.status_code, 200)
@@ -82,12 +81,9 @@ class ReportTests(HandoutTestCase):
         self.assertEqual(self.report("salaries", "csv").status_code, 404)
         self.assertEqual(self.report("packing", "docx").status_code, 404)
 
-    def test_customers_and_other_tenants_have_no_access(self):
+    def test_customers_have_no_access(self):
         self.client.force_login(self.user)
         self.assertEqual(self.report("packing", "csv").status_code, 403)
-        self.client.force_login(self.admin)
-        response = self.get(f"/manage/rounds/{self.order_round.pk}/reports/packing.csv", sub="verein-b")
-        self.assertIn(response.status_code, (302, 403, 404))
 
 
 class HandoutViewTests(HandoutTestCase):
@@ -131,9 +127,9 @@ class HandoutViewTests(HandoutTestCase):
 
     def test_only_submitted_orders(self):
         order = self.karl()
-        Order.all_objects.filter(pk=order.pk).update(status=Order.Status.CANCELLED)
+        Order.objects.filter(pk=order.pk).update(status=Order.Status.CANCELLED)
         response = self.client.post(
-            f"/manage/orders/{order.pk}/handout/", {"action": "hand_out"}, headers={"host": host()}, follow=True
+            f"/manage/orders/{order.pk}/handout/", {"action": "hand_out"}, follow=True
         )
         self.assertContains(response, "Nur abgeschickte Bestellungen")
         order.refresh_from_db()
@@ -204,7 +200,7 @@ class CorrectionTests(HandoutTestCase):
         self.assertFalse(order.items.exists())
 
     def test_completed_round_blocks_corrections(self):
-        OrderRound.all_objects.filter(pk=self.order_round.pk).update(status=OrderRound.Status.COMPLETED)
+        OrderRound.objects.filter(pk=self.order_round.pk).update(status=OrderRound.Status.COMPLETED)
         item = self.item()
         response = self.edit(quantity=1)
         self.assertRedirects(response, f"/manage/orders/{item.order_id}/", fetch_redirect_response=False)
@@ -214,7 +210,7 @@ class CorrectionTests(HandoutTestCase):
 
     def test_admin_submits_forgotten_cart(self):
         order = self.karl()
-        Order.all_objects.filter(pk=order.pk).update(status=Order.Status.DRAFT)
+        Order.objects.filter(pk=order.pk).update(status=Order.Status.DRAFT)
         self.post(f"/manage/orders/{order.pk}/status/admin_submit/")
         self.assertEqual(self.karl().status, Order.Status.SUBMITTED)
 
@@ -275,7 +271,7 @@ class PickupTests(HandoutTestCase):
         self.assertEqual([m.to for m in mail.outbox], [["andere@example.org"]])
         self.assertIn("Sa. 13.03.2027, 10:00 Uhr, Vereinsheim", mail.outbox[0].body)
         self.assertIn("Zu zahlen: 40,00 €", mail.outbox[0].body)
-        self.assertIsNotNone(OrderRound.all_objects.get(pk=self.order_round.pk).pickup_announced_at)
+        self.assertIsNotNone(OrderRound.objects.get(pk=self.order_round.pk).pickup_announced_at)
 
     def test_announce_requires_slots(self):
         self.post(f"/manage/rounds/{self.order_round.pk}/announce-pickup/")
@@ -298,7 +294,7 @@ class MultipleOrdersTests(HandoutTestCase):
         self.post(f"/orders/{self.order().pk}/submit/")
         self.client.force_login(self.admin)
         mail.outbox.clear()
-        self.orders = list(Order.all_objects.filter(user=self.user, status=Order.Status.SUBMITTED).order_by("pk"))
+        self.orders = list(Order.objects.filter(user=self.user, status=Order.Status.SUBMITTED).order_by("pk"))
         self.total = sum(o.total for o in self.orders)
 
     def handout_url(self):
@@ -319,7 +315,7 @@ class MultipleOrdersTests(HandoutTestCase):
             order.refresh_from_db()
             self.assertTrue(order.is_paid and order.is_picked_up)
             self.assertEqual(order.paid_amount, order.total)
-        other = Order.all_objects.get(user=self.other_user, status=Order.Status.SUBMITTED)
+        other = Order.objects.get(user=self.other_user, status=Order.Status.SUBMITTED)
         self.assertFalse(other.is_paid)
 
     def test_partly_paid_person_pays_the_rest(self):

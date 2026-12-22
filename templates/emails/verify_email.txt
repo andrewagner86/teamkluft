@@ -1,6 +1,6 @@
 {% autoescape off %}Hallo {{ user.first_name }},
 
-danke für deine Registrierung bei {{ tenant.name }}.
+danke für deine Registrierung bei {{ shop.name }}.
 
 Bitte bestätige deine E-Mail-Adresse über diesen Link (3 Tage gültig):
 {{ verify_url }}

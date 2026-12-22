@@ -4,38 +4,35 @@ from pathlib import Path
 
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
-
-from tenants.context import NoTenantError, get_current_tenant
-from tenants.models import TenantAwareModel
+from django.db.models.functions import Lower
 
 IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
 
 
-def _tenant_path(tenant_id, folder, filename):
-    """Uploads liegen unter tenants/<id>/<folder>/, damit die Auslieferung pro Mandant geprüft werden kann."""
-    return f"tenants/{tenant_id}/{folder}/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
+# Ordner unter MEDIA_ROOT, in denen Uploads liegen (auch für cleanup_media).
+UPLOAD_FOLDERS = ["products", "size-charts", "fonts"]
+
+
+def _upload_path(folder, filename):
+    """Zufälliger Dateiname, damit hochgeladene Namen nichts verraten und sich nicht überschneiden."""
+    return f"{folder}/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
 
 
 def product_image_upload_to(instance, filename):
-    return _tenant_path(instance.product.tenant_id, "products", filename)
-
-
-def _own_tenant_id(instance):
-    """Mandant eines TenantAwareModel; vor dem ersten Speichern der aktive Mandant."""
-    if instance.tenant_id is None:
-        tenant = get_current_tenant()
-        if tenant is None:
-            raise NoTenantError("Upload ohne Mandant.")
-        return tenant.pk
-    return instance.tenant_id
+    return _upload_path("products", filename)
 
 
 def size_chart_upload_to(instance, filename):
-    return _tenant_path(_own_tenant_id(instance), "size-charts", filename)
+    return _upload_path("size-charts", filename)
 
 
 def font_upload_to(instance, filename):
-    return _tenant_path(_own_tenant_id(instance), "fonts", filename)
+    return _upload_path("fonts", filename)
+
+
+def unique_name(model_name):
+    """Name ohne Rücksicht auf Groß-/Kleinschreibung eindeutig."""
+    return models.UniqueConstraint(Lower("name"), name=f"unique_{model_name}_name")
 
 
 def validate_image_size(file):
@@ -49,8 +46,8 @@ image_validators = [FileExtensionValidator(IMAGE_EXTENSIONS), validate_image_siz
 price_validators = [MinValueValidator(Decimal("0"))]
 
 
-class Supplier(TenantAwareModel):
-    """Lieferant eines Mandanten. Aktuell einer pro Mandant, später mehrere möglich."""
+class Supplier(models.Model):
+    """Lieferant. Aktuell einer, später mehrere möglich."""
 
     name = models.CharField("Name", max_length=200)
     contact_person = models.CharField("Ansprechpartner", max_length=200, blank=True)
@@ -58,48 +55,48 @@ class Supplier(TenantAwareModel):
     phone = models.CharField("Telefon", max_length=50, blank=True)
     customer_number = models.CharField("Kundennummer des Vereins", max_length=100, blank=True)
 
-    class Meta(TenantAwareModel.Meta):
+    class Meta:
         verbose_name = "Lieferant"
         verbose_name_plural = "Lieferanten"
         ordering = ["name"]
-        constraints = [models.UniqueConstraint(fields=["tenant", "name"], name="unique_supplier_name_per_tenant")]
+        constraints = [unique_name("supplier")]
 
     def __str__(self):
         return self.name
 
 
-class Category(TenantAwareModel):
+class Category(models.Model):
     name = models.CharField("Name", max_length=100)
     sort_order = models.PositiveIntegerField("Reihenfolge", default=0)
 
-    class Meta(TenantAwareModel.Meta):
+    class Meta:
         verbose_name = "Kategorie"
         verbose_name_plural = "Kategorien"
         ordering = ["sort_order", "name"]
-        constraints = [models.UniqueConstraint(fields=["tenant", "name"], name="unique_category_name_per_tenant")]
+        constraints = [unique_name("category")]
 
     def __str__(self):
         return self.name
 
 
-class Attribute(TenantAwareModel):
+class Attribute(models.Model):
     """Frei definierbares Merkmal, z. B. Farbe, Größe, Schnitt."""
 
     name = models.CharField("Name", max_length=100)
     sort_order = models.PositiveIntegerField("Reihenfolge", default=0)
 
-    class Meta(TenantAwareModel.Meta):
+    class Meta:
         verbose_name = "Merkmal"
         verbose_name_plural = "Merkmale"
         ordering = ["sort_order", "name"]
-        constraints = [models.UniqueConstraint(fields=["tenant", "name"], name="unique_attribute_name_per_tenant")]
+        constraints = [unique_name("attribute")]
 
     def __str__(self):
         return self.name
 
 
 class AttributeValue(models.Model):
-    """Wert eines Merkmals, z. B. Farbe = Rot. Gehört über das Merkmal zum Mandanten."""
+    """Wert eines Merkmals, z. B. Farbe = Rot."""
 
     attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE, related_name="values", verbose_name="Merkmal")
     value = models.CharField("Wert", max_length=100)
@@ -119,7 +116,7 @@ class AttributeValue(models.Model):
         return f"{self.attribute.name}: {self.value}"
 
 
-class Product(TenantAwareModel):
+class Product(models.Model):
     """Ein Kleidungsstück, z. B. „Trainingsjacke“."""
 
     name = models.CharField("Name", max_length=200)
@@ -138,7 +135,7 @@ class Product(TenantAwareModel):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    class Meta(TenantAwareModel.Meta):
+    class Meta:
         verbose_name = "Artikel"
         verbose_name_plural = "Artikel"
         ordering = ["sort_order", "name"]
@@ -250,7 +247,7 @@ class ProductImage(models.Model):
         return rendition_path(self.image, LARGE)
 
 
-class Font(TenantAwareModel):
+class Font(models.Model):
     """Schrift für Personalisierungen. TTF/OTF, weil auch der Server damit Vorschaubilder zeichnet."""
 
     name = models.CharField("Name", max_length=100)
@@ -259,11 +256,11 @@ class Font(TenantAwareModel):
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta(TenantAwareModel.Meta):
+    class Meta:
         verbose_name = "Schrift"
         verbose_name_plural = "Schriften"
         ordering = ["name"]
-        constraints = [models.UniqueConstraint(fields=["tenant", "name"], name="unique_font_name_per_tenant")]
+        constraints = [unique_name("font")]
 
     def __str__(self):
         return self.name

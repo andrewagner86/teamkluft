@@ -7,7 +7,6 @@
     <h1>Zugänge</h1>
     <div class="button-row">
       <a class="button button-secondary" href="{% url 'backoffice:invites' %}">{% icon "ticket-confirmation-outline" %}Einladungscodes</a>
-      <a class="button" href="{% url 'backoffice:grant_access' %}">{% icon "account-key-outline" %}Bestehendes Konto berechtigen</a>
     </div>
   </div>
 
@@ -18,17 +17,17 @@
     <a href="?status=all" class="{% if status == 'all' %}active{% endif %}">alle <span class="badge">{{ total }}</span></a>
   </nav>
 
-  {% if memberships %}
+  {% if members %}
     <ul class="cards">
-      {% for m in memberships %}
+      {% for m in members %}
         <li class="card">
           <div class="card-main">
-            <strong>{{ m.user.get_full_name|default:m.user.email }}</strong>
+            <strong>{{ m.get_full_name|default:m.email }}</strong>
             {% if m.role == "admin" %}<span class="tag">Admin</span>{% endif %}
-            {% if m == membership %}<span class="tag">du</span>{% endif %}
-            <div class="muted">{{ m.user.email }}{% if not m.user.email_verified %} · <span class="warn">E-Mail noch nicht bestätigt</span>{% endif %}</div>
+            {% if m == user %}<span class="tag">du</span>{% endif %}
+            <div class="muted">{{ m.email }}{% if not m.email_verified %} · <span class="warn">E-Mail noch nicht bestätigt</span>{% endif %}</div>
             <div class="muted small">
-              {{ m.get_status_display }} · registriert {{ m.created_at|date:"d.m.Y" }}{% if m.invite_code %} mit Einladungscode {{ m.invite_code.code }}{% endif %}
+              {{ m.get_status_display }} · registriert {{ m.date_joined|date:"d.m.Y" }}{% if m.invite_code %} mit Einladungscode {{ m.invite_code.code }}{% endif %}
               {% if m.decided_by %} · zuletzt geändert von {{ m.decided_by }} am {{ m.decided_at|date:"d.m.Y" }}{% endif %}
             </div>
           </div>
@@ -40,7 +39,7 @@
               {% if m.status == "pending" %}
                 {% include "backoffice/_action.html" with action="reject" label="Ablehnen" style="button button-danger" %}
               {% endif %}
-              {% if m.status == "active" and m != membership %}
+              {% if m.status == "active" and m != user %}
                 {% if m.role == "admin" %}
                   {% include "backoffice/_action.html" with action="make_customer" label="Admin-Rechte entziehen" style="button button-secondary" %}
                 {% else %}

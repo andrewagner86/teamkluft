@@ -1,1 +1,1 @@
-{% autoescape off %}{{ tenant.name }}: Bitte bestätige deine E-Mail-Adresse{% endautoescape %}
+{% autoescape off %}{{ shop.name }}: Bitte bestätige deine E-Mail-Adresse{% endautoescape %}

@@ -3,17 +3,14 @@ import shutil
 import tempfile
 from decimal import Decimal
 
-from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from PIL import Image, ImageFont
 
-from accounts.models import Membership, User
+from accounts.models import User
 from catalog.models import Font, PersonalizationColor, PersonalizationField, Product, ProductImage, Supplier
-from tenants.context import tenant_context
-from tenants.models import Tenant
 
 PASSWORD = "ein-sicheres-passwort"
 MEDIA_ROOT = tempfile.mkdtemp(prefix="onlineshop-test-media-")
@@ -33,18 +30,14 @@ def png_bytes():
 class PersonalizationAdminTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.tenant = Tenant.objects.create(name="Verein A", slug="verein-a")
-        cls.other = Tenant.objects.create(name="Verein B", slug="verein-b")
-        cls.admin = User.objects.create_user("admin@example.org", PASSWORD, email_verified_at=timezone.now())
-        Membership.objects.create(
-            user=cls.admin, tenant=cls.tenant, role=Membership.Role.ADMIN, status=Membership.Status.ACTIVE
+        cls.admin = User.objects.create_user(
+            "admin@example.org", PASSWORD, email_verified_at=timezone.now(), role=User.Role.ADMIN, status=User.Status.ACTIVE
         )
-        with tenant_context(cls.tenant):
-            supplier = Supplier.objects.create(name="Sport GmbH")
-            cls.product = Product.objects.create(name="Jacke", supplier=supplier, base_price=Decimal("40"))
-            cls.font = Font(name="Vereinsschrift")
-            cls.font.file.save("schrift.ttf", ContentFile(font_bytes()), save=False)
-            cls.font.save()
+        supplier = Supplier.objects.create(name="Sport GmbH")
+        cls.product = Product.objects.create(name="Jacke", supplier=supplier, base_price=Decimal("40"))
+        cls.font = Font(name="Vereinsschrift")
+        cls.font.file.save("schrift.ttf", ContentFile(font_bytes()), save=False)
+        cls.font.save()
 
     @classmethod
     def tearDownClass(cls):
@@ -57,11 +50,11 @@ class PersonalizationAdminTests(TestCase):
     def url(self, suffix=""):
         return f"/manage/catalog/products/{self.product.pk}/personalization/{suffix}"
 
-    def get(self, path, sub="verein-a", **params):
-        return self.client.get(path, params, headers={"host": f"{sub}.{settings.BASE_DOMAIN}"})
+    def get(self, path, **params):
+        return self.client.get(path, params)
 
-    def post(self, path, data=None, sub="verein-a", **kwargs):
-        return self.client.post(path, data or {}, headers={"host": f"{sub}.{settings.BASE_DOMAIN}"}, **kwargs)
+    def post(self, path, data=None, **kwargs):
+        return self.client.post(path, data or {}, **kwargs)
 
     def field_data(self, **overrides):
         data = {
@@ -99,27 +92,26 @@ class PersonalizationAdminTests(TestCase):
         upload = SimpleUploadedFile("caladea-bold.ttf", font_bytes(), content_type="font/ttf")
         response = self.post("/manage/catalog/fonts/", {"name": "Caladea Bold", "file": upload})
         self.assertRedirects(response, "/manage/catalog/fonts/", fetch_redirect_response=False)
-        font = Font.all_objects.get(name="Caladea Bold")
-        self.assertEqual(font.tenant, self.tenant)
-        self.assertTrue(font.file.name.startswith(f"tenants/{self.tenant.pk}/fonts/"))
+        font = Font.objects.get(name="Caladea Bold")
+        self.assertTrue(font.file.name.startswith("fonts/"))
 
     def test_invalid_font_rejected(self):
         upload = SimpleUploadedFile("kaputt.ttf", b"keine schrift", content_type="font/ttf")
         response = self.post("/manage/catalog/fonts/", {"name": "Kaputt", "file": upload})
         self.assertContains(response, "keine gültige")
-        self.assertFalse(Font.all_objects.filter(name="Kaputt").exists())
+        self.assertFalse(Font.objects.filter(name="Kaputt").exists())
 
     def test_wrong_extension_rejected(self):
         upload = SimpleUploadedFile("schrift.woff2", font_bytes(), content_type="font/woff2")
         response = self.post("/manage/catalog/fonts/", {"name": "Web", "file": upload})
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(Font.all_objects.filter(name="Web").exists())
+        self.assertFalse(Font.objects.filter(name="Web").exists())
 
     def test_font_in_use_cannot_be_deleted(self):
         PersonalizationField.objects.create(product=self.product, font=self.font)
         response = self.post(f"/manage/catalog/fonts/{self.font.pk}/delete/", follow=True)
         self.assertContains(response, "noch für Personalisierungen verwendet")
-        self.assertTrue(Font.all_objects.filter(pk=self.font.pk).exists())
+        self.assertTrue(Font.objects.filter(pk=self.font.pk).exists())
 
     def test_fonts_page_renders(self):
         self.assertContains(self.get("/manage/catalog/fonts/"), self.font.css_family)
@@ -151,17 +143,8 @@ class PersonalizationAdminTests(TestCase):
         self.post(self.url("new/"), data)
         self.assertIsNone(PersonalizationField.objects.get().area)
 
-    def test_foreign_font_not_selectable(self):
-        with tenant_context(self.other):
-            foreign = Font(name="Fremd")
-            foreign.file.save("fremd.ttf", ContentFile(font_bytes()), save=False)
-            foreign.save()
-        response = self.post(self.url("new/"), self.field_data(font=foreign.pk))
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(PersonalizationField.objects.exists())
-
     def test_requires_font_first(self):
-        Font.all_objects.all().delete()
+        Font.objects.all().delete()
         self.assertRedirects(self.get(self.url("new/")), "/manage/catalog/fonts/", fetch_redirect_response=False)
 
     def test_edit_page_with_preview_image(self):
@@ -197,8 +180,7 @@ class PersonalizationAdminTests(TestCase):
         self.assertFalse(PersonalizationField.objects.exists())
 
     def test_field_of_other_product_not_accessible(self):
-        with tenant_context(self.tenant):
-            other_product = Product.objects.create(name="Hose", supplier=self.product.supplier, base_price=1)
+        other_product = Product.objects.create(name="Hose", supplier=self.product.supplier, base_price=1)
         field = PersonalizationField.objects.create(product=other_product, font=self.font)
         self.assertEqual(self.get(self.url(f"{field.pk}/")).status_code, 404)
 

@@ -7,13 +7,12 @@ from django.db.models import Q
 from django.utils import timezone
 
 from catalog.models import PersonalizationField, Product, Variant
-from tenants.models import TenantAwareModel
 
 
-class OrderRound(TenantAwareModel):
+class OrderRound(models.Model):
     """Sammelbestellung: ein Zeitraum, in dem Bestellungen gesammelt werden.
 
-    Pro Mandant ist höchstens eine Runde gleichzeitig „offen“ (Datenbank-Constraint).
+    Es ist höchstens eine Runde gleichzeitig „offen“ (Datenbank-Constraint).
     """
 
     class Status(models.TextChoices):
@@ -48,12 +47,12 @@ class OrderRound(TenantAwareModel):
     pickup_announced_at = models.DateTimeField("Abholtermine bekanntgegeben am", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta(TenantAwareModel.Meta):
+    class Meta:
         verbose_name = "Sammelbestellung"
         verbose_name_plural = "Sammelbestellungen"
         ordering = ["-starts_at"]
         constraints = [
-            models.UniqueConstraint(fields=["tenant"], condition=Q(status="open"), name="one_open_round_per_tenant"),
+            models.UniqueConstraint(models.F("status"), condition=Q(status="open"), name="one_open_round"),
             models.CheckConstraint(condition=Q(ends_at__gt=models.F("starts_at")), name="round_ends_after_start"),
         ]
 
@@ -117,7 +116,7 @@ class PickupSlot(models.Model):
         return f"{WEEKDAYS[self.date.weekday()]} {self.date.strftime('%d.%m.%Y')}, {time} Uhr"
 
 
-class Order(TenantAwareModel):
+class Order(models.Model):
     """Bestellung eines Kontos in einer Sammelbestellung.
 
     Entwurf = Warenkorb, zählt nicht; pro Konto und Runde gibt es höchstens einen.
@@ -149,7 +148,7 @@ class Order(TenantAwareModel):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    class Meta(TenantAwareModel.Meta):
+    class Meta:
         verbose_name = "Bestellung"
         verbose_name_plural = "Bestellungen"
         ordering = ["-created_at"]

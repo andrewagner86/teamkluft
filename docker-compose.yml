@@ -25,7 +25,7 @@ services:
         condition: service_healthy
     volumes:
       - media:/data/media
-    # Der Reverse Proxy (Wildcard-Zertifikat für *.SHOP_BASE_DOMAIN) leitet hierher weiter.
+    # Der Reverse Proxy (Zertifikat für SHOP_DOMAIN) leitet hierher weiter.
     ports:
       - "${SHOP_PORT:-8000}:8000"
 

@@ -1,4 +1,4 @@
-"""Sammelbestellungen für Mandanten-Admins: anlegen, Status steuern, Stand ansehen."""
+"""Sammelbestellungen für Admins: anlegen, Status steuern, Stand ansehen."""
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -13,12 +13,12 @@ from orders.services import cash_summary, transition_round
 
 from . import reports
 
-from .decorators import tenant_admin_required
+from .decorators import admin_required
 
 Status = Order.Status
 
 
-@tenant_admin_required
+@admin_required
 def rounds(request):
     items = OrderRound.objects.annotate(
         submitted_count=Count("orders", filter=Q(orders__status=Status.SUBMITTED))
@@ -26,7 +26,7 @@ def rounds(request):
     return render(request, "backoffice/orders/rounds.html", {"rounds": items})
 
 
-@tenant_admin_required
+@admin_required
 def round_edit(request, pk=None):
     order_round = get_object_or_404(OrderRound.objects, pk=pk) if pk else None
     form = OrderRoundForm(request.POST or None, instance=order_round)
@@ -44,7 +44,7 @@ def round_edit(request, pk=None):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def round_action(request, pk, action):
     order_round = get_object_or_404(OrderRound.objects, pk=pk)
     if action not in OrderRound.TRANSITIONS:
@@ -60,7 +60,7 @@ def round_action(request, pk, action):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def round_delete(request, pk):
     order_round = get_object_or_404(OrderRound.objects, pk=pk)
     if order_round.status != OrderRound.Status.DRAFT or order_round.orders.exists():
@@ -71,7 +71,7 @@ def round_delete(request, pk):
     return redirect("backoffice:rounds")
 
 
-@tenant_admin_required
+@admin_required
 def round_detail(request, pk):
     order_round = get_object_or_404(OrderRound.objects, pk=pk)
     orders = (

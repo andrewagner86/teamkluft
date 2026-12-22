@@ -1,0 +1,15 @@
+{% extends "backoffice/base.html" %}
+
+{% block page_title %}Einstellungen{% endblock %}
+
+{% block backoffice_content %}
+  <h1>Einstellungen</h1>
+  <p>Der Name erscheint im Kopf jeder Seite und als Absender der E-Mails. Datenschutzerklärung und Impressum sind unten auf jeder Seite verlinkt.</p>
+  <form method="post" class="form form-wide">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <div class="form-actions">
+      <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+    </div>
+  </form>
+{% endblock %}

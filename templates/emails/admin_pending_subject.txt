@@ -1,1 +1,1 @@
-{% autoescape off %}{{ tenant.name }}: Neue Registrierung von {{ membership.user }}{% endautoescape %}
+{% autoescape off %}{{ shop.name }}: Neue Registrierung von {{ pending_user }}{% endautoescape %}

@@ -1,32 +1,25 @@
 from datetime import timedelta
 
-from django.conf import settings
 from django.core import mail
 from django.test import RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
-from tenants.models import Tenant
-
 from . import throttle
-from .models import Membership, ThrottleEvent, User
+from .models import ThrottleEvent, User
 from .test_registration import registration_data
 
 PASSWORD = "ein-sicheres-passwort"
 
 
-def host(sub="verein-a"):
-    return f"{sub}.{settings.BASE_DOMAIN}"
-
-
 class ThrottleTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.tenant = Tenant.objects.create(name="Verein A", slug="verein-a")
-        cls.user = User.objects.create_user("max@example.org", PASSWORD, email_verified_at=timezone.now())
-        Membership.objects.create(user=cls.user, tenant=cls.tenant, status=Membership.Status.ACTIVE)
+        cls.user = User.objects.create_user(
+            "max@example.org", PASSWORD, email_verified_at=timezone.now(), status=User.Status.ACTIVE
+        )
 
     def post(self, path, data, ip="203.0.113.5", **headers):
-        return self.client.post(path, data, headers={"host": host(), **headers}, REMOTE_ADDR=ip)
+        return self.client.post(path, data, headers=headers, REMOTE_ADDR=ip)
 
     def login(self, password, email="max@example.org", ip="203.0.113.5"):
         return self.post("/account/login/", {"username": email, "password": password}, ip=ip)
@@ -90,12 +83,9 @@ class LoginThrottleTests(ThrottleTestCase):
 class AdminLoginThrottleTests(ThrottleTestCase):
     def test_system_admin_login_is_throttled(self):
         User.objects.create_superuser("root@example.org", PASSWORD)
-        admin_host = f"{settings.SYSTEM_SUBDOMAIN}.{settings.BASE_DOMAIN}"
         for _ in range(5):
-            self.client.post("/login/", {"username": "root@example.org", "password": "falsch"}, headers={"host": admin_host})
-        response = self.client.post(
-            "/login/", {"username": "root@example.org", "password": PASSWORD}, headers={"host": admin_host}
-        )
+            self.client.post("/admin/login/", {"username": "root@example.org", "password": "falsch"})
+        response = self.client.post("/admin/login/", {"username": "root@example.org", "password": PASSWORD})
         self.assertContains(response, "Zu viele fehlgeschlagene Anmeldeversuche")
 
 

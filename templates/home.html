@@ -2,8 +2,8 @@
 {% load catalog_tags %}
 
 {% block content %}
-  {% if membership %}
-    <h1>{{ tenant.name }}</h1>
+  {% if user.is_member %}
+    <h1>{{ shop.name }}</h1>
     {% if current_round %}
       <div class="round-banner">
         <strong>Sammelbestellung „{{ current_round.name }}“</strong>
@@ -39,11 +39,11 @@
       <p class="muted">Noch keine Artikel im Shop.</p>
     {% endif %}
   {% else %}
-    <h1>Willkommen bei {{ tenant.name }}</h1>
+    <h1>Willkommen bei {{ shop.name }}</h1>
     <p>Bitte melde dich an, um Vereinskleidung zu bestellen.</p>
     <p>
       <a class="button" href="{% url 'login' %}">{% icon "login" %}Anmelden</a>
-      {% if tenant.registration_open %}<a class="button button-secondary" href="{% url 'register' %}">{% icon "account-plus-outline" %}Registrieren</a>{% endif %}
+      {% if shop.registration_open %}<a class="button button-secondary" href="{% url 'register' %}">{% icon "account-plus-outline" %}Registrieren</a>{% endif %}
     </p>
   {% endif %}
 {% endblock %}

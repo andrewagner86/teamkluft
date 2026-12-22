@@ -5,15 +5,15 @@ from django.urls import reverse
 from django.utils.html import format_html
 
 from . import throttle
-from .models import InviteCode, Membership, User, generate_invite_code, normalize_invite_code
+from .models import InviteCode, User, generate_invite_code, normalize_invite_code
 
 INVALID_INVITE = "Dieser Einladungscode ist ungültig oder abgelaufen."
 TOO_MANY_INVITE_ATTEMPTS = "Zu viele falsche Einladungscodes von deinem Anschluss. Bitte versuche es später erneut."
 
 STATUS_MESSAGES = {
-    Membership.Status.PENDING: "Dein Zugang wartet noch auf die Freischaltung.",
-    Membership.Status.REJECTED: "Dein Zugang zu diesem Shop wurde abgelehnt.",
-    Membership.Status.BLOCKED: "Dein Zugang zu diesem Shop ist gesperrt.",
+    User.Status.PENDING: "Dein Zugang wartet noch auf die Freischaltung.",
+    User.Status.REJECTED: "Dein Zugang zu diesem Shop wurde abgelehnt.",
+    User.Status.BLOCKED: "Dein Zugang zu diesem Shop ist gesperrt.",
 }
 
 
@@ -49,15 +49,14 @@ class ThrottledLoginMixin:
         return cleaned
 
 
-class TenantAuthenticationForm(ThrottledLoginMixin, AuthenticationForm):
-    """Anmeldung nur mit bestätigter E-Mail und aktivem Zugang zum Mandanten der Subdomain."""
+class ShopAuthenticationForm(ThrottledLoginMixin, AuthenticationForm):
+    """Anmeldung nur mit bestätigter E-Mail und freigeschaltetem Konto."""
 
     username = forms.EmailField(label="E-Mail", widget=forms.EmailInput(attrs={"autofocus": True}))
 
     error_messages = {
         **AuthenticationForm.error_messages,
         "invalid_login": "E-Mail oder Passwort ist falsch.",
-        "no_access": "Mit diesem Konto hast du keinen Zugang zu diesem Shop.",
     }
 
     def clean_username(self):
@@ -73,12 +72,8 @@ class TenantAuthenticationForm(ThrottledLoginMixin, AuthenticationForm):
                 ),
                 code="unverified",
             )
-        tenant = getattr(self.request, "tenant", None)
-        membership = Membership.objects.filter(user=user, tenant=tenant).first() if tenant else None
-        if membership is None:
-            raise forms.ValidationError(self.error_messages["no_access"], code="no_access")
-        if not membership.is_active:
-            raise forms.ValidationError(STATUS_MESSAGES[membership.status], code=membership.status)
+        if not user.is_member:
+            raise forms.ValidationError(STATUS_MESSAGES[user.status], code=user.status)
 
 
 class RegistrationForm(forms.Form):
@@ -136,19 +131,14 @@ class EmailForm(forms.Form):
         return self.cleaned_data["email"].lower()
 
 
-class GrantAccessForm(EmailForm):
-    role = forms.ChoiceField(label="Rolle", choices=Membership.Role.choices, initial=Membership.Role.CUSTOMER)
-
-
 class InviteCodeForm(forms.ModelForm):
     class Meta:
         model = InviteCode
         fields = ["code", "label", "valid_until", "is_active"]
         widgets = {"valid_until": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
-    def __init__(self, *args, tenant, **kwargs):
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.tenant = tenant
         field = self.fields["code"]
         field.widget.attrs.update(autocomplete="off", autocapitalize="characters")
         if self.instance.pk is None:
@@ -161,18 +151,14 @@ class InviteCodeForm(forms.ModelForm):
             if self.instance.pk:
                 raise forms.ValidationError("Bitte einen Code angeben.")
             code = generate_invite_code()
-            while InviteCode.objects.filter(tenant=self.tenant, code=code).exists():
+            while InviteCode.objects.filter(code=code).exists():
                 code = generate_invite_code()
         elif len(code) < 6:
             raise forms.ValidationError("Der Code muss mindestens 6 Zeichen haben, damit er nicht leicht zu erraten ist.")
-        duplicates = InviteCode.objects.filter(tenant=self.tenant, code=code).exclude(pk=self.instance.pk)
+        duplicates = InviteCode.objects.filter(code=code).exclude(pk=self.instance.pk)
         if duplicates.exists():
             raise forms.ValidationError("Diesen Code gibt es schon.")
         return code
-
-    def save(self, commit=True):
-        self.instance.tenant = self.tenant
-        return super().save(commit)
 
 
 # --- Eigenes Profil ------------------------------------------------------------------

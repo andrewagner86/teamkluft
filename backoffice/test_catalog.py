@@ -3,23 +3,16 @@ import shutil
 import tempfile
 from decimal import Decimal
 
-from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 
-from accounts.models import Membership, User
+from accounts.models import User
 from catalog.models import Attribute, AttributeValue, Category, Product, ProductImage, ProductOption, Supplier
-from tenants.context import tenant_context
-from tenants.models import Tenant
 
 PASSWORD = "ein-sicheres-passwort"
 MEDIA_ROOT = tempfile.mkdtemp(prefix="onlineshop-test-media-")
-
-
-def host(sub):
-    return f"{sub}.{settings.BASE_DOMAIN}"
 
 
 def png_upload(name="bild.png"):
@@ -32,20 +25,16 @@ def png_upload(name="bild.png"):
 class CatalogAdminTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.tenant = Tenant.objects.create(name="Verein A", slug="verein-a")
-        cls.other = Tenant.objects.create(name="Verein B", slug="verein-b")
-        cls.admin = User.objects.create_user("admin@example.org", PASSWORD, email_verified_at=timezone.now())
-        Membership.objects.create(
-            user=cls.admin, tenant=cls.tenant, role=Membership.Role.ADMIN, status=Membership.Status.ACTIVE
+        cls.admin = User.objects.create_user(
+            "admin@example.org", PASSWORD, email_verified_at=timezone.now(), role=User.Role.ADMIN, status=User.Status.ACTIVE
         )
-        with tenant_context(cls.tenant):
-            cls.supplier = Supplier.objects.create(name="Sport GmbH")
-            cls.color = Attribute.objects.create(name="Farbe")
-            cls.red = AttributeValue.objects.create(attribute=cls.color, value="Rot")
-            cls.blue = AttributeValue.objects.create(attribute=cls.color, value="Blau")
-            cls.size = Attribute.objects.create(name="Größe", sort_order=1)
-            cls.m = AttributeValue.objects.create(attribute=cls.size, value="M")
-            cls.xl = AttributeValue.objects.create(attribute=cls.size, value="XL")
+        cls.supplier = Supplier.objects.create(name="Sport GmbH")
+        cls.color = Attribute.objects.create(name="Farbe")
+        cls.red = AttributeValue.objects.create(attribute=cls.color, value="Rot")
+        cls.blue = AttributeValue.objects.create(attribute=cls.color, value="Blau")
+        cls.size = Attribute.objects.create(name="Größe", sort_order=1)
+        cls.m = AttributeValue.objects.create(attribute=cls.size, value="M")
+        cls.xl = AttributeValue.objects.create(attribute=cls.size, value="XL")
 
     @classmethod
     def tearDownClass(cls):
@@ -55,29 +44,28 @@ class CatalogAdminTestCase(TestCase):
     def setUp(self):
         self.client.force_login(self.admin)
 
-    def get(self, path, sub="verein-a"):
-        return self.client.get(path, headers={"host": host(sub)})
+    def get(self, path):
+        return self.client.get(path)
 
-    def post(self, path, data=None, sub="verein-a", **kwargs):
-        return self.client.post(path, data or {}, headers={"host": host(sub)}, **kwargs)
+    def post(self, path, data=None, **kwargs):
+        return self.client.post(path, data or {}, **kwargs)
 
     def create_product(self, **data):
         payload = {"name": "Jacke", "supplier": self.supplier.pk, "base_price": "40.00", "sort_order": 0, "is_active": "on"}
         payload.update(data)
         response = self.post("/manage/catalog/products/new/", payload)
-        product = Product.all_objects.get(name=payload["name"])
+        product = Product.objects.get(name=payload["name"])
         self.assertRedirects(response, f"/manage/catalog/products/{product.pk}/", fetch_redirect_response=False)
         return product
 
 
 class ProductTests(CatalogAdminTestCase):
-    def test_create_product_assigns_tenant_and_default_variant(self):
+    def test_create_product_with_default_variant(self):
         product = self.create_product()
-        self.assertEqual(product.tenant, self.tenant)
         self.assertEqual(product.variants.count(), 1)
 
     def test_create_requires_supplier_first(self):
-        Supplier.all_objects.all().delete()
+        Supplier.objects.all().delete()
         response = self.get("/manage/catalog/products/new/")
         self.assertRedirects(response, "/manage/catalog/suppliers/", fetch_redirect_response=False)
 
@@ -152,31 +140,19 @@ class ProductTests(CatalogAdminTestCase):
         foreign_variant.refresh_from_db()
         self.assertEqual(foreign_variant.supplier_sku, "")
 
-    def test_product_of_other_tenant_not_accessible(self):
-        with tenant_context(self.other):
-            supplier = Supplier.objects.create(name="Andere")
-            foreign = Product.objects.create(name="Fremd", supplier=supplier, base_price=1)
-        self.assertEqual(self.get(f"/manage/catalog/products/{foreign.pk}/").status_code, 404)
-        self.assertEqual(self.post(f"/manage/catalog/products/{foreign.pk}/delete/").status_code, 404)
-        self.assertTrue(Product.all_objects.filter(pk=foreign.pk).exists())
-
-    def test_list_shows_only_own_products(self):
+    def test_list_shows_products(self):
         self.create_product()
-        with tenant_context(self.other):
-            supplier = Supplier.objects.create(name="Andere")
-            Product.objects.create(name="Fremdartikel", supplier=supplier, base_price=1)
-        response = self.get("/manage/catalog/products/")
-        self.assertContains(response, "Jacke")
-        self.assertNotContains(response, "Fremdartikel")
+        self.assertContains(self.get("/manage/catalog/products/"), "Jacke")
 
     def test_delete_product(self):
         product = self.create_product()
         self.post(f"/manage/catalog/products/{product.pk}/delete/")
-        self.assertFalse(Product.all_objects.filter(pk=product.pk).exists())
+        self.assertFalse(Product.objects.filter(pk=product.pk).exists())
 
     def test_customer_has_no_access(self):
-        customer = User.objects.create_user("kunde@example.org", PASSWORD, email_verified_at=timezone.now())
-        Membership.objects.create(user=customer, tenant=self.tenant, status=Membership.Status.ACTIVE)
+        customer = User.objects.create_user(
+            "kunde@example.org", PASSWORD, email_verified_at=timezone.now(), status=User.Status.ACTIVE
+        )
         self.client.force_login(customer)
         self.assertEqual(self.get("/manage/catalog/products/").status_code, 403)
 
@@ -191,7 +167,7 @@ class ProductImageTests(CatalogAdminTestCase):
         )
         self.assertRedirects(response, f"/manage/catalog/products/{product.pk}/", fetch_redirect_response=False)
         image = product.images.get()
-        self.assertTrue(image.image.name.startswith(f"tenants/{self.tenant.pk}/products/"))
+        self.assertTrue(image.image.name.startswith("products/"))
         self.assertEqual(list(image.restrict_to.all()), [self.red])
 
         self.post(f"/manage/catalog/products/{product.pk}/images/{image.pk}/delete/")
@@ -234,8 +210,7 @@ class AttributeTests(CatalogAdminTestCase):
             },
         )
         self.assertRedirects(response, "/manage/catalog/attributes/", fetch_redirect_response=False)
-        attribute = Attribute.all_objects.get(name="Schnitt")
-        self.assertEqual(attribute.tenant, self.tenant)
+        attribute = Attribute.objects.get(name="Schnitt")
         self.assertEqual([v.value for v in attribute.values.all()], ["Damen", "Herren"])
 
     def test_duplicate_attribute_name(self):
@@ -271,19 +246,18 @@ class AttributeTests(CatalogAdminTestCase):
 class SimpleListTests(CatalogAdminTestCase):
     def test_category_crud(self):
         self.post("/manage/catalog/categories/", {"name": "Jacken", "sort_order": 1})
-        category = Category.all_objects.get(name="Jacken")
-        self.assertEqual(category.tenant, self.tenant)
+        category = Category.objects.get(name="Jacken")
         self.post(f"/manage/catalog/categories/{category.pk}/", {"name": "Jacken & Westen", "sort_order": 1})
         category.refresh_from_db()
         self.assertEqual(category.name, "Jacken & Westen")
         self.post(f"/manage/catalog/categories/{category.pk}/delete/")
-        self.assertFalse(Category.all_objects.filter(pk=category.pk).exists())
+        self.assertFalse(Category.objects.filter(pk=category.pk).exists())
 
     def test_supplier_in_use_cannot_be_deleted(self):
         self.create_product()
         response = self.post(f"/manage/catalog/suppliers/{self.supplier.pk}/delete/", follow=True)
         self.assertContains(response, "noch von Artikeln verwendet")
-        self.assertTrue(Supplier.all_objects.filter(pk=self.supplier.pk).exists())
+        self.assertTrue(Supplier.objects.filter(pk=self.supplier.pk).exists())
 
     def test_pages_render(self):
         for path in ["/manage/catalog/suppliers/", "/manage/catalog/categories/", "/manage/catalog/attributes/",

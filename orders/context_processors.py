@@ -6,7 +6,7 @@ from .services import current_round
 
 def shop(request):
     """Laufende Sammelbestellung und Anzahl im Warenkorb für den Seitenkopf."""
-    if getattr(request, "membership", None) is None:
+    if not (request.user.is_authenticated and request.user.is_member):
         return {}
     order_round = current_round()
     count = 0

@@ -23,18 +23,32 @@ class UserManager(BaseUserManager):
         return self._create_user(email, password, **extra)
 
     def create_superuser(self, email, password=None, **extra):
+        # Superuser sind zugleich freigeschaltete Shop-Admins: so entsteht der erste Admin per createsuperuser.
         extra["is_staff"] = True
         extra["is_superuser"] = True
         extra.setdefault("email_verified_at", timezone.now())
+        extra.setdefault("role", User.Role.ADMIN)
+        extra.setdefault("status", User.Status.ACTIVE)
         return self._create_user(email, password, **extra)
 
 
 class User(AbstractBaseUser, PermissionsMixin):
-    """Ein Konto pro Person, für die ganze Installation.
+    """Ein Konto pro Person, mit Rolle und Freischaltungsstatus im Shop.
 
-    Wofür das Konto gilt, regeln die Mandanten-Zugänge (Membership).
-    `is_staff` kennzeichnet Systemadmins, nicht Mandanten-Admins.
+    `is_active` ist Djangos Schalter für die Anmeldung überhaupt, `status` die
+    Freischaltung durch einen Admin. `is_staff` erlaubt die technische
+    Systemverwaltung unter /admin/, Shop-Admins haben die Rolle „Admin“.
     """
+
+    class Role(models.TextChoices):
+        CUSTOMER = "customer", "Besteller"
+        ADMIN = "admin", "Admin"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "wartet auf Freischaltung"
+        ACTIVE = "active", "aktiv"
+        REJECTED = "rejected", "abgelehnt"
+        BLOCKED = "blocked", "gesperrt"
 
     email = models.EmailField("E-Mail", unique=True)
     first_name = models.CharField("Vorname", max_length=150, blank=True)
@@ -43,6 +57,26 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField("Systemadmin", default=False)
     email_verified_at = models.DateTimeField("E-Mail bestätigt am", null=True, blank=True)
     date_joined = models.DateTimeField("registriert am", default=timezone.now)
+
+    role = models.CharField("Rolle", max_length=20, choices=Role.choices, default=Role.CUSTOMER)
+    status = models.CharField("Status", max_length=20, choices=Status.choices, default=Status.PENDING)
+    invite_code = models.ForeignKey(
+        "InviteCode",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="users",
+        verbose_name="registriert mit Einladungscode",
+    )
+    decided_at = models.DateTimeField("entschieden am", null=True, blank=True)
+    decided_by = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="entschieden von",
+    )
 
     objects = UserManager()
 
@@ -72,63 +106,14 @@ class User(AbstractBaseUser, PermissionsMixin):
     def email_verified(self):
         return self.email_verified_at is not None
 
-
-class Membership(models.Model):
-    """Zugang eines Kontos zu einem Mandanten, mit Rolle und Status pro Mandant."""
-
-    class Role(models.TextChoices):
-        CUSTOMER = "customer", "Besteller"
-        ADMIN = "admin", "Mandanten-Admin"
-
-    class Status(models.TextChoices):
-        PENDING = "pending", "wartet auf Freischaltung"
-        ACTIVE = "active", "aktiv"
-        REJECTED = "rejected", "abgelehnt"
-        BLOCKED = "blocked", "gesperrt"
-
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships", verbose_name="Konto"
-    )
-    tenant = models.ForeignKey(
-        "tenants.Tenant", on_delete=models.CASCADE, related_name="memberships", verbose_name="Mandant"
-    )
-    role = models.CharField("Rolle", max_length=20, choices=Role.choices, default=Role.CUSTOMER)
-    status = models.CharField("Status", max_length=20, choices=Status.choices, default=Status.PENDING)
-    invite_code = models.ForeignKey(
-        "InviteCode",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="memberships",
-        verbose_name="registriert mit Einladungscode",
-    )
-    created_at = models.DateTimeField("angelegt am", auto_now_add=True)
-    decided_at = models.DateTimeField("entschieden am", null=True, blank=True)
-    decided_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-        verbose_name="entschieden von",
-    )
-
-    class Meta:
-        verbose_name = "Mandanten-Zugang"
-        verbose_name_plural = "Mandanten-Zugänge"
-        constraints = [models.UniqueConstraint(fields=["user", "tenant"], name="unique_membership_per_tenant")]
-        ordering = ["tenant", "user"]
-
-    def __str__(self):
-        return f"{self.user} @ {self.tenant} ({self.get_status_display()})"
-
     @property
-    def is_active(self):
+    def is_member(self):
+        """Freigeschaltet: darf sich im Shop anmelden und bestellen."""
         return self.status == self.Status.ACTIVE
 
     @property
-    def is_tenant_admin(self):
-        return self.is_active and self.role == self.Role.ADMIN
+    def is_shop_admin(self):
+        return self.is_member and self.role == self.Role.ADMIN
 
     # --- Statuswechsel -----------------------------------------------------
     # Erlaubte Übergänge: Aktion -> (erlaubte Ausgangsstatus, Zielstatus)
@@ -175,12 +160,10 @@ class InviteCodeQuerySet(models.QuerySet):
 class InviteCode(models.Model):
     """Code für die Registrierung: wer ihn angibt, ist sofort freigeschaltet. Mehrfach nutzbar."""
 
-    tenant = models.ForeignKey(
-        "tenants.Tenant", on_delete=models.CASCADE, related_name="invite_codes", verbose_name="Mandant"
-    )
     code = models.CharField(
         "Code",
         max_length=40,
+        unique=True,
         help_text="Groß- und Kleinschreibung sowie Leerzeichen spielen bei der Eingabe keine Rolle.",
     )
     label = models.CharField(
@@ -205,7 +188,6 @@ class InviteCode(models.Model):
     class Meta:
         verbose_name = "Einladungscode"
         verbose_name_plural = "Einladungscodes"
-        constraints = [models.UniqueConstraint(fields=["tenant", "code"], name="unique_invite_code_per_tenant")]
         ordering = ["-created_at"]
 
     def __str__(self):
@@ -230,11 +212,11 @@ class InviteCode(models.Model):
         return "abgelaufen" if self.is_expired else "gültig"
 
     @classmethod
-    def find_usable(cls, tenant, value):
+    def find_usable(cls, value):
         code = normalize_invite_code(value)
-        if not code or tenant is None:
+        if not code:
             return None
-        return cls.objects.usable().filter(tenant=tenant, code=code).first()
+        return cls.objects.usable().filter(code=code).first()
 
 
 class ThrottleEvent(models.Model):

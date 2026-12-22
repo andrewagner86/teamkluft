@@ -1,4 +1,4 @@
-"""Auswertungen, Abholtermine, Ausgabe und Korrekturen für Mandanten-Admins."""
+"""Auswertungen, Abholtermine, Ausgabe und Korrekturen für Admins."""
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -9,13 +9,13 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from accounts.emails import send_tenant_mail
+from accounts.emails import send_shop_mail
 from orders import services
 from orders.forms import OrderItemCorrectionForm, OrderNoteForm
 from orders.models import Order, OrderItem, OrderRound
 
 from . import reports
-from .decorators import tenant_admin_required
+from .decorators import admin_required
 
 
 def _round(pk):
@@ -42,7 +42,7 @@ def _redirect_back(request, fallback):
 # --- Auswertungen ----------------------------------------------------------
 
 
-@tenant_admin_required
+@admin_required
 def report(request, pk, report, fmt):
     if report not in reports.REPORTS or fmt not in reports.FORMATS:
         raise Http404
@@ -58,7 +58,7 @@ def report(request, pk, report, fmt):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def announce_pickup(request, pk):
     order_round = _round(pk)
     slots = list(order_round.pickup_slots.all())
@@ -76,7 +76,7 @@ def announce_pickup(request, pk):
     for customer in services.customers(orders):
         if customer.is_picked_up:
             continue
-        send_tenant_mail(
+        send_shop_mail(
             request,
             "pickup_announcement",
             [customer.user.email],
@@ -98,7 +98,7 @@ def announce_pickup(request, pk):
 # --- Ausgabe ---------------------------------------------------------------
 
 
-@tenant_admin_required
+@admin_required
 def handout(request, pk):
     """Ausgabe-Ansicht fürs Handy: pro Person eine Karte mit allen Bestellungen, ein Tipp für alles."""
     order_round = _round(pk)
@@ -144,7 +144,7 @@ def _run_handout_action(request, orders, name):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def handout_action(request, pk):
     """Ausgabe-Aktion für eine einzelne Bestellung (aus der Bestellansicht)."""
     order = _order(pk)
@@ -153,7 +153,7 @@ def handout_action(request, pk):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def customer_handout_action(request, pk, user_pk):
     """Ausgabe-Aktion für alle abgeschickten Bestellungen einer Person in der Runde."""
     order_round = _round(pk)
@@ -167,7 +167,7 @@ def customer_handout_action(request, pk, user_pk):
 # --- Korrekturen -----------------------------------------------------------
 
 
-@tenant_admin_required
+@admin_required
 def order_detail(request, pk):
     order = _order(pk)
     context = {
@@ -186,7 +186,7 @@ def order_detail(request, pk):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def order_note(request, pk):
     order = _order(pk)
     form = OrderNoteForm(request.POST)
@@ -198,7 +198,7 @@ def order_note(request, pk):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def order_status(request, pk, action):
     if action not in services.ORDER_ACTIONS:
         raise Http404
@@ -218,7 +218,7 @@ def _item(order_pk, item_pk):
     return order, item
 
 
-@tenant_admin_required
+@admin_required
 def item_edit(request, pk, item_pk):
     order, item = _item(pk, item_pk)
     if not services.corrections_allowed(order):
@@ -232,7 +232,7 @@ def item_edit(request, pk, item_pk):
             services.log(order, request.user, f"Korrektur {item.product_name}: " + "; ".join(changes))
             if form.cleaned_data["notify"]:
                 order = _order(pk)  # Positionen neu laden, damit die Summe stimmt
-                send_tenant_mail(
+                send_shop_mail(
                     request,
                     "order_corrected",
                     [order.user.email],
@@ -252,7 +252,7 @@ def item_edit(request, pk, item_pk):
 
 
 @require_POST
-@tenant_admin_required
+@admin_required
 def item_delete(request, pk, item_pk):
     order, item = _item(pk, item_pk)
     try:

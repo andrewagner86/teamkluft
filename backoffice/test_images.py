@@ -10,7 +10,6 @@ from PIL import Image
 
 from catalog.images import LARGE, SMALL, rendition_name
 from catalog.models import Font, Product, ProductImage
-from tenants.context import tenant_context
 
 from .test_catalog import MEDIA_ROOT, CatalogAdminTestCase
 
@@ -103,21 +102,21 @@ class FileCleanupTests(ImageTestCase):
         names = [f.image.name for f in (first, second)]
         with self.captureOnCommitCallbacks(execute=True):
             self.post(f"/manage/catalog/products/{product.pk}/delete/")
-        self.assertFalse(Product.all_objects.filter(pk=product.pk).exists())
+        self.assertFalse(Product.objects.filter(pk=product.pk).exists())
         for name in names:
             self.assertFalse(exists(name))
             self.assertFalse(exists(rendition_name(name, SMALL)))
 
     def test_replacing_size_chart_removes_old_file(self):
         product = self.create_product()
-        with tenant_context(self.tenant), self.captureOnCommitCallbacks(execute=True):
+        with self.captureOnCommitCallbacks(execute=True):
             product.size_chart = photo_upload(size=(2400, 1200), name="tabelle.jpg")
             product.save()
         old = product.size_chart.name
         self.assertTrue(exists(old))
         with Image.open(Path(MEDIA_ROOT) / old) as stored:
             self.assertEqual(stored.width, 2000)
-        with tenant_context(self.tenant), self.captureOnCommitCallbacks(execute=True):
+        with self.captureOnCommitCallbacks(execute=True):
             product.size_chart = photo_upload(size=(400, 300), name="neu.jpg")
             product.save()
         self.assertFalse(exists(old))
@@ -132,7 +131,7 @@ class FileCleanupTests(ImageTestCase):
         self.assertEqual(len(callbacks), 1)
 
     def test_deleting_font_removes_file(self):
-        with tenant_context(self.tenant), self.captureOnCommitCallbacks(execute=True):
+        with self.captureOnCommitCallbacks(execute=True):
             font = Font(name="Test")
             font.file.save("schrift.ttf", ContentFile(b"ttf"), save=False)
             font.save()
@@ -147,9 +146,9 @@ class CleanupCommandTests(ImageTestCase):
     def test_reports_and_deletes_only_orphans(self):
         product = self.create_product()
         image = self.upload(product, photo_upload(size=(800, 600)))
-        orphan = Path(MEDIA_ROOT) / f"tenants/{self.tenant.pk}/products/verwaist.jpg"
+        orphan = Path(MEDIA_ROOT) / "products/verwaist.jpg"
         orphan.write_bytes(b"x")
-        fresh = Path(MEDIA_ROOT) / f"tenants/{self.tenant.pk}/products/gerade-hochgeladen.jpg"
+        fresh = Path(MEDIA_ROOT) / "products/gerade-hochgeladen.jpg"
         fresh.write_bytes(b"x")
         old = time.time() - 7200
         for path in Path(MEDIA_ROOT).rglob("*"):

@@ -3,9 +3,9 @@ import mimetypes
 from django.apps import AppConfig
 
 
-class TenantsConfig(AppConfig):
-    name = "tenants"
-    verbose_name = "Mandanten"
+class ShopConfig(AppConfig):
+    name = "shop"
+    verbose_name = "Shop"
 
     def ready(self):
         # Schriften mit korrektem Content-Type ausliefern (nicht auf jedem System hinterlegt).

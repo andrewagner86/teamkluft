@@ -15,7 +15,7 @@ from .models import Order, OrderItem, OrderItemPersonalization, OrderLog, OrderR
 
 
 def current_round():
-    """Die offene Sammelbestellung des aktiven Mandanten oder None."""
+    """Die offene Sammelbestellung oder None."""
     return OrderRound.objects.filter(status=OrderRound.Status.OPEN).first()
 
 

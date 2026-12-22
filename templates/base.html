@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ tenant.name|default:"Onlineshop" }}{% endblock %}</title>
+  <title>{% block title %}{{ shop.name }}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/shop.css' %}">
   <script src="{% static 'js/menu.js' %}" defer></script>
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="{% url 'home' %}">{{ tenant.name|default:"Onlineshop" }}</a>
-    {% if membership and current_round %}
+    <a class="brand" href="{% url 'home' %}">{{ shop.name }}</a>
+    {% if user.is_member and current_round %}
       <a href="{% url 'cart' %}" class="cart-link" aria-label="Warenkorb{% if cart_count %}, {{ cart_count }} Artikel{% endif %}">{% icon "cart-outline" %}<span class="wide-only">Warenkorb</span>{% if cart_count %} <span class="badge">{{ cart_count }}</span>{% endif %}</a>
     {% endif %}
     <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="site-nav" hidden>{% icon "menu" css="when-closed" %}{% icon "close" css="when-open" %}<span>Menü</span></button>
     <nav id="site-nav" class="site-nav">
-      {% if membership %}<a href="{% url 'my_orders' %}">{% icon "clipboard-text-outline" %}Meine Bestellungen</a>{% endif %}
-      {% if membership.is_tenant_admin %}<a href="{% url 'backoffice:index' %}">{% icon "cog-outline" %}Verwaltung</a>{% endif %}
+      {% if user.is_member %}<a href="{% url 'my_orders' %}">{% icon "clipboard-text-outline" %}Meine Bestellungen</a>{% endif %}
+      {% if user.is_shop_admin %}<a href="{% url 'backoffice:index' %}">{% icon "cog-outline" %}Verwaltung</a>{% endif %}
       {% if user.is_authenticated %}
         <a href="{% url 'profile' %}" class="user" title="Mein Profil">{% icon "account-circle-outline" %}{{ user.get_short_name }}</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="link">{% icon "logout" %}Abmelden</button></form>
@@ -35,11 +35,9 @@
     {% block content %}{% endblock %}
   </main>
 
-  {% if tenant %}
-    <footer class="site-footer">
-      <a href="{% url 'imprint' %}">Impressum</a>
-      <a href="{% url 'privacy' %}">Datenschutz</a>
-    </footer>
-  {% endif %}
+  <footer class="site-footer">
+    <a href="{% url 'imprint' %}">Impressum</a>
+    <a href="{% url 'privacy' %}">Datenschutz</a>
+  </footer>
 </body>
 </html>

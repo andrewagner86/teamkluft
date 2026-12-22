@@ -1,1 +1,1 @@
-{% autoescape off %}{{ tenant.name }}: Deine Registrierung{% endautoescape %}
+{% autoescape off %}{{ shop.name }}: Deine Registrierung{% endautoescape %}

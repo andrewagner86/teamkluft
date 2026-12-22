@@ -21,18 +21,19 @@ if not SECRET_KEY:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY muss gesetzt sein, wenn DJANGO_DEBUG nicht aktiv ist.")
     SECRET_KEY = "dev-only-insecure-key"
 
-# --- Mandanten -------------------------------------------------------------
-# Jeder Mandant ist unter <slug>.<BASE_DOMAIN> erreichbar,
-# der Systemadmin unter <SYSTEM_SUBDOMAIN>.<BASE_DOMAIN>.
-BASE_DOMAIN = os.environ.get("SHOP_BASE_DOMAIN", "localhost").strip().lower()
-SYSTEM_SUBDOMAIN = os.environ.get("SHOP_SYSTEM_SUBDOMAIN", "admin").strip().lower()
+# --- Domain ----------------------------------------------------------------
+# Eine Installation ist ein Shop unter genau einer Domain. Für einen weiteren
+# Verein legt man ein weiteres Deployment an.
+SHOP_DOMAIN = os.environ.get("SHOP_DOMAIN", "localhost").strip().lower()
 
-ALLOWED_HOSTS = [BASE_DOMAIN, f".{BASE_DOMAIN}"]
+ALLOWED_HOSTS = [SHOP_DOMAIN]
+if DEBUG:
+    ALLOWED_HOSTS += ["localhost", "127.0.0.1"]
 
 # Anzahl Reverse-Proxys vor dem Shop. Nur dann wird X-Forwarded-For für die IP des
 # Besuchers ausgewertet (Schutz gegen Passwort-Ausprobieren), sonst wäre sie fälschbar.
 TRUSTED_PROXIES = int(os.environ.get("SHOP_TRUSTED_PROXIES", "0"))
-CSRF_TRUSTED_ORIGINS = [f"https://*.{BASE_DOMAIN}", f"http://*.{BASE_DOMAIN}"] if DEBUG else [f"https://*.{BASE_DOMAIN}"]
+CSRF_TRUSTED_ORIGINS = [f"https://{SHOP_DOMAIN}"]
 
 # --- Anwendungen -----------------------------------------------------------
 INSTALLED_APPS = [
@@ -42,7 +43,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "tenants",
+    "shop",
     "accounts",
     "catalog",
     "backoffice",
@@ -51,22 +52,20 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "shop.middleware.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
-    "tenants.middleware.TenantMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
-    "accounts.middleware.MembershipMiddleware",
+    "accounts.middleware.AccessMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-# Standard-URLs für Mandanten-Subdomains; die Systemadmin-Subdomain
-# bekommt per Middleware config.urls_system.
-ROOT_URLCONF = "config.urls_tenant"
+ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
 TEMPLATES = [
@@ -80,7 +79,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "tenants.context_processors.tenant",
+                "shop.context_processors.shop",
                 "orders.context_processors.shop",
             ],
         },
@@ -109,11 +108,6 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
-
-# Sitzungs-Cookies ohne Domain-Angabe gelten nur für die jeweilige Subdomain.
-# So ist eine Anmeldung immer an genau einen Mandanten gebunden.
-SESSION_COOKIE_DOMAIN = None
-CSRF_COOKIE_DOMAIN = None
 
 # --- Sprache und Zeit ------------------------------------------------------
 LANGUAGE_CODE = "de"
@@ -147,7 +141,7 @@ if EMAIL_HOST:
     EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"shop@{BASE_DOMAIN}")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"shop@{SHOP_DOMAIN}")
 
 # --- Sicherheit im Produktivbetrieb ----------------------------------------
 if not DEBUG:

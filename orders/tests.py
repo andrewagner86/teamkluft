@@ -3,7 +3,6 @@ import tempfile
 from datetime import timedelta
 from decimal import Decimal
 
-from django.conf import settings
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -13,7 +12,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from PIL import ImageFont
 
-from accounts.models import Membership, User
+from accounts.models import User
 from catalog.models import (
     Attribute,
     AttributeValue,
@@ -25,8 +24,7 @@ from catalog.models import (
     Supplier,
 )
 from catalog.services import sync_variants, variant_key
-from tenants.context import tenant_context
-from tenants.models import Tenant
+from shop.models import ShopSettings
 
 from .models import Order, OrderItem, OrderRound
 from .services import transition_round
@@ -35,48 +33,38 @@ PASSWORD = "ein-sicheres-passwort"
 MEDIA_ROOT = tempfile.mkdtemp(prefix="onlineshop-test-media-")
 
 
-def host(sub="verein-a"):
-    return f"{sub}.{settings.BASE_DOMAIN}"
-
-
 @override_settings(MEDIA_ROOT=MEDIA_ROOT)
 class OrderTestCase(TestCase):
     """Verein A mit offener Sammelbestellung und einer Jacke in Rot/Blau (Blau +2 €) mit Namensfeld (+5 €)."""
 
     @classmethod
     def setUpTestData(cls):
-        cls.tenant = Tenant.objects.create(name="Verein A", slug="verein-a")
-        cls.other = Tenant.objects.create(name="Verein B", slug="verein-b")
-        cls.user = User.objects.create_user("kunde@example.org", PASSWORD, first_name="Karl", email_verified_at=timezone.now())
-        Membership.objects.create(user=cls.user, tenant=cls.tenant, status=Membership.Status.ACTIVE)
-        cls.other_user = User.objects.create_user("andere@example.org", PASSWORD, email_verified_at=timezone.now())
-        Membership.objects.create(user=cls.other_user, tenant=cls.tenant, status=Membership.Status.ACTIVE)
-        cls.admin = User.objects.create_user("admin@example.org", PASSWORD, email_verified_at=timezone.now())
-        Membership.objects.create(
-            user=cls.admin, tenant=cls.tenant, role=Membership.Role.ADMIN, status=Membership.Status.ACTIVE
-        )
+        ShopSettings(name="Verein A").save()
+        active = {"email_verified_at": timezone.now(), "status": User.Status.ACTIVE}
+        cls.user = User.objects.create_user("kunde@example.org", PASSWORD, first_name="Karl", **active)
+        cls.other_user = User.objects.create_user("andere@example.org", PASSWORD, **active)
+        cls.admin = User.objects.create_user("admin@example.org", PASSWORD, role=User.Role.ADMIN, **active)
 
         now = timezone.now()
-        with tenant_context(cls.tenant):
-            supplier = Supplier.objects.create(name="Sport GmbH")
-            cls.color = Attribute.objects.create(name="Farbe")
-            cls.red = AttributeValue.objects.create(attribute=cls.color, value="Rot")
-            cls.blue = AttributeValue.objects.create(attribute=cls.color, value="Blau")
-            cls.product = Product.objects.create(
-                name="Jacke", supplier=supplier, base_price=Decimal("40.00"), supplier_sku="J-1"
-            )
-            ProductOption.objects.create(product=cls.product, value=cls.red)
-            ProductOption.objects.create(product=cls.product, value=cls.blue, surcharge=Decimal("2.00"))
-            sync_variants(cls.product)
-            cls.font = Font(name="Schrift")
-            cls.font.file.save("schrift.ttf", ContentFile(ImageFont.load_default(20).font_bytes), save=False)
-            cls.font.save()
-            cls.shirt = Product.objects.create(name="Shirt", supplier=supplier, base_price=Decimal("15.00"))
-            sync_variants(cls.shirt)
-            cls.order_round = OrderRound.objects.create(
-                name="Frühjahr", starts_at=now - timedelta(days=1), ends_at=now + timedelta(days=7),
-                status=OrderRound.Status.OPEN,
-            )
+        supplier = Supplier.objects.create(name="Sport GmbH")
+        cls.color = Attribute.objects.create(name="Farbe")
+        cls.red = AttributeValue.objects.create(attribute=cls.color, value="Rot")
+        cls.blue = AttributeValue.objects.create(attribute=cls.color, value="Blau")
+        cls.product = Product.objects.create(
+            name="Jacke", supplier=supplier, base_price=Decimal("40.00"), supplier_sku="J-1"
+        )
+        ProductOption.objects.create(product=cls.product, value=cls.red)
+        ProductOption.objects.create(product=cls.product, value=cls.blue, surcharge=Decimal("2.00"))
+        sync_variants(cls.product)
+        cls.font = Font(name="Schrift")
+        cls.font.file.save("schrift.ttf", ContentFile(ImageFont.load_default(20).font_bytes), save=False)
+        cls.font.save()
+        cls.shirt = Product.objects.create(name="Shirt", supplier=supplier, base_price=Decimal("15.00"))
+        sync_variants(cls.shirt)
+        cls.order_round = OrderRound.objects.create(
+            name="Frühjahr", starts_at=now - timedelta(days=1), ends_at=now + timedelta(days=7),
+            status=OrderRound.Status.OPEN,
+        )
         cls.field = PersonalizationField.objects.create(
             product=cls.product, font=cls.font, label="Name", surcharge=Decimal("5.00"), max_length=10,
         )
@@ -91,11 +79,11 @@ class OrderTestCase(TestCase):
     def setUp(self):
         self.client.force_login(self.user)
 
-    def get(self, path, sub="verein-a"):
-        return self.client.get(path, headers={"host": host(sub)})
+    def get(self, path):
+        return self.client.get(path)
 
-    def post(self, path, data=None, sub="verein-a"):
-        return self.client.post(path, data or {}, headers={"host": host(sub)})
+    def post(self, path, data=None):
+        return self.client.post(path, data or {})
 
     def add(self, value=None, name="", color="", quantity=1, product=None):
         product = product or self.product
@@ -108,10 +96,10 @@ class OrderTestCase(TestCase):
 
     def order(self, user=None):
         """Die zuletzt angelegte Bestellung (oder der Warenkorb) des Kontos in der Runde."""
-        return Order.all_objects.filter(order_round=self.order_round, user=user or self.user).latest("pk")
+        return Order.objects.filter(order_round=self.order_round, user=user or self.user).latest("pk")
 
     def set_deadline_passed(self):
-        OrderRound.all_objects.filter(pk=self.order_round.pk).update(ends_at=timezone.now() - timedelta(minutes=1))
+        OrderRound.objects.filter(pk=self.order_round.pk).update(ends_at=timezone.now() - timedelta(minutes=1))
 
 
 class AddToCartTests(OrderTestCase):
@@ -170,7 +158,7 @@ class AddToCartTests(OrderTestCase):
         self.assertEqual(item.unit_price, Decimal("15.00"))
 
     def test_no_open_round(self):
-        OrderRound.all_objects.filter(pk=self.order_round.pk).update(status=OrderRound.Status.CLOSED)
+        OrderRound.objects.filter(pk=self.order_round.pk).update(status=OrderRound.Status.CLOSED)
         self.assertContains(self.add(), "keine Sammelbestellung", status_code=400)
         self.assertContains(self.get(f"/products/{self.product.pk}/"), "sobald eine Sammelbestellung läuft")
 
@@ -193,7 +181,7 @@ class AddToCartTests(OrderTestCase):
 
     def test_price_snapshot_survives_price_change(self):
         self.add()
-        Product.all_objects.filter(pk=self.product.pk).update(base_price=Decimal("99.00"))
+        Product.objects.filter(pk=self.product.pk).update(base_price=Decimal("99.00"))
         self.assertEqual(self.order().items.get().unit_price, Decimal("40.00"))
 
 
@@ -219,7 +207,7 @@ class SubmitAndChangeTests(OrderTestCase):
         self.assertIn("Frühjahr", message.subject)
         self.assertIn("Name: TIM (Weiß)", message.body)
         self.assertIn("45,00 €", message.body)
-        self.assertIn(f"http://{host()}/orders/{order.pk}/", message.body)
+        self.assertIn(f"http://testserver/orders/{order.pk}/", message.body)
 
     def test_submit_without_personalization_needs_no_confirmation(self):
         self.add(product=self.shirt)
@@ -229,7 +217,7 @@ class SubmitAndChangeTests(OrderTestCase):
         self.assertEqual(order.status, Order.Status.SUBMITTED)
 
     def test_submit_empty_cart(self):
-        order = Order.all_objects.create(order_round=self.order_round, user=self.user, tenant=self.tenant)
+        order = Order.objects.create(order_round=self.order_round, user=self.user)
         self.post(f"/orders/{order.pk}/submit/")
         order.refresh_from_db()
         self.assertEqual(order.status, Order.Status.DRAFT)
@@ -263,7 +251,7 @@ class SubmitAndChangeTests(OrderTestCase):
         self.assertContains(self.get("/cart/"), '<span class="badge">2</span>')
 
         self.post(f"/orders/{second.pk}/submit/")
-        submitted = Order.all_objects.filter(user=self.user, status=Order.Status.SUBMITTED)
+        submitted = Order.objects.filter(user=self.user, status=Order.Status.SUBMITTED)
         self.assertEqual(submitted.count(), 2)
         self.assertIn(f"Bestellung Nr. {second.pk}", mail.outbox[-1].subject)
         response = self.get("/orders/")
@@ -273,9 +261,9 @@ class SubmitAndChangeTests(OrderTestCase):
     def test_only_one_cart_per_round(self):
         self.add(product=self.shirt)
         self.add(product=self.shirt)
-        self.assertEqual(Order.all_objects.filter(user=self.user, status=Order.Status.DRAFT).count(), 1)
+        self.assertEqual(Order.objects.filter(user=self.user, status=Order.Status.DRAFT).count(), 1)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Order.all_objects.create(order_round=self.order_round, user=self.user, tenant=self.tenant)
+            Order.objects.create(order_round=self.order_round, user=self.user)
 
     def test_change_submitted_order_on_its_page(self):
         self.add(product=self.shirt)
@@ -388,29 +376,26 @@ class CatalogProtectionTests(OrderTestCase):
 
 
 class RoundRulesTests(OrderTestCase):
-    def test_only_one_open_round_per_tenant_in_database(self):
+    def test_only_one_open_round_in_database(self):
         now = timezone.now()
-        with tenant_context(self.tenant), self.assertRaises(IntegrityError), transaction.atomic():
+        with self.assertRaises(IntegrityError), transaction.atomic():
             OrderRound.objects.create(name="Zweite", starts_at=now, ends_at=now + timedelta(days=1), status="open")
-        with tenant_context(self.other):
-            OrderRound.objects.create(name="Andere", starts_at=now, ends_at=now + timedelta(days=1), status="open")
+        OrderRound.objects.create(name="Entwurf", starts_at=now, ends_at=now + timedelta(days=1), status="draft")
 
     def test_transition_rules(self):
         now = timezone.now()
-        with tenant_context(self.tenant):
-            second = OrderRound.objects.create(name="Herbst", starts_at=now, ends_at=now + timedelta(days=3))
-            with self.assertRaisesMessage(ValidationError, "bereits eine andere"):
-                transition_round(second, "open")
-            with self.assertRaisesMessage(ValidationError, "nicht möglich"):
-                transition_round(second, "mark_ordered")
-            transition_round(self.order_round, "close")
+        second = OrderRound.objects.create(name="Herbst", starts_at=now, ends_at=now + timedelta(days=3))
+        with self.assertRaisesMessage(ValidationError, "bereits eine andere"):
             transition_round(second, "open")
-            self.assertEqual(second.status, OrderRound.Status.OPEN)
+        with self.assertRaisesMessage(ValidationError, "nicht möglich"):
+            transition_round(second, "mark_ordered")
+        transition_round(self.order_round, "close")
+        transition_round(second, "open")
+        self.assertEqual(second.status, OrderRound.Status.OPEN)
 
     def test_open_with_past_deadline_rejected(self):
         now = timezone.now()
-        with tenant_context(self.tenant):
-            transition_round(self.order_round, "close")
-            old = OrderRound.objects.create(name="Alt", starts_at=now - timedelta(days=3), ends_at=now - timedelta(days=1))
-            with self.assertRaisesMessage(ValidationError, "Vergangenheit"):
-                transition_round(old, "open")
+        transition_round(self.order_round, "close")
+        old = OrderRound.objects.create(name="Alt", starts_at=now - timedelta(days=3), ends_at=now - timedelta(days=1))
+        with self.assertRaisesMessage(ValidationError, "Vergangenheit"):
+            transition_round(old, "open")

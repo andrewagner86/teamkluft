@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Anmelden – {{ tenant.name }}{% endblock %}
+{% block title %}Anmelden – {{ shop.name }}{% endblock %}
 
 {% block content %}
   <h1>Anmelden</h1>
@@ -11,7 +11,7 @@
     <button type="submit" class="button">{% icon "login" %}Anmelden</button>
   </form>
   <p><a href="{% url 'password_reset' %}">Passwort vergessen?</a></p>
-  {% if tenant.registration_open %}
+  {% if shop.registration_open %}
     <p>Noch kein Zugang? <a href="{% url 'register' %}">Jetzt registrieren</a></p>
   {% endif %}
 {% endblock %}

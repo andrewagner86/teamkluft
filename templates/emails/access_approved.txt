@@ -1,5 +1,5 @@
 {% autoescape off %}Hallo {{ user.first_name }},
 
-dein Zugang zu {{ tenant.name }} ist freigeschaltet. Du kannst dich jetzt anmelden:
+dein Zugang zu {{ shop.name }} ist freigeschaltet. Du kannst dich jetzt anmelden:
 {{ login_url }}
 {% endautoescape %}
