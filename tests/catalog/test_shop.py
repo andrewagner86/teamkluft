@@ -10,6 +10,7 @@ from django.utils import timezone
 from PIL import Image
 
 from accounts.models import User
+from tests.helpers import create_admin
 
 from catalog.models import Attribute, AttributeValue, Category, Product, ProductImage, Supplier
 from catalog.services import sync_variants
@@ -28,6 +29,7 @@ def png_upload():
 class ShopTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        create_admin()
         cls.user = User.objects.create_user(
             "kunde@example.org", PASSWORD, email_verified_at=timezone.now(), status=User.Status.ACTIVE
         )

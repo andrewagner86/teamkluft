@@ -24,6 +24,8 @@ LIMITS = {
     "register_ip": (10, timedelta(hours=1)),
     # Falsche Einladungscodes (gegen Durchprobieren)
     "invite_ip": (10, timedelta(hours=1)),
+    # Falsche Einrichtungscodes (erstes Admin-Konto)
+    "setup_ip": (10, timedelta(hours=1)),
 }
 RETENTION = timedelta(days=1)
 

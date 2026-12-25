@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.urls import include, path
 
+from accounts import views as account_views
 from accounts.forms import ThrottledLoginMixin
 from catalog import views as catalog_views
 from shop import views as shop_views
@@ -23,6 +24,7 @@ urlpatterns = [
     path("products/<int:pk>/", catalog_views.product_detail, name="product_detail"),
     path("", include("orders.urls")),
     path("account/", include("accounts.urls")),
+    path("setup/", account_views.setup_view, name="setup"),
     path("manage/", include("backoffice.urls")),
     path("admin/", admin.site.urls),
     path("privacy/", shop_views.privacy, name="privacy"),

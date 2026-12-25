@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from tests.backoffice.base import BackofficeTestCase
+from tests.helpers import create_admin
 from shop.models import ShopSettings
 
 from accounts.models import InviteCode, ThrottleEvent, User, generate_invite_code
@@ -15,6 +16,7 @@ class InviteRegistrationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         ShopSettings(name="Verein A").save()
+        create_admin()
         cls.invite = InviteCode.objects.create(code="eltern-2027")
 
     def post(self, data):

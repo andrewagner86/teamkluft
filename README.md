@@ -48,10 +48,10 @@ Fertig geschaut? `docker compose down -v` räumt alles wieder ab.
 ```sh
 cp .env.example .env    # SHOP_DOMAIN, DJANGO_SECRET_KEY und POSTGRES_PASSWORD eintragen
 docker compose up -d --build
-docker compose exec web python manage.py createsuperuser
+docker compose logs web    # zeigt den Einrichtungscode
 ```
 
-Davor gehört ein Reverse Proxy wie Caddy oder Traefik, der HTTPS für deine Domain übernimmt. Danach im Shop anmelden und unter *Verwaltung → Einstellungen* Vereinsname, Logo, Impressum und Datenschutzerklärung eintragen.
+Davor gehört ein Reverse Proxy wie Caddy oder Traefik, der HTTPS für deine Domain übernimmt. Dann `https://deine-domain/setup/` öffnen, den Einrichtungscode aus dem Log eingeben und dein Admin-Konto anlegen. Logo, Impressum und Datenschutzerklärung trägst du danach unter *Verwaltung → Einstellungen* ein.
 
 Proxy, Updates, Backup und mehrere Vereine: [Betrieb mit Docker](docs/DOKUMENTATION.md#betrieb-mit-docker).
 

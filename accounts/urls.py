@@ -2,14 +2,9 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from . import views
-from .forms import ShopAuthenticationForm
 
 urlpatterns = [
-    path(
-        "login/",
-        auth_views.LoginView.as_view(authentication_form=ShopAuthenticationForm, redirect_authenticated_user=True),
-        name="login",
-    ),
+    path("login/", views.ShopLoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("register/", views.register, name="register"),
     path("register/sent/", views.register_done, name="register_done"),

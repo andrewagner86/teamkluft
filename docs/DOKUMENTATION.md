@@ -38,7 +38,7 @@ Technische Einstellungen (Domain, Mailserver, Datenbank) kommen aus Umgebungsvar
 
 | Rolle | Aufgaben |
 |---|---|
-| **Betreiber** (wer die Installation betreibt) | Deployment einrichten, ersten Admin anlegen (`createsuperuser`), technische Systemverwaltung, Backup |
+| **Betreiber** (wer die Installation betreibt) | Deployment einrichten, ersten Admin über die Einrichtungsseite anlegen, technische Systemverwaltung, Backup |
 | **Admin** (z. B. Kleidungswart, Vorstand) | Registrierungen freischalten, weitere Admins ernennen, Einstellungen pflegen, Artikel, Varianten, Bilder und Preise pflegen, Sammelbestellungen steuern, Auswertungen, Ausgabe und Zahlung erfassen |
 | **Besteller** | Artikel ansehen, für die laufende Sammelbestellung vormerken, eigene Bestellungen bis zum Bestellschluss ändern, Bestellhistorie ansehen |
 
@@ -315,7 +315,7 @@ Aufbau, Regeln und Betrieb für alle, die am Code arbeiten oder einen Shop betre
 
 Einladungscodes (`/manage/members/invites/`): Wer bei der Registrierung einen gültigen Code angibt, bekommt sofort einen aktiven Zugang; nach der E-Mail-Bestätigung geht keine Freischaltungs-Bitte an die Admins. Codes sind mehrfach nutzbar, optional bis zu einem Datum gültig (einschließlich) und lassen sich deaktivieren. Groß-/Kleinschreibung und Leerzeichen spielen keine Rolle. Der Link `/account/register/?code=…` füllt das Feld vor. Ist die Selbstregistrierung aus, geht die Registrierung nur mit gültigem Code. Benutzte Codes lassen sich nicht löschen, nur deaktivieren.
 
-Der erste Admin entsteht mit `python manage.py createsuperuser`: Superuser sind bestätigt, freigeschaltet und haben die Rolle Admin. Weitere Admins ernennt man unter *Verwaltung → Zugänge* („Zum Admin machen“). In der Systemverwaltung angelegte Konten gelten als bestätigt und freigeschaltet.
+Der erste Admin entsteht auf der Einrichtungsseite `/setup/`. Solange es kein aktives Admin-Konto gibt, leiten Startseite, Anmeldung und Registrierung dorthin um. Wer die Seite nutzen will, braucht den Einrichtungscode. Den schreibt der Container beim Start ins Log (`docker compose logs web`), ohne Docker zeigt ihn `python manage.py setup_code`. Der Code wird aus `DJANGO_SECRET_KEY` abgeleitet, steht also nirgends gespeichert, und Fehlversuche sind auf 10 pro Stunde und IP begrenzt. So kann niemand, der die frisch gestartete Seite zufällig vor dem Betreiber findet, sich zum Admin machen. Das neue Konto ist bestätigt, freigeschaltet, Admin und zugleich Superuser für die Systemverwaltung. Gibt es die E-Mail-Adresse schon, wird dieses Konto hochgestuft. Sobald ein Admin existiert, ist die Seite gesperrt. `createsuperuser` funktioniert weiterhin: Superuser sind bestätigt, freigeschaltet und haben die Rolle Admin. Weitere Admins ernennt man unter *Verwaltung → Zugänge* („Zum Admin machen“). In der Systemverwaltung angelegte Konten gelten als bestätigt und freigeschaltet.
 
 Ohne `EMAIL_HOST` werden Mails nur in die Konsole bzw. ins Container-Log geschrieben. Dort findet man in der Entwicklung die Bestätigungslinks.
 
@@ -364,10 +364,10 @@ Aufräumen samt Daten: `docker compose down -v`. Für den echten Betrieb nie `.e
 ```sh
 cp .env.example .env    # SHOP_DOMAIN, DJANGO_SECRET_KEY, POSTGRES_PASSWORD setzen
 docker compose up -d --build
-docker compose exec web python manage.py createsuperuser
+docker compose logs web    # zeigt den Einrichtungscode
 ```
 
-Danach mit dem Superuser im Shop anmelden und unter *Verwaltung → Einstellungen* Name, Kontakt-E-Mail, Logo, Datenschutzerklärung und Impressum eintragen. Die Systemverwaltung liegt unter `/admin/`.
+Dann `https://<SHOP_DOMAIN>/setup/` öffnen, den Einrichtungscode aus dem Log eingeben und Vereinsname sowie das eigene Admin-Konto anlegen (siehe [Registrierung und Freischaltung](#registrierung-und-freischaltung)). Danach unter *Verwaltung → Einstellungen* Kontakt-E-Mail, Logo, Datenschutzerklärung und Impressum eintragen. Die Systemverwaltung liegt unter `/admin/`.
 
 Davor gehört ein Reverse Proxy (z. B. Traefik oder Caddy), der
 - für `SHOP_DOMAIN` ein Zertifikat hat (z. B. Let's Encrypt),
@@ -399,7 +399,7 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 $env:DJANGO_DEBUG = "1"
 .\.venv\Scripts\python manage.py migrate
-.\.venv\Scripts\python manage.py seed_demo        # oder createsuperuser für einen leeren Shop
+.\.venv\Scripts\python manage.py seed_demo        # oder setup_code für einen leeren Shop (Code für /setup/)
 .\.venv\Scripts\python manage.py runserver
 ```
 

@@ -104,9 +104,10 @@ class RegistrationTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
 
     def test_admin_notification_falls_back_to_contact_email(self):
-        User.objects.filter(pk=self.admin.pk).update(role=User.Role.CUSTOMER)
         ShopSettings.objects.update(contact_email="vorstand@verein-a.de")
         self.register()
+        # Kein Admin mehr erreichbar (etwa gesperrt), bevor Lena ihre Adresse bestätigt
+        User.objects.filter(pk=self.admin.pk).update(role=User.Role.CUSTOMER)
         self.client.get(self.verification_link())
         self.assertEqual(mail.outbox[-1].to, ["vorstand@verein-a.de"])
 

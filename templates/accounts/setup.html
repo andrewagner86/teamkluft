@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Shop einrichten{% endblock %}
+
+{% block content %}
+  <h1>Shop einrichten</h1>
+  <p>Willkommen bei Teamkluft! Leg hier das erste Admin-Konto an. Damit verwaltest du danach Katalog, Sammelbestellungen und Zugänge.</p>
+  <div class="msg">{% icon "information-outline" %}<span>Den Einrichtungscode schreibt der Shop beim Start in sein Log. Mit Docker: <code>docker compose logs web</code>. Die Seite gibt es nur, bis das erste Admin-Konto angelegt ist.</span></div>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <div class="form-actions"><button type="submit" class="button">{% icon "check" %}Shop einrichten</button></div>
+  </form>
+{% endblock %}

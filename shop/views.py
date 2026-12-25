@@ -9,9 +9,12 @@ from django.views.static import serve
 from catalog.models import PRIVATE_FOLDER
 from catalog.views import product_cards, shop_products
 
+from accounts.setup import redirect_to_setup
+
 from .models import ShopSettings
 
 
+@redirect_to_setup
 def home(request):
     context = {}
     if request.user.is_authenticated and request.user.is_member:

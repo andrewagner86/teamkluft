@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from accounts import throttle
 from accounts.models import ThrottleEvent, User
+from tests.helpers import create_admin
 from .test_registration import registration_data
 
 PASSWORD = "ein-sicheres-passwort"
@@ -14,6 +15,7 @@ PASSWORD = "ein-sicheres-passwort"
 class ThrottleTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
+        create_admin()
         cls.user = User.objects.create_user(
             "max@example.org", PASSWORD, email_verified_at=timezone.now(), status=User.Status.ACTIVE
         )

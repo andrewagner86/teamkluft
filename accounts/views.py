@@ -1,13 +1,13 @@
 from django.contrib import messages
-from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import PasswordResetView
+from django.contrib.auth.views import LoginView, PasswordResetView
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from . import throttle
+from . import setup, throttle
 from shop.models import ShopSettings
 
 from .emails import notify_admins_of_pending, send_shop_mail, send_verification_mail, shop_from_email
@@ -19,6 +19,8 @@ from .forms import (
     ProfileNameForm,
     ProfilePasswordForm,
     RegistrationForm,
+    SetupForm,
+    ShopAuthenticationForm,
 )
 from .models import InviteCode, User
 from .tokens import make_email_change_token, read_email_change_token, read_verification_token
@@ -38,6 +40,60 @@ def _check_invite(request, value):
     return invite, ""
 
 
+TOO_MANY_SETUP_ATTEMPTS = "Zu viele falsche Einrichtungscodes von deinem Anschluss. Bitte versuche es später erneut."
+
+
+def setup_view(request):
+    """Erstes Admin-Konto anlegen. Nur solange es keinen Admin gibt, und nur mit Einrichtungscode."""
+    if not setup.needs_setup():
+        return redirect("home")
+    shop = ShopSettings.load()
+    code_error = ""
+    if request.method == "POST":
+        checks = [("setup_ip", throttle.client_ip(request))]
+        if throttle.wait_any(checks):
+            code_error = TOO_MANY_SETUP_ATTEMPTS
+        elif not setup.check(request.POST.get("code", "")):
+            throttle.hit(checks)
+            code_error = "Der Einrichtungscode stimmt nicht."
+    form = SetupForm(request.POST or None, code_error=code_error, initial={"shop_name": "" if shop.name == "Vereinsshop" else shop.name})
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        with transaction.atomic():
+            # Wer den Code kennt, richtet den Shop ein: Eine schon registrierte Adresse wird zum Admin.
+            user = User.objects.filter(email__iexact=data["email"]).first()
+            if user is None:
+                user = User.objects.create_superuser(data["email"], data["password1"])
+            user.set_password(data["password1"])
+            user.first_name, user.last_name = data["first_name"], data["last_name"]
+            user.role, user.status, user.is_active = User.Role.ADMIN, User.Status.ACTIVE, True
+            user.is_staff = user.is_superuser = True
+            user.email_verified_at = user.email_verified_at or timezone.now()
+            user.decided_at = timezone.now()
+            user.save()
+            shop.name = data["shop_name"]
+            if not shop.contact_email:
+                shop.contact_email = data["email"]
+            shop.save()
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        messages.success(
+            request, "Der Shop ist eingerichtet und du bist als Admin angemeldet. Trag jetzt Logo, Impressum und Datenschutzerklärung ein."
+        )
+        return redirect("backoffice:settings")
+    return render(request, "accounts/setup.html", {"form": form}, status=400 if form.errors else 200)
+
+
+class ShopLoginView(LoginView):
+    authentication_form = ShopAuthenticationForm
+    redirect_authenticated_user = True
+
+    def dispatch(self, request, *args, **kwargs):
+        if setup.needs_setup():
+            return redirect("setup")
+        return super().dispatch(request, *args, **kwargs)
+
+
+@setup.redirect_to_setup
 def register(request):
     shop = ShopSettings.load()
     if request.user.is_authenticated:

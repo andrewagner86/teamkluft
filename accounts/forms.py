@@ -124,6 +124,48 @@ class RegistrationForm(forms.Form):
         return cleaned
 
 
+class SetupForm(forms.Form):
+    """Erstes Admin-Konto mit Einrichtungscode. Den Code prüft die View (gegen Durchprobieren gezählt)."""
+
+    code = forms.CharField(
+        label="Einrichtungscode", max_length=40,
+        help_text="Steht beim Start im Log des Containers: <code>docker compose logs web</code>",
+    )
+    shop_name = forms.CharField(label="Name des Shops", max_length=200, help_text="z. B. „TSV Musterstadt“")
+    first_name = forms.CharField(label="Vorname", max_length=150)
+    last_name = forms.CharField(label="Nachname", max_length=150)
+    email = forms.EmailField(label="E-Mail")
+    password1 = forms.CharField(label="Passwort", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+    password2 = forms.CharField(label="Passwort wiederholen", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+
+    def __init__(self, *args, code_error="", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.code_error = code_error
+
+    def clean_code(self):
+        if self.code_error:
+            raise forms.ValidationError(self.code_error, code="invalid_code")
+        return self.cleaned_data["code"]
+
+    def clean_email(self):
+        return User.objects.normalize_email(self.cleaned_data["email"]).lower()
+
+    def clean(self):
+        cleaned = super().clean()
+        p1, p2 = cleaned.get("password1"), cleaned.get("password2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("password2", "Die Passwörter stimmen nicht überein.")
+        elif p1:
+            candidate = User(
+                email=cleaned.get("email", ""), first_name=cleaned.get("first_name", ""), last_name=cleaned.get("last_name", "")
+            )
+            try:
+                password_validation.validate_password(p1, candidate)
+            except forms.ValidationError as error:
+                self.add_error("password1", error)
+        return cleaned
+
+
 class EmailForm(forms.Form):
     email = forms.EmailField(label="E-Mail")
 

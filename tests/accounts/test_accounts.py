@@ -3,6 +3,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from accounts.models import User
+from tests.helpers import create_admin
 
 PASSWORD = "ein-sicheres-passwort"
 
@@ -10,6 +11,7 @@ PASSWORD = "ein-sicheres-passwort"
 class LoginTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        create_admin()
         cls.user = User.objects.create_user(
             "Max@Example.org", PASSWORD, first_name="Max", email_verified_at=timezone.now(), status=User.Status.ACTIVE
         )
