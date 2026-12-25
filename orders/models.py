@@ -230,7 +230,14 @@ class OrderItem(models.Model):
     variant = models.ForeignKey(Variant, on_delete=models.PROTECT, related_name="order_items")
     product_name = models.CharField("Artikel", max_length=200)
     variant_label = models.CharField("Variante", max_length=300, blank=True)
+    finishing = models.CharField("Veredelung", max_length=100, blank=True)
     supplier_sku = models.CharField("Artikelnummer", max_length=100, blank=True)
+    shipper = models.CharField("Versender", max_length=200, blank=True)
+    shipper_sku = models.CharField("Artikelnummer beim Versender", max_length=100, blank=True)
+    external_fee = models.DecimalField(
+        "Gebühr für angelieferte Artikel", max_digits=8, decimal_places=2, default=Decimal("0"),
+        help_text="Im Einzelpreis enthalten.",
+    )
     quantity = models.PositiveSmallIntegerField(
         "Menge", default=1, validators=[MinValueValidator(1), MaxValueValidator(20)]
     )
@@ -258,7 +265,10 @@ class OrderItem(models.Model):
 
 
 class OrderItemPersonalization(models.Model):
-    """Personalisierter Text einer Position, mit festgehaltener Bezeichnung und Farbe."""
+    """Personalisierter Text einer Position, mit festgehaltener Bezeichnung, Schrift und Farbe.
+
+    Schrift und Farbe stammen aus der Textebene im Design des Bilds, das zur bestellten Variante passt.
+    """
 
     item = models.ForeignKey(OrderItem, on_delete=models.CASCADE, related_name="personalizations")
     field = models.ForeignKey(PersonalizationField, on_delete=models.SET_NULL, null=True, related_name="+")
@@ -266,6 +276,15 @@ class OrderItemPersonalization(models.Model):
     text = models.CharField("Text", max_length=100)
     color_name = models.CharField("Farbe", max_length=50, blank=True)
     color_hex = models.CharField("Farbwert", max_length=7, blank=True)
+    color_cmyk = models.CharField("CMYK", max_length=20, blank=True)
+    color_code = models.CharField("Code beim Veredler", max_length=50, blank=True)
+    font_name = models.CharField("Schrift", max_length=100, blank=True)
+
+    @property
+    def color_cmyk_label(self):
+        from catalog.colors import cmyk_label
+
+        return cmyk_label(self.color_cmyk)
 
     class Meta:
         verbose_name = "Personalisierung"

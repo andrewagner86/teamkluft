@@ -19,19 +19,23 @@ from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 from accounts.models import InviteCode, User
 from catalog.models import (
-    Attribute,
+    AttributeTemplate,
     AttributeValue,
     Category,
+    Color,
+    ColorShade,
+    Finishing,
     Font,
-    PersonalizationColor,
+    Manufacturer,
     PersonalizationField,
     Product,
     ProductImage,
-    ProductOption,
     Supplier,
 )
-from catalog.services import sync_variants, variant_key, variant_price
+from catalog.services import add_values, sync_variants, variant_key, variant_price
 from catalog.templatetags.catalog_tags import euro
+from designer import services as design_services
+from designer.models import Motif
 from orders.models import Order, OrderItem, OrderItemPersonalization, OrderRound, PickupSlot
 from orders.services import log
 from shop.models import ShopSettings
@@ -43,8 +47,10 @@ INVITE_CODE = "TSV-WILLKOMMEN"
 COLORS = {"Rot": "#c62828", "Blau": "#1e4fa3", "Schwarz": "#222222", "Grau": "#8a8f98"}
 LIGHT_BACKGROUND = "#eef0f3"
 
-# Bereich für den Namen auf dem Rückenbild, in Prozent (links, oben, Breite, Höhe)
-NAME_AREA = (27, 24, 46, 11)
+# Bereich für den Namen auf dem Rückenbild, in Prozent (links, oben, Breite, Höhe); daraus wird die Textebene
+NAME_AREA = (27, 26, 46, 4.5)
+# Schriftfarbe des Namens je Artikelfarbe (auf Schwarz Gold, sonst Weiß)
+NAME_COLOR = {"Schwarz": "Gold"}
 
 
 def _font(size):
@@ -108,7 +114,7 @@ def _size_chart():
 
 # Löschreihenfolge: Bestellungen schützen Artikel, Varianten und Sammelbestellungen (PROTECT),
 # Artikel schützen Lieferanten und Merkmalswerte, Personalisierungen ihre Schrift.
-DELETE_ORDER = [Order, OrderRound, Product, Font, Attribute, Supplier, Category, InviteCode]
+DELETE_ORDER = [Order, OrderRound, Product, Motif, Font, Color, AttributeTemplate, Supplier, Manufacturer, Finishing, Category, InviteCode]
 
 
 class Command(BaseCommand):
@@ -182,25 +188,36 @@ class Command(BaseCommand):
     def create_catalog(self):
         supplier = Supplier.objects.create(
             name="Teamsport Beispiel GmbH", contact_person="Frau Muster", email=f"bestellung@{EMAIL_DOMAIN}",
-            customer_number="K-4711",
+            customer_number="K-4711", external_item_fee=Decimal("1.50"),
         )
+        # Die Mütze besorgt der Veredler nicht selbst: Sie kommt von einem Großhändler (Gebühr 1,50 € je Stück)
+        wholesaler = Supplier.objects.create(name="Textilgroßhandel Nord", customer_number="TN-0815")
         tops = Category.objects.create(name="Oberteile", sort_order=0)
         bottoms = Category.objects.create(name="Hosen", sort_order=1)
         extras = Category.objects.create(name="Zubehör", sort_order=2)
 
-        color = Attribute.objects.create(name="Farbe", sort_order=0)
-        self.colors = {name: AttributeValue.objects.create(attribute=color, value=name, sort_order=i)
-                       for i, name in enumerate(["Rot", "Blau", "Schwarz", "Grau"])}
-        size = Attribute.objects.create(name="Größe", sort_order=1)
-        self.sizes = {name: AttributeValue.objects.create(attribute=size, value=name, sort_order=i)
-                      for i, name in enumerate(["128", "140", "152", "164", "S", "M", "L", "XL", "XXL"])}
+        kids = ["128", "140", "152", "164"]
+        adult = ["S", "M", "L", "XL", "XXL"]
+        AttributeTemplate.objects.create(name="Größen Kinder", attribute_name="Größe", values="\n".join(kids), sort_order=0)
+        AttributeTemplate.objects.create(name="Größen Erwachsene", attribute_name="Größe", values="\n".join(adult), sort_order=1)
 
         self.font = Font(name="Demo-Schrift (Platzhalter für Caladea Bold)")
         self.font.file.save("demo.ttf", ContentFile(ImageFont.load_default(20).font_bytes), save=False)
         self.font.save()
+        # Farbpalette: je Veredelung, wie die Farbe umgesetzt wird
+        flex = Finishing.objects.create(name="Flexdruck", effect=Finishing.Effect.FLEX, sort_order=0)
+        stitch = Finishing.objects.create(name="Bestickung", effect=Finishing.Effect.EMBROIDERY, sort_order=1)
+        white = Color.objects.create(name="Weiß", hex="#ffffff", sort_order=0)
+        gold = Color.objects.create(name="Gold", hex="#d4a72c", sort_order=1)
+        ColorShade.objects.bulk_create([
+            ColorShade(color=white, finishing=flex, cmyk="0/0/0/0", code="Poli-Flex 4400"),
+            ColorShade(color=white, finishing=stitch, code="Madeira 1001"),
+            ColorShade(color=gold, finishing=flex, cmyk="0/21/79/17", code="Poli-Flex 4426"),
+            ColorShade(color=gold, finishing=stitch, code="Madeira 1024"),
+        ])
+        self.palette = {c.name: c for c in (white, gold)}
 
-        all_sizes = list(self.sizes)
-        adult = ["S", "M", "L", "XL", "XXL"]
+        all_sizes = kids + adult
         self.jacket = self.product(
             "Trainingsjacke", tops, supplier, "TJ-200", "39.90", "jacket", ["Rot", "Blau"], all_sizes,
             description="Leichte Trainingsjacke mit Vereinswappen auf der Brust. Auf Wunsch mit Namen auf dem Rücken.",
@@ -222,8 +239,10 @@ class Command(BaseCommand):
             "Wintermütze", extras, supplier, "WM-01", "12.50", "cap", ["Rot"], [],
             description="Strickmütze in Vereinsfarbe, eine Größe.", option_colors=False,
         )
+        Product.objects.filter(pk=self.cap.pk).update(shipper=wholesaler, shipper_sku="BB-45-RED")
+        self.cap.refresh_from_db()
         # Ein Variantenbeispiel: Funktionsshirt Schwarz in 128 ist nicht lieferbar
-        variant = self.shirt.variants.get(key=variant_key([self.colors["Schwarz"].pk, self.sizes["128"].pk]))
+        variant = self.shirt.variants.get(key=variant_key(self.value_ids(self.shirt, "Schwarz", "128")))
         variant.is_available = False
         variant.save()
 
@@ -238,51 +257,58 @@ class Command(BaseCommand):
             product.save()
         surcharges = surcharges or {}
         if option_colors:
-            for c in colors:
-                ProductOption.objects.create(product=product, value=self.colors[c])
-        for s in sizes:
-            ProductOption.objects.create(product=product, value=self.sizes[s], surcharge=Decimal(surcharges.get(s, "0")))
+            add_values(product, "Farbe", colors)
+        if sizes:
+            add_values(product, "Größe", sizes, {s: Decimal(surcharges.get(s, "0")) for s in sizes})
         sync_variants(product)
 
+        backs = []  # (Farbe, Rückenbild) für die Textebene des Namens
         for i, c in enumerate(colors):
             # Beschriftung ohne Umlaute: der Platzhalterschrift fehlen sie
-            views = [("vorne", False), ("hinten", personalize)] if kind != "cap" else [("Ansicht", False)]
-            for j, (view, preview) in enumerate(views):
+            views = ["vorne", "hinten"] if kind != "cap" else ["Ansicht"]
+            for j, view in enumerate(views):
                 image = ProductImage.objects.create(
                     product=product, image=_garment(c, kind, f"{c}, {view}"),
                     alt_text=f"{name} {c}, {'Rückseite' if view == 'hinten' else 'Vorderseite'}",
                     sort_order=i * 10 + j,
-                    shows_personalization=preview,
                 )
                 if option_colors and len(colors) > 1:
-                    image.restrict_to.add(self.colors[c])
+                    image.restrict_to.add(*self.value_ids(product, c))
+                if view == "hinten":
+                    backs.append((c, image))
 
         if personalize:
+            # Regeln am Artikel; Schrift, Farbe und Lage als Textebene im Design jedes Rückenbilds
             field = PersonalizationField.objects.create(
-                product=product, label="Name auf dem Rücken", max_length=12, font=self.font,
-                surcharge=Decimal("5.00"), area_x=NAME_AREA[0], area_y=NAME_AREA[1],
-                area_width=NAME_AREA[2], area_height=NAME_AREA[3],
+                product=product, label="Name auf dem Rücken", max_length=12, surcharge=Decimal("5.00"),
             )
-            PersonalizationColor.objects.create(field=field, name="Weiß", hex="#ffffff", sort_order=0)
-            PersonalizationColor.objects.create(field=field, name="Gold", hex="#d4a72c", sort_order=1)
+            for color, image in backs:
+                design_services.add_personalization_layer(
+                    image, field, self.font, NAME_AREA, palette_color=self.palette[NAME_COLOR.get(color, "Weiß")]
+                )
         return product
 
-    def item(self, order, product, color=None, size=None, quantity=1, name="", name_color="Weiß"):
-        values = [self.colors[color].pk] if color else []
-        values += [self.sizes[size].pk] if size else []
-        variant = product.variants.get(key=variant_key(values))
+    @staticmethod
+    def value_ids(product, *names):
+        """IDs der Merkmalswerte des Artikels mit diesen Namen (z. B. „Rot“, „M“)."""
+        values = AttributeValue.objects.filter(attribute__product=product, value__in=[n for n in names if n])
+        return list(values.values_list("pk", flat=True))
+
+    def item(self, order, product, color=None, size=None, quantity=1, name=""):
+        variant = product.variants.get(key=variant_key(self.value_ids(product, color, size)))
         field = product.personalization_fields.first() if name else None
         item = OrderItem.objects.create(
             order=order, product=product, variant=variant, product_name=product.name,
             variant_label=variant.label if variant.key else "", supplier_sku=variant.supplier_sku or product.supplier_sku,
             quantity=quantity, unit_price=variant_price(product, variant),
+            shipper=product.shipper.name if product.shipper else "", shipper_sku=product.shipper_sku,
+            external_fee=product.external_item_fee,
             personalization_price=field.surcharge if field else Decimal("0"),
         )
         if field:
-            pcolor = field.colors.get(name=name_color)
-            OrderItemPersonalization.objects.create(
-                item=item, field=field, label=field.label, text=name.upper(), color_name=pcolor.name, color_hex=pcolor.hex
-            )
+            # Schrift und Farbe aus der Textebene des Bilds, das zur Farbe passt – wie beim Bestellen
+            look = design_services.ordered_look(design_services.layer_for(product, field.pk, variant.value_ids), None)
+            OrderItemPersonalization.objects.create(item=item, field=field, label=field.label, text=name.upper(), **look)
         return item
 
     def order(self, order_round, user_key, status, submitted_at=None, comment=""):
@@ -320,7 +346,7 @@ class Command(BaseCommand):
 
         submitted = now - timedelta(days=70)
         a = self.order(past, "anna", Order.Status.SUBMITTED, submitted)
-        self.item(a, self.jacket, "Rot", "M", name="Anna", name_color="Gold")
+        self.item(a, self.jacket, "Rot", "M", name="Anna")
         self.item(a, self.cap, quantity=2)
         a2 = self.order(past, "anna", Order.Status.SUBMITTED, submitted + timedelta(days=4))
         self.item(a2, self.pants, "Schwarz", "M")
@@ -342,7 +368,6 @@ class Command(BaseCommand):
         base = "http://localhost:8000"
         self.stdout.write(self.style.SUCCESS("\nDemo-Daten angelegt."))
         self.stdout.write(f"""
-Server starten:   $env:DJANGO_DEBUG = "1"; .\\.venv\\Scripts\\python manage.py runserver
 Shop:             {base}/
 Verwaltung:       {base}/manage/
 Systemverwaltung: {base}/admin/
@@ -358,5 +383,5 @@ Passwort für alle Konten: {PASSWORD}
 Einladungscode (sofort freigeschaltet): {INVITE_CODE}
   {base}/account/register/?code={INVITE_CODE}
 
-E-Mails erscheinen in der Konsole des Servers.
+E-Mails erscheinen im Log des Servers (mit Docker: docker compose logs -f web).
 """)

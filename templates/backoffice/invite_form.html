@@ -1,0 +1,27 @@
+{% extends "backoffice/base.html" %}
+
+{% block page_title %}{% if invite %}Code {{ invite.code }}{% else %}Neuer Einladungscode{% endif %}{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% url 'backoffice:invites' %}">{% icon "arrow-left" %}Einladungscodes</a></p>
+  <section class="panel">
+    <div class="panel-head"><h1>{% if invite %}Code {{ invite.code }} bearbeiten{% else %}Neuer Einladungscode{% endif %}</h1></div>
+    <form method="post" class="form form-columns">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+      </div>
+    </form>
+  </section>
+  {% if invite %}
+    {% if invite.use_count %}
+      <p class="muted danger-zone">Mit diesem Code haben sich schon {{ invite.use_count }} Person{{ invite.use_count|pluralize:"en" }} registriert. Er lässt sich nicht löschen, nur deaktivieren.</p>
+    {% else %}
+      <form method="post" action="{% url 'backoffice:invite_delete' invite.pk %}" class="danger-zone">
+        {% csrf_token %}
+        <button type="submit" class="link danger">{% icon "delete-outline" %}Löschen</button>
+      </form>
+    {% endif %}
+  {% endif %}
+{% endblock %}

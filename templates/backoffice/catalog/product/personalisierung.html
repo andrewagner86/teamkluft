@@ -1,0 +1,47 @@
+{% extends "backoffice/catalog/product/_base.html" %}
+{% load catalog_tags %}
+
+{% block section %}
+  <section id="personalisierung" class="panel">
+    <div class="panel-head">
+      <h2>Personalisierung</h2>
+      <a class="button" href="{% url 'backoffice:personalization_create' product.pk %}">{% icon "plus" %}Neue Personalisierung</a>
+    </div>
+    <p class="help">Hier stehen die Regeln für die Eingabe und der Aufpreis. Schrift, Farbe und Lage legst du im
+       Textildesigner fest: Verknüpfe dort eine Textebene mit der Personalisierung – auf jedem Bild, auf dem der Name
+       erscheinen soll, also z. B. auf der Rückenansicht jeder Farbe.</p>
+    {% if overview %}
+      <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th class="sort-col"><span class="visually-hidden">Reihenfolge</span></th><th>Bezeichnung</th><th>Eingabe</th><th>Aufpreis</th><th>Im Design</th></tr></thead>
+        <tbody data-sortable="{% url 'backoffice:reorder' 'personalization-fields' %}">
+          {% for entry in overview %}
+            {% with f=entry.field %}
+              <tr data-sort-id="{{ f.pk }}">
+                <td class="sort-col"><button type="button" class="sort-handle" data-sort-handle title="Ziehen zum Umsortieren" aria-label="{{ f.label }} verschieben (Pfeiltasten)">{% icon "drag-vertical" %}</button></td>
+                <td><a href="{% url 'backoffice:personalization_edit' product.pk f.pk %}">{{ f.label }}</a>{% if f.required %} <span class="tag">Pflicht</span>{% endif %}</td>
+                <td>{{ f.get_text_case_display }}, höchstens {{ f.max_length }} Zeichen</td>
+                <td>{{ f.surcharge|euro }}</td>
+                <td>
+                  {% if entry.images %}
+                    <ul class="design-thumbs">
+                      {% for image in entry.images %}
+                        <li><a href="{% url 'backoffice:design_editor' product.pk image.pk %}" title="Im Designer öffnen: {{ image.alt_text|default:'Bild' }}"><img src="{{ image.small_url }}" alt="{{ image.alt_text }}"></a></li>
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                  {% for warning in entry.warnings %}
+                    <p class="field-warning">{% icon "alert-outline" %}<span>{{ warning }}</span></p>
+                  {% endfor %}
+                </td>
+              </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% else %}
+      <p class="muted">Dieser Artikel kann nicht personalisiert werden.</p>
+    {% endif %}
+  </section>
+{% endblock %}

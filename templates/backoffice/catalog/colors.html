@@ -1,0 +1,8 @@
+{% extends "backoffice/catalog/_simple_list.html" %}
+{% block intro %}
+  <p class="muted">Zentrale Farbpalette für Druck, Flex, Flock und Stick. Jede Farbe hat eine Bildschirmfarbe für Shop, Vorschau und Designer; je Veredelung stehen CMYK und Code beim Veredler (z.&nbsp;B. Madeira-Garnnummer oder Pantone). Wählbar ist eine Farbe nur bei den Veredelungen, für die sie eingetragen ist – in Personalisierungen und im Designer.</p>
+{% endblock %}
+{% block columns %}<th>Name</th><th>Bildschirmfarbe</th><th>Veredelungen</th>{% endblock %}
+{% block usage_label %}Verwendet{% endblock %}
+{% block row %}<td><a href="{% url edit_url obj.pk %}">{{ obj.name }}</a></td><td><span class="color-dot" style="background: {{ obj.hex }}"></span>{{ obj.hex }}</td><td>{% for s in obj.shades.all %}{{ s.finishing }}{% if s.code or s.cmyk %} <span class="muted small">({% if s.code %}{{ s.code }}{% endif %}{% if s.code and s.cmyk %}, {% endif %}{% if s.cmyk %}{{ s.cmyk_label }}{% endif %})</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">bei keiner Veredelung</span>{% endfor %}</td>{% endblock %}
+{% block empty %}Noch keine Farbe angelegt. Personalisierungen brauchen mindestens eine Schriftfarbe.{% endblock %}

@@ -1,43 +1,35 @@
 {% extends "backoffice/base.html" %}
 
-{% block page_title %}{{ title }}{% endblock %}
+{% block page_title %}{{ section.title }}{% endblock %}
 
 {% block backoffice_content %}
-  <h1>{{ title }}</h1>
-  <div class="two-col">
-    <div>
-      {% if objects %}
-        <div class="table-scroll">
-        <table class="table">
-          <thead><tr>{% block columns %}<th>Name</th>{% endblock %}<th>Artikel</th><th></th></tr></thead>
-          <tbody>
-            {% for obj in objects %}
-              <tr{% if obj == editing %} class="highlight"{% endif %}>
-                {% block row %}<td>{{ obj }}</td>{% endblock %}
-                <td>{{ obj.product_count }}</td>
-                <td class="actions">
-                  <a href="{% url edit_url obj.pk %}">Bearbeiten</a>
-                  {% if not obj.product_count %}
-                    <form method="post" action="{% url delete_url obj.pk %}">{% csrf_token %}<button class="link danger" type="submit">{% icon "delete-outline" %}Löschen</button></form>
-                  {% endif %}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        </div>
-      {% else %}
-        <p class="muted">{% block empty %}Noch keine Einträge.{% endblock %}</p>
-      {% endif %}
+  {% if section.group %}{% include "backoffice/catalog/_tabs_"|add:section.group|add:".html" %}{% endif %}
+  <section class="panel">
+    <div class="panel-head">
+      <h1>{{ section.title }}</h1>
+      <div class="button-row">
+        {% if objects %}{% block head_actions %}{% endblock %}{% endif %}
+        <a class="button" href="{% url create_url %}">{% icon "plus" %}{{ section.new_label }}</a>
+      </div>
     </div>
-    <div class="panel">
-      <h2>{% if editing %}„{{ editing }}“ bearbeiten{% else %}Neu anlegen{% endif %}</h2>
-      <form method="post" class="form">
-        {% csrf_token %}
-        {% include "includes/form_fields.html" %}
-        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
-        {% if editing %}<a href="{% url list_url %}">Abbrechen</a>{% endif %}
-      </form>
-    </div>
-  </div>
+    {% block intro %}{% endblock %}
+    {% if objects %}
+      <div class="table-scroll">
+      <table class="table">
+        <thead><tr>{% if section.sortable %}<th class="sort-col"><span class="visually-hidden">Reihenfolge</span></th>{% endif %}{% block columns %}<th>Name</th>{% endblock %}{% if section.usage %}<th>{% block usage_label %}Artikel{% endblock %}</th>{% endif %}</tr></thead>
+        <tbody{% if section.sortable %} data-sortable="{% url 'backoffice:reorder' section.sortable %}"{% endif %}>
+          {% for obj in objects %}
+            <tr{% if section.sortable %} data-sort-id="{{ obj.pk }}"{% endif %}>
+              {% if section.sortable %}<td class="sort-col"><button type="button" class="sort-handle" data-sort-handle title="Ziehen zum Umsortieren" aria-label="{{ obj }} verschieben (Pfeiltasten)">{% icon "drag-vertical" %}</button></td>{% endif %}
+              {% block row %}<td><a href="{% url edit_url obj.pk %}">{{ obj }}</a></td>{% endblock %}
+              {% if section.usage %}<td>{{ obj.usage_count }}</td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% else %}
+      <p class="muted">{% block empty %}Noch keine Einträge.{% endblock %}</p>
+    {% endif %}
+  </section>
 {% endblock %}

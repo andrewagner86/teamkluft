@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "catalog",
     "backoffice",
     "orders",
+    "designer",
     "ui",
 ]
 

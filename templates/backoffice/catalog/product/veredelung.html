@@ -1,0 +1,39 @@
+{% extends "backoffice/catalog/product/_base.html" %}
+{% load catalog_tags %}
+
+{% block section %}
+  <section id="veredelung" class="panel">
+    <h2>Veredelung</h2>
+    <p class="help">Wie der Artikel veredelt wird. Bei einer Veredelung ist sie fest vorgegeben, bei mehreren wählt der Besteller.
+       Der Aufpreis Artikel kommt zum Preis jeder Variante dazu, der Aufpreis je Personalisierung zu jedem ausgefüllten Personalisierungsfeld.
+       Die erste Veredelung ist im Shop vorausgewählt und bestimmt die Artikelbilder – zum Umsortieren am Griff ziehen.</p>
+    {% if has_finishings %}
+      <form method="post" action="{% url 'backoffice:product_finishings' product.pk %}">
+        {% csrf_token %}
+        {{ finishing_formset.management_form }}
+        {% if finishing_formset.non_form_errors %}<div class="errors">{% for e in finishing_formset.non_form_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th class="sort-col"><span class="visually-hidden">Reihenfolge</span></th><th>Veredelung</th><th>Aufpreis Artikel (€)</th><th>Aufpreis je Personalisierung (€)</th><th>Entfernen</th></tr></thead>
+          <tbody data-sortable="{% url 'backoffice:reorder' 'product-finishings' %}">
+            {% for f in finishing_formset %}
+              <tr{% if f.instance.pk %} data-sort-id="{{ f.instance.pk }}"{% endif %}>
+                <td class="sort-col">{% if f.instance.pk %}<button type="button" class="sort-handle" data-sort-handle title="Ziehen zum Umsortieren" aria-label="{{ f.instance.finishing }} verschieben (Pfeiltasten)">{% icon "drag-vertical" %}</button>{% endif %}</td>
+                <td>{{ f.id }}{{ f.finishing }}{% for e in f.finishing.errors %}<p class="field-error">{{ e }}</p>{% endfor %}{% for e in f.non_field_errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
+                <td>{{ f.surcharge }}{% for e in f.surcharge.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
+                <td>{{ f.personalization_surcharge }}{% for e in f.personalization_surcharge.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
+                <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="muted">Noch keine Veredelung angelegt. <a href="{% url 'backoffice:finishing_create' %}">Veredelung anlegen</a></p>
+    {% endif %}
+  </section>
+{% endblock %}

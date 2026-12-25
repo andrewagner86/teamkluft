@@ -1,0 +1,9 @@
+<div class="logo-input">
+  {% if widget.is_initial %}
+    <div class="logo-current">
+      <img src="{{ widget.value.url }}" alt="Aktuelles Logo">
+      {% if not widget.required %}<label class="checkbox"><input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}> Logo entfernen</label>{% endif %}
+    </div>
+  {% endif %}
+  <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+</div>

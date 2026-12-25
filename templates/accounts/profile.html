@@ -13,7 +13,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="name">
         {% include "includes/form_fields.html" with form=forms.name %}
-        <button type="submit" class="button">{% icon "content-save-outline" %}Name speichern</button>
+        <div class="form-actions"><button type="submit" class="button">{% icon "content-save-outline" %}Name speichern</button></div>
       </form>
     </section>
 
@@ -25,7 +25,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="email">
         {% include "includes/form_fields.html" with form=forms.email %}
-        <button type="submit" class="button">{% icon "email-outline" %}Adresse ändern</button>
+        <div class="form-actions"><button type="submit" class="button">{% icon "email-outline" %}Adresse ändern</button></div>
       </form>
     </section>
 
@@ -35,7 +35,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="password">
         {% include "includes/form_fields.html" with form=forms.password %}
-        <button type="submit" class="button">{% icon "content-save-outline" %}Passwort ändern</button>
+        <div class="form-actions"><button type="submit" class="button">{% icon "content-save-outline" %}Passwort ändern</button></div>
       </form>
     </section>
   </div>

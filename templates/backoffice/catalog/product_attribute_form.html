@@ -1,0 +1,49 @@
+{% extends "backoffice/base.html" %}
+{% load catalog_tags %}
+
+{% block page_title %}{% if attribute %}{{ attribute.name }}{% else %}Neues Merkmal{% endif %} – {{ product.name }}{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% url 'backoffice:product_attributes' product.pk %}">{% icon "arrow-left" %}{{ product.name }}</a></p>
+  <section class="panel">
+    <div class="panel-head"><h1>{% if attribute %}Merkmal „{{ attribute.name }}“{% else %}Neues Merkmal{% endif %}</h1></div>
+    <form method="post" class="form form-columns">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+
+      {% if formset.forms %}
+        <h2>Werte</h2>
+        <p class="help">Der Aufpreis kommt zum Grundpreis von {{ product.base_price|euro }} dazu, negative Werte sind Abschläge.
+           Die Reihenfolge gilt auch im Shop – zum Umsortieren am Griff ziehen, sie wird sofort gespeichert.</p>
+        {{ formset.management_form }}
+        {% if formset.non_form_errors %}<div class="errors">{{ formset.non_form_errors }}</div>{% endif %}
+        <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th class="sort-col"><span class="visually-hidden">Reihenfolge</span></th><th>Wert</th><th>Aufpreis (€)</th><th>Löschen</th></tr></thead>
+          <tbody data-sortable="{% url 'backoffice:reorder' 'attribute-values' %}">
+            {% for f in formset %}
+              <tr{% if f.instance.pk %} data-sort-id="{{ f.instance.pk }}"{% endif %}>
+                <td class="sort-col">{% if f.instance.pk %}<button type="button" class="sort-handle" data-sort-handle title="Ziehen zum Umsortieren" aria-label="{{ f.instance.value }} verschieben (Pfeiltasten)">{% icon "drag-vertical" %}</button>{% endif %}</td>
+                <td>{{ f.id }}{{ f.value }}{% for e in f.value.errors %}<p class="field-error">{{ e }}</p>{% endfor %}{% for e in f.non_field_errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
+                <td>{{ f.surcharge }}{% for e in f.surcharge.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
+                <td>{{ f.DELETE }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      {% else %}
+        {{ formset.management_form }}
+      {% endif %}
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+      </div>
+    </form>
+  </section>
+  {% if attribute %}
+    <form method="post" action="{% url 'backoffice:product_attribute_delete' product.pk attribute.pk %}" class="danger-zone">
+      {% csrf_token %}
+      <button type="submit" class="link danger">{% icon "delete-outline" %}Merkmal löschen</button>
+    </form>
+  {% endif %}
+{% endblock %}

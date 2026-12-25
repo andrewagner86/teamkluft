@@ -5,14 +5,16 @@
 
 {% block backoffice_content %}
   <p><a href="{% url 'backoffice:order_detail' order.pk %}">{% icon "arrow-left" %}Bestellung von {{ order.customer_name }}</a></p>
-  <h1>{{ item.product_name }}{% if item.variant_label %} · {{ item.variant_label }}{% endif %}</h1>
-  <p class="help">Änderungen gelten sofort und werden im Protokoll der Bestellung festgehalten. Variante oder Artikel lassen sich nicht ändern: dafür die Position entfernen und den Besteller neu bestellen lassen.</p>
-  {% if order.is_paid %}<div class="msg msg-warning">Die Bestellung ist bereits bezahlt ({{ order.paid_amount|euro }}). Eine Preisänderung erscheint in der Ausgabe als Differenz.</div>{% endif %}
-  <form method="post" class="form">
-    {% csrf_token %}
-    {% include "includes/form_fields.html" %}
-    <div class="form-actions">
-      <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
-    </div>
-  </form>
+  <section class="panel">
+    <div class="panel-head"><h1>{{ item.product_name }}{% if item.variant_label %} · {{ item.variant_label }}{% endif %}</h1></div>
+    <p class="help">Änderungen gelten sofort und werden im Protokoll der Bestellung festgehalten. Variante oder Artikel lassen sich nicht ändern: dafür die Position entfernen und den Besteller neu bestellen lassen.</p>
+    {% if order.is_paid %}<div class="msg msg-warning">Die Bestellung ist bereits bezahlt ({{ order.paid_amount|euro }}). Eine Preisänderung erscheint in der Ausgabe als Differenz.</div>{% endif %}
+    <form method="post" class="form form-columns">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+      </div>
+    </form>
+  </section>
 {% endblock %}

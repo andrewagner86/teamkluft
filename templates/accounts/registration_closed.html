@@ -10,6 +10,6 @@
     <label for="id_code">Einladungscode</label>
     <input type="text" name="code" id="id_code" value="{{ code }}" maxlength="40" autocomplete="off" autocapitalize="characters" required>
     {% if error %}<p class="field-error">{{ error }}</p>{% endif %}
-    <button type="submit" class="button">{% icon "ticket-confirmation-outline" %}Weiter</button>
+    <div class="form-actions"><button type="submit" class="button">{% icon "ticket-confirmation-outline" %}Weiter</button></div>
   </form>
 {% endblock %}

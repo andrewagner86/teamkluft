@@ -8,7 +8,7 @@
         {% for p in item.personalizations.all %}
           <div class="order-item-pers">
             {{ p.label }}: <strong>{{ p.text }}</strong>{% if p.color_name %} <span class="muted">({{ p.color_name }})</span>{% endif %}
-            {% if p.field_id %}<img src="{% url 'order_personalization_preview' p.pk %}" alt="Vorschau {{ p.text }}" loading="lazy">{% endif %}
+            {% if p.field_id %}<img src="{% url 'order_personalization_preview' p.pk %}" alt="Vorschau {{ p.text }}" loading="lazy" onerror="this.remove()">{% endif %}
           </div>
         {% endfor %}
         <div class="muted small">

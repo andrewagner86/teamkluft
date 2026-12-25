@@ -1,48 +1,14 @@
-{% extends "backoffice/base.html" %}
-
-{% block page_title %}Schriften{% endblock %}
-
-{% block backoffice_content %}
-  <h1>Schriften</h1>
-  {% if fonts %}
+{% extends "backoffice/catalog/_simple_list.html" %}
+{% block intro %}
+  <p class="muted">Schriften für Texte und Personalisierungen im Textildesigner, als TTF oder OTF. Sie werden vom eigenen Server ausgeliefert.</p>
+  {% if objects %}
     <style>
-      {% for font in fonts %}@font-face { font-family: "{{ font.css_family }}"; src: url("{{ font.file.url }}"); }
+      {% for font in objects %}@font-face { font-family: "{{ font.css_family }}"; src: url("{{ font.file.url }}"); }
       {% endfor %}
     </style>
   {% endif %}
-  <div class="two-col">
-    <div>
-      {% if fonts %}
-        <div class="table-scroll">
-        <table class="table">
-          <thead><tr><th>Name</th><th>Beispiel</th><th>verwendet</th><th></th></tr></thead>
-          <tbody>
-            {% for font in fonts %}
-              <tr>
-                <td>{{ font.name }}</td>
-                <td class="font-sample" style="font-family: '{{ font.css_family }}'">MUSTERMANN Müller-Lüdenscheidt</td>
-                <td>{{ font.field_count }}×</td>
-                <td class="actions">
-                  {% if not font.field_count %}
-                    <form method="post" action="{% url 'backoffice:font_delete' font.pk %}">{% csrf_token %}<button class="link danger" type="submit">{% icon "delete-outline" %}Löschen</button></form>
-                  {% endif %}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        </div>
-      {% else %}
-        <p class="muted">Noch keine Schrift hochgeladen. Für die Personalisierung brauchst du mindestens eine.</p>
-      {% endif %}
-    </div>
-    <div class="panel">
-      <h2>Schrift hochladen</h2>
-      <form method="post" enctype="multipart/form-data" class="form">
-        {% csrf_token %}
-        {% include "includes/form_fields.html" %}
-        <button type="submit" class="button">{% icon "upload" %}Hochladen</button>
-      </form>
-    </div>
-  </div>
 {% endblock %}
+{% block columns %}<th>Name</th><th>Beispiel</th>{% endblock %}
+{% block usage_label %}Verwendet{% endblock %}
+{% block row %}<td><a href="{% url edit_url obj.pk %}">{{ obj.name }}</a></td><td class="font-sample" style="font-family: '{{ obj.css_family }}'">MUSTERMANN Müller-Lüdenscheidt</td>{% endblock %}
+{% block empty %}Noch keine Schrift hochgeladen. Für Texte im Designer brauchst du mindestens eine.{% endblock %}

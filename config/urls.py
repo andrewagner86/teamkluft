@@ -12,7 +12,7 @@ class ThrottledAdminAuthenticationForm(ThrottledLoginMixin, AdminAuthenticationF
 
 
 # Technische Systemverwaltung für Superuser. Der Shop selbst wird unter /manage/ verwaltet.
-admin.site.site_header = "Onlineshop – Systemverwaltung"
+admin.site.site_header = "Teamkluft – Systemverwaltung"
 admin.site.site_title = "Systemverwaltung"
 admin.site.index_title = "Konten und Daten"
 admin.site.site_url = "/"
@@ -28,4 +28,5 @@ urlpatterns = [
     path("privacy/", shop_views.privacy, name="privacy"),
     path("imprint/", shop_views.imprint, name="imprint"),
     path("media/<path:path>", shop_views.media, name="media"),
+    path("favicon.ico", shop_views.favicon, name="favicon"),
 ]

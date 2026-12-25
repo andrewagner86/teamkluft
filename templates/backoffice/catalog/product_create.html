@@ -4,10 +4,15 @@
 
 {% block backoffice_content %}
   <p><a href="{% url 'backoffice:products' %}">{% icon "arrow-left" %}Artikel</a></p>
-  <h1>Neuer Artikel</h1>
-  <form method="post" enctype="multipart/form-data" class="form">
-    {% csrf_token %}
-    {% include "includes/form_fields.html" %}
-    <button type="submit" class="button">{% icon "plus" %}Anlegen</button>
-  </form>
+  <section class="panel">
+    <div class="panel-head"><h1>Neuer Artikel</h1></div>
+    <p class="muted">Merkmale, Varianten, Bilder und Personalisierung folgen nach dem Anlegen.</p>
+    <form method="post" enctype="multipart/form-data" class="form form-columns">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+      </div>
+    </form>
+  </section>
 {% endblock %}

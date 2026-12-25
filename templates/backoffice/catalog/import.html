@@ -1,0 +1,123 @@
+{% extends "backoffice/base.html" %}
+
+{% block page_title %}{% if done %}Import übernommen{% else %}Import prüfen{% endif %}{% endblock %}
+
+{% block backoffice_content %}
+  {% include "backoffice/catalog/_tabs_catalog.html" %}
+  <p><a href="{% url 'backoffice:catalog_transfer' %}#import">{% icon "arrow-left" %}Import/Export</a></p>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h1>{% if done %}Import übernommen{% else %}Import prüfen{% endif %}</h1>
+    </div>
+    <p class="muted">
+      Datei <strong>{{ imp.filename }}</strong>{% if info.supplier_list %}: Lieferantenliste von „{{ info.supplier }}“{% else %}{% if info.shop %}, exportiert aus „{{ info.shop }}“{% endif %}{% if info.created_at %} am {{ info.created_at|date:"d.m.Y" }} um {{ info.created_at|time:"H:i" }}{% endif %}{% endif %}.
+      {% if price_list %}Preisliste: Geändert werden nur Preise, Lieferbarkeit und Artikelnummern vorhandener Artikel.{% endif %}
+      {% if done %}Übernommen am {{ imp.finished_at|date:"d.m.Y H:i" }}{% if imp.user %} von {{ imp.user }}{% endif %}{% if not price_list %}, Betriebsart „{{ imp.get_mode_display }}“{% endif %}.{% endif %}
+      {% if info and not info.include_media %}Die Datei enthält keine Bilder und Designs; vorhandene bleiben unverändert.{% endif %}
+    </p>
+
+    {% if errors %}
+      <div class="import-box import-errors" role="alert">
+        <h2>{% icon "alert-outline" %}{{ errors|length }} Fehler – so kann der Import nicht übernommen werden</h2>
+        <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    {% if warnings %}
+      <div class="import-box import-warnings">
+        <h2>{% icon "information-outline" %}{% if done %}Hinweise{% else %}Bitte beachten{% endif %}</h2>
+        <ul>{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+
+    <h2>{% if done %}Ergebnis{% else %}Vorschau{% endif %}</h2>
+    {% if rows %}
+      <div class="table-scroll">
+        <table class="table import-counts">
+          <thead><tr><th></th><th>neu</th><th>geändert</th><th>unverändert</th><th>übersprungen</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+              <tr><th scope="row">{{ row.label }}</th><td>{{ row.created }}</td><td>{{ row.updated }}</td><td>{{ row.unchanged }}</td><td>{{ row.skipped }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if done %}{% elif price_list %}<p class="help">„Übersprungen“ heißt: Den Artikel gibt es in diesem Shop nicht.</p>{% elif imp.mode == "add" %}<p class="help">„Übersprungen“ heißt: gibt es schon und bleibt in der Betriebsart „Ergänzen“ unverändert.</p>{% endif %}
+    {% else %}
+      <p class="muted">Mit dieser Auswahl gibt es nichts zu übernehmen.</p>
+    {% endif %}
+
+    {% for group in groups %}
+      <h3>{{ group.label }}</h3>
+      <ul class="import-changes">
+        {% for item in group.items %}
+          <li>
+            {% if item.details %}
+              <details>
+                <summary>{{ item.label }} <span class="badge">{% if item.state == "created" %}neu{% else %}geändert{% endif %}</span></summary>
+                <ul>{% for detail in item.details %}<li>{{ detail }}</li>{% endfor %}</ul>
+              </details>
+            {% else %}
+              {{ item.label }} <span class="badge">{% if item.state == "created" %}neu{% else %}geändert{% endif %}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+
+    {% if done %}
+      <div class="button-row import-downloads">
+        {% if imp.backup %}<a class="button button-secondary" href="{% url 'backoffice:catalog_import_backup' imp.pk %}">{% icon "tray-arrow-down" %}Sicherung vom Stand davor</a>{% endif %}
+        <a class="button button-secondary" href="{% url 'backoffice:catalog_import_protocol' imp.pk %}">{% icon "tray-arrow-down" %}Protokoll</a>
+        <a class="button" href="{% url 'backoffice:products' %}">{% icon "tshirt-crew-outline" %}Zu den Artikeln</a>
+      </div>
+      {% if imp.backup %}<p class="help">Mit der Sicherung kommst du über einen normalen Import zum Stand vor diesem Import zurück.</p>{% endif %}
+    {% endif %}
+  </section>
+
+  {% if not done %}
+    <section class="panel">
+      <div class="panel-head"><h2>Auswahl</h2></div>
+      <form method="post" class="form form-wide transfer-form" data-import-form>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="errors">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        {% if not price_list %}
+        {% include "backoffice/catalog/_import_mode.html" with field=form.mode help=form.mode_help %}
+
+        <fieldset class="form-section">
+          <legend>{{ form.sections.label }}</legend>
+          <div class="choice-list">
+            {% for choice in form.sections %}<label class="checkbox">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}
+          </div>
+          {% for error in form.sections.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          <p class="help">Was die gewählten Artikel brauchen (Lieferant, Kategorie, Veredelungen, Motive, Schriften, Farben), wird auch aus nicht gewählten Bereichen angelegt, wenn es das im Shop noch nicht gibt.</p>
+        </fieldset>
+        {% endif %}
+
+        <fieldset class="form-section">
+          <legend>Optionen</legend>
+          {% if form.apply_contacts %}
+            <label class="checkbox">{{ form.apply_contacts }} {{ form.apply_contacts.label }}</label>
+          {% endif %}
+          <div>
+            <label class="checkbox">{{ form.make_backup }} {{ form.make_backup.label }}</label>
+            <p class="help">Der Katalog wird vor dem Übernehmen als ZIP-Datei gesichert. Die letzten zehn Sicherungen bleiben erhalten.</p>
+          </div>
+        </fieldset>
+
+        <div class="form-actions">
+          <button type="submit" name="action" value="discard" class="button button-secondary" formnovalidate>{% icon "close" %}Verwerfen</button>
+          <button type="submit" name="action" value="preview" class="button button-secondary">{% icon "refresh" %}Vorschau aktualisieren</button>
+          <button type="submit" name="action" value="apply" class="button" {% if errors %}disabled title="Erst die Fehler beheben"{% endif %} data-confirm="{% if price_list %}Die Preisliste jetzt so übernehmen?{% else %}Den Katalog jetzt so übernehmen?{% endif %}">{% icon "check" %}Übernehmen</button>
+        </div>
+      </form>
+    </section>
+    <script>
+      // Vor dem Übernehmen nachfragen; die anderen Knöpfe ohne Rückfrage.
+      document.querySelector("[data-import-form]").addEventListener("submit", (event) => {
+        const button = event.submitter;
+        if (button && button.dataset.confirm && !confirm(button.dataset.confirm)) event.preventDefault();
+      });
+    </script>
+  {% endif %}
+{% endblock %}

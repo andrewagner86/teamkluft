@@ -1,0 +1,27 @@
+{% extends "backoffice/base.html" %}
+{% load catalog_tags %}
+
+{% block page_title %}{{ product.name }} – {{ tab_title }}{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% url 'backoffice:products' %}">{% icon "arrow-left" %}Artikel</a></p>
+  <div class="page-head">
+    <h1>{{ product.name }}</h1>
+    {% if product.is_active %}<a href="{% url 'product_detail' product.pk %}" target="_blank">Im Shop ansehen</a>{% endif %}
+  </div>
+  <p class="product-facts muted">
+    {% if product.is_active %}aktiv{% else %}<span class="tag">inaktiv</span>{% endif %}
+    · Grundpreis {{ product.base_price|euro }}
+    · {{ product.supplier }}{% if product.supplier_sku %} ({{ product.supplier_sku }}){% endif %}
+    {% if product.shipper %}· Versand: {{ product.shipper }}{% endif %}
+    {% if product.category %}· {{ product.category }}{% endif %}
+  </p>
+
+  <nav class="tabs" aria-label="Artikel bearbeiten">
+    {% for key, label, url_name, count in tabs %}
+      <a href="{% url "backoffice:"|add:url_name product.pk %}" class="{% if key == tab %}active{% endif %}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}{% if count is not None %} ({{ count }}){% endif %}</a>
+    {% endfor %}
+  </nav>
+
+  {% block section %}{% endblock %}
+{% endblock %}

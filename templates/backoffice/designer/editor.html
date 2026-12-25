@@ -1,0 +1,73 @@
+{% extends "backoffice/base.html" %}
+{% load static %}
+
+{% block page_title %}Design – {{ product.name }}{% endblock %}
+
+{% block backoffice_content %}
+  <p><a href="{% url 'backoffice:product_images' product.pk %}">{% icon "arrow-left" %}{{ product.name }}</a></p>
+  <div class="page-head">
+    <h1>Design{% if design.image.alt_text %}: {{ design.image.alt_text }}{% endif %}</h1>
+  </div>
+
+  <div class="designer" data-designer>
+    {% csrf_token %}
+    <div class="designer-main">
+      <div class="design-stage" data-stage tabindex="0" aria-label="Arbeitsfläche: Ebene anklicken und ziehen, Pfeiltasten verschieben">
+        <img class="design-template" data-template src="{{ design.template.url }}" alt="Vorlage" draggable="false">
+        <div class="design-layers" data-layers></div>
+        <svg class="design-overlay" data-overlay viewBox="0 0 {{ data.template.width }} {{ data.template.height }}" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <img class="design-preview" data-preview alt="Vorschau mit Veredelung" hidden>
+      </div>
+      <div class="designer-toolbar">
+        <span class="muted small">Ecken ziehen:</span>
+        <label class="checkbox"><input type="radio" name="corner-mode" value="scale" data-mode checked> skalieren</label>
+        <label class="checkbox"><input type="radio" name="corner-mode" value="perspective" data-mode> perspektivisch verzerren</label>
+        <span class="muted small">(Umschalttaste wechselt vorübergehend)</span>
+      </div>
+      <div class="form-actions">
+        <span class="muted" data-status aria-live="polite"></span>
+        <button type="button" class="button button-secondary" data-preview-toggle>{% icon "eye-outline" %}Vorschau mit Veredelung</button>
+        <button type="button" class="button" data-save>{% icon "content-save-outline" %}Speichern &amp; Bild erzeugen</button>
+      </div>
+      {% if finishings|length > 1 %}
+        <div class="designer-toolbar">
+          <label for="preview-finishing" class="muted small">Vorschau zeigen für</label>
+          <select id="preview-finishing" data-preview-finishing>
+            {% for choice in finishings %}<option value="{{ choice.pk }}">{{ choice.finishing.name }} ({{ choice.finishing.get_effect_display }})</option>{% endfor %}
+          </select>
+        </div>
+      {% endif %}
+      <p class="help">
+        {% if finishings|length > 1 %}Beim Speichern entsteht für jede Veredelung des Artikels ein eigenes Bild; im Shop wechselt es mit der Auswahl.
+        {% elif finishings %}Das Bild zeigt die Veredelung des Artikels: <strong>{{ finishings.0.finishing.name }}</strong> ({{ finishings.0.finishing.get_effect_display }}).
+        {% else %}Der Artikel hat keine Veredelung, das Bild zeigt Druck.{% endif %}
+        <a href="{% url 'backoffice:product_finishings' product.pk %}">Veredelung am Artikel ändern</a>
+      </p>
+    </div>
+
+    <aside class="designer-side">
+      <div class="panel">
+        <h2>Ebenen</h2>
+        <ol class="layer-list" data-layer-list></ol>
+        <div class="layer-add">
+          <select data-add-motif aria-label="Motiv">
+            <option value="">Motiv wählen …</option>
+            {% for m in data.motifs %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+          </select>
+          <button type="button" class="button button-secondary" data-add="motif">{% icon "image-outline" %}Motiv</button>
+          <button type="button" class="button button-secondary" data-add="text"{% if not data.fonts %} disabled title="Zuerst eine Schrift hochladen"{% endif %}>{% icon "format-text" %}Text</button>
+        </div>
+        {% if not data.motifs %}<p class="help">Noch keine Motive. <a href="{% url 'backoffice:motif_create' %}">Motiv hochladen</a></p>{% endif %}
+      </div>
+      <div class="panel" data-props hidden></div>
+    </aside>
+  </div>
+
+  <form method="post" action="{% url 'backoffice:design_remove' product.pk design.image.pk %}" class="danger-zone">
+    {% csrf_token %}
+    <button type="submit" class="link danger">{% icon "delete-outline" %}Design entfernen und ursprüngliches Foto wiederherstellen</button>
+  </form>
+
+  {{ data|json_script:"designer-data" }}
+  <script src="{% static 'js/designer.js' %}" defer></script>
+{% endblock %}

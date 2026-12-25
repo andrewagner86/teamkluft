@@ -1,15 +1,40 @@
 {% extends "backoffice/base.html" %}
+{% load static %}
 
 {% block page_title %}Einstellungen{% endblock %}
 
 {% block backoffice_content %}
-  <h1>Einstellungen</h1>
-  <p>Der Name erscheint im Kopf jeder Seite und als Absender der E-Mails. Datenschutzerklärung und Impressum sind unten auf jeder Seite verlinkt.</p>
-  <form method="post" class="form form-wide">
-    {% csrf_token %}
-    {% include "includes/form_fields.html" %}
-    <div class="form-actions">
-      <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
-    </div>
-  </form>
+  <section class="panel">
+    <div class="panel-head"><h1>Einstellungen</h1></div>
+    <form method="post" enctype="multipart/form-data" class="form form-columns" data-appearance-form>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="errors">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+      {% for title, fields in form.grouped %}
+        <fieldset class="form-section form-columns field-wide">
+          <legend>{{ title }}</legend>
+          {% if title == "Allgemein" %}<p class="muted field-wide">Der Name erscheint im Kopf jeder Seite und als Absender der E-Mails.</p>{% endif %}
+          {% if title == "Rechtliches" %}<p class="muted field-wide">Datenschutzerklärung und Impressum sind unten auf jeder Seite verlinkt.</p>{% endif %}
+          {% include "includes/form_fields.html" with fields=fields %}
+          {% if title == "Erscheinungsbild" %}
+            <div class="field field-wide">
+              <span>Vorschau</span>
+              <div class="header-preview" data-header-preview style="background: {{ form.instance.header_bg }}; color: {{ form.instance.on_header }};{% if form.instance.accent %} border-bottom: 3px solid {{ form.instance.accent }};{% endif %} font-family: {{ form.instance.font_stack }};">
+                <img data-preview-logo class="logo-{{ form.instance.logo_size }}" alt="" {% if form.instance.logo %}src="{{ form.instance.logo.url }}"{% else %}hidden{% endif %}>
+                <span data-preview-name {% if form.instance.logo and not form.instance.show_name_with_logo %}hidden{% endif %}>{{ form.instance.name }}</span>
+                <span class="button" data-preview-button style="background: {{ form.instance.brand }}; color: {{ form.instance.on_brand }};">Button</span>
+              </div>
+              <div class="footer-preview" data-footer-preview style="font-family: {{ form.instance.font_stack }};{% if form.instance.footer_bg %} background: {{ form.instance.footer_bg }}; color: {{ form.instance.on_footer }};{% endif %}{% if form.instance.accent %} border-top: 3px solid {{ form.instance.accent }};{% endif %}">Fußzeile · Impressum · Datenschutz</div>
+              <p class="help">Hell oder dunkel ändert nur Hintergrund und Schrift der Seite; Kopfzeile und Buttons behalten ihre Farben. Schrift auf farbigen Flächen wird automatisch schwarz oder weiß, je nachdem, was besser lesbar ist.</p>
+            </div>
+          {% endif %}
+        </fieldset>
+      {% endfor %}
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+      </div>
+    </form>
+  </section>
+  {% if form.instance.font == "system" %}<link rel="stylesheet" href="{% static 'css/fonts.css' %}">{% endif %}{# für die Vorschau anderer Schriften #}
+  {{ form.font_stacks|json_script:"font-stacks" }}
+  <script src="{% static 'js/appearance.js' %}"></script>
 {% endblock %}

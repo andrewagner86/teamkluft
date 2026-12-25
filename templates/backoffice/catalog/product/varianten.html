@@ -1,0 +1,32 @@
+{% extends "backoffice/catalog/product/_base.html" %}
+{% load catalog_tags %}
+
+{% block section %}
+  <section id="varianten" class="panel">
+    <h2>Varianten</h2>
+    <p class="help">Die Varianten entstehen aus den <a href="{% url 'backoffice:product_attributes' product.pk %}">Merkmalen</a>. Nicht lieferbare Kombinationen abwählen. Ein fester Preis ersetzt Grundpreis und Aufpreise.</p>
+    <form method="post" action="{% url 'backoffice:product_variants' product.pk %}">
+      {% csrf_token %}
+      {{ variant_formset.management_form }}
+      <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th>Variante</th><th>Lieferbar</th><th>Artikelnummer</th><th>Fester Preis</th><th>Preis</th></tr></thead>
+        <tbody>
+          {% for f, label, price in variant_rows %}
+            <tr>
+              <td>{{ f.id }}{{ label }}</td>
+              <td>{{ f.is_available }}</td>
+              <td>{{ f.supplier_sku }}</td>
+              <td>{{ f.price_override }}{% for e in f.price_override.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
+              <td>{{ price|euro }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

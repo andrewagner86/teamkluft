@@ -20,9 +20,10 @@ Status = Order.Status
 
 @admin_required
 def rounds(request):
+    # Mit Count (GROUP BY) gilt Meta.ordering nicht – die Reihenfolge also ausdrücklich angeben
     items = OrderRound.objects.annotate(
         submitted_count=Count("orders", filter=Q(orders__status=Status.SUBMITTED))
-    )
+    ).order_by(*OrderRound._meta.ordering)
     return render(request, "backoffice/orders/rounds.html", {"rounds": items})
 
 

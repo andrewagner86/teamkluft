@@ -1,6 +1,7 @@
-"""Personalisierung: Text normalisieren, prüfen und als Vorschaubild zeichnen.
+"""Personalisierung: Text normalisieren und prüfen.
 
-Die Regeln für Schreibweise, erlaubte Zeichen und Schriftgröße gibt es
+Wie der Text aussieht und wo er steht, legen Textebenen im Textildesigner fest; gezeichnet wird
+dort (designer.services). Die Regeln für Schreibweise und erlaubte Zeichen gibt es
 gleichlautend im Browser (static/js/personalization.js). Änderungen immer an
 beiden Stellen vornehmen; die Tests in test_personalization.py beschreiben das
 erwartete Verhalten.
@@ -11,25 +12,14 @@ import re
 import unicodedata
 
 from django.core.exceptions import ValidationError
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont  # Image/ImageDraw: missing_glyphs
 
 from .models import PersonalizationField
 
 TextCase = PersonalizationField.TextCase
 AllowedChars = PersonalizationField.AllowedChars
 
-SPECIAL_CHARS = set(" -.'")
 DIGITS = set("0123456789")
-
-# Schriftgröße: Ausgangshöhe des Texts relativ zur Bereichshöhe, maximale Breite
-# relativ zur Bereichsbreite und ab welcher Verkleinerung der Hinweis erscheint.
-HEIGHT_RATIO = 0.8
-WIDTH_RATIO = 0.95
-MIN_READABLE_SCALE = 0.5
-
-NEUTRAL_SIZE = (800, 200)
-NEUTRAL_AREA = (5.0, 10.0, 90.0, 80.0)
-NEUTRAL_BACKGROUND = (232, 232, 236)
 
 
 def normalize(text, text_case):
@@ -40,7 +30,8 @@ def normalize(text, text_case):
     if text_case == TextCase.LOWER:
         return text.lower()
     if text_case == TextCase.TITLE:
-        return re.sub(r"(^|[\s-])(\S)", lambda m: m.group(1) + m.group(2).upper(), text.lower())
+        # Großbuchstabe am Wortanfang, auch nach Bindestrich oder Klammer; nicht nach Apostroph (O'neil)
+        return re.sub(r"(^|[^\w'])([^\W\d_])", lambda m: m.group(1) + m.group(2).upper(), text.lower())
     return text
 
 
@@ -48,12 +39,47 @@ def _is_letter(char):
     return unicodedata.category(char).startswith("L")
 
 
-def char_allowed(char, allowed):
-    if allowed == AllowedChars.DIGITS:
-        return char in DIGITS
-    if _is_letter(char) or char in SPECIAL_CHARS:
+def char_allowed(char, allowed, extra=""):
+    if char in extra or (allowed != AllowedChars.LETTERS and char in DIGITS):
         return True
-    return allowed == AllowedChars.LETTERS_DIGITS and char in DIGITS
+    return allowed != AllowedChars.DIGITS and (_is_letter(char) or char == " ")
+
+
+def clean_extra_chars(value):
+    """Weitere erlaubte Zeichen: ohne Leerraum, jedes nur einmal, keine Steuerzeichen."""
+    chars = "".join(dict.fromkeys(c for c in (value or "") if not c.isspace()))
+    invalid = [c for c in chars if unicodedata.category(c).startswith("C")]
+    if invalid:
+        raise ValidationError("Bitte nur sichtbare Zeichen eintragen.")
+    return chars
+
+
+def allowed_description(field):
+    """Hinweis für Besteller, z. B. „Erlaubt: Buchstaben, Leerzeichen und - . '“."""
+    parts = {
+        AllowedChars.LETTERS: ["Buchstaben", "Leerzeichen"],
+        AllowedChars.LETTERS_DIGITS: ["Buchstaben", "Ziffern", "Leerzeichen"],
+        AllowedChars.DIGITS: ["Ziffern"],
+    }[field.allowed_chars]
+    if field.extra_chars:
+        parts = parts + [" ".join(field.extra_chars)]
+    text = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " und " + parts[-1]
+    return f"Erlaubt: {text}."
+
+
+def missing_glyphs(font, chars):
+    """Zeichen, die die Schrift nicht enthält (sie würden als Ersatzzeichen gedruckt)."""
+    with font.file.open("rb") as font_file:
+        font_bytes = font_file.read()
+    face = ImageFont.truetype(io.BytesIO(font_bytes), 40)
+
+    def render(char):
+        image = Image.new("L", (100, 100))
+        ImageDraw.Draw(image).text((20, 20), char, font=face, fill=255)
+        return image.tobytes()
+
+    placeholder = render("\U0010fffd")  # privates Zeichen, das keine normale Schrift enthält
+    return [c for c in chars if not c.isspace() and render(c) == placeholder]
 
 
 def clean_text(field, raw):
@@ -63,53 +89,12 @@ def clean_text(field, raw):
         if field.required:
             raise ValidationError(f"Bitte „{field.label}“ ausfüllen.")
         return ""
-    invalid = sorted({c for c in text if not char_allowed(c, field.allowed_chars)})
+    invalid = sorted({c for c in text if not char_allowed(c, field.allowed_chars, field.extra_chars)})
     if invalid:
-        raise ValidationError(f"Nicht erlaubte Zeichen: {' '.join(invalid)}")
+        raise ValidationError(f"Nicht erlaubte Zeichen: {' '.join(invalid)}. {allowed_description(field)}")
     if len(text) > field.max_length:
         raise ValidationError(f"Höchstens {field.max_length} Zeichen (aktuell {len(text)}).")
     return text
-
-
-def fit_font_size(text_width_per_px, area_width, area_height):
-    """Schriftgröße in Pixeln, mit der der Text in den Bereich passt, und ob er gut lesbar ist.
-
-    text_width_per_px: Breite des Texts bei Schriftgröße 1 px.
-    """
-    size = area_height * HEIGHT_RATIO
-    if text_width_per_px > 0:
-        size = min(size, area_width * WIDTH_RATIO / text_width_per_px)
-    readable = size >= area_height * HEIGHT_RATIO * MIN_READABLE_SCALE
-    return size, readable
-
-
-def render_preview(field, text, color_hex, base_image=None):
-    """Zeichnet den Text in den Vorschau-Bereich und gibt ein PNG (bytes) zurück.
-
-    base_image: Pfad oder Datei des Artikelbilds. Ohne Bild oder ohne Bereich
-    wird der Text auf neutralem Hintergrund gezeigt.
-    """
-    area = field.area
-    if base_image is not None and area is not None:
-        image = Image.open(base_image).convert("RGB")
-    else:
-        image = Image.new("RGB", NEUTRAL_SIZE, NEUTRAL_BACKGROUND)
-        area = NEUTRAL_AREA
-
-    width, height = image.size
-    ax, ay, aw, ah = (area[0] / 100 * width, area[1] / 100 * height, area[2] / 100 * width, area[3] / 100 * height)
-
-    if text:
-        with field.font.file.open("rb") as font_file:
-            font_bytes = font_file.read()
-        reference = ImageFont.truetype(io.BytesIO(font_bytes), 100)
-        size, _ = fit_font_size(reference.getlength(text) / 100, aw, ah)
-        font = ImageFont.truetype(io.BytesIO(font_bytes), max(1, round(size)))
-        ImageDraw.Draw(image).text((ax + aw / 2, ay + ah / 2), text, font=font, fill=color_hex, anchor="mm")
-
-    output = io.BytesIO()
-    image.save(output, "PNG")
-    return output.getvalue()
 
 
 def validate_font_file(file):

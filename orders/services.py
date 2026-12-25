@@ -7,9 +7,10 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from catalog.personalization import clean_text, render_preview
-from catalog.services import preview_image_for, variant_key, variant_price
+from catalog.personalization import clean_text
+from catalog.services import choose_finishing, variant_key, variant_price
 from catalog.templatetags.catalog_tags import euro
+from designer import services as design_services
 
 from .models import Order, OrderItem, OrderItemPersonalization, OrderLog, OrderRound
 
@@ -27,12 +28,14 @@ def get_cart(order_round, user, create=False):
     return Order.objects.filter(order_round=order_round, user=user, status=Order.Status.DRAFT).first()
 
 
-def add_to_cart(order_round, user, product, value_ids, personalization_inputs, quantity=1):
+def add_to_cart(order_round, user, product, value_ids, personalization_inputs, quantity=1, finishing_id=None):
     """Legt eine Position an und gibt sie zurück.
 
     value_ids: gewählte Merkmalswert-IDs, genau einer pro Merkmal des Artikels.
-    personalization_inputs: {field_id: (text, color_hex)}
-    Fehler werden als ValidationError mit Feldnamen (attributes, personalization_<id>, quantity) gemeldet.
+    personalization_inputs: {field_id: text}. Schrift und Farbe kommen aus der Textebene im Design
+    des Bilds, das zur Variante passt (designer.services.layer_for), die Farbe in der Ausprägung der Veredelung.
+    finishing_id: gewählte ProductFinishing-ID; bei nur einer Veredelung des Artikels nicht nötig.
+    Fehler werden als ValidationError mit Feldnamen (attributes, finishing, personalization_<id>, quantity) gemeldet.
     """
     if order_round is None or not order_round.accepting_orders:
         raise ValidationError("Zurzeit läuft keine Sammelbestellung.")
@@ -49,21 +52,26 @@ def add_to_cart(order_round, user, product, value_ids, personalization_inputs, q
     if not 1 <= quantity <= 20:
         errors["quantity"] = "Bitte eine Menge zwischen 1 und 20 angeben."
 
+    try:
+        finishing = choose_finishing(product, finishing_id)
+    except ValidationError as error:
+        errors["finishing"] = " ".join(error.messages)
+        finishing = None
+
     personalizations = []
     surcharge = Decimal("0")
-    for field in product.personalization_fields.select_related("font").prefetch_related("colors"):
-        text, color_hex = personalization_inputs.get(field.pk, ("", ""))
+    for field in product.personalization_fields.all():
         try:
-            text = clean_text(field, text)
+            text = clean_text(field, personalization_inputs.get(field.pk, ""))
         except ValidationError as error:
             errors[f"personalization_{field.pk}"] = " ".join(error.messages)
             continue
         if not text:
             continue
-        colors = list(field.colors.all())
-        color = next((c for c in colors if c.hex.lower() == (color_hex or "").lower()), colors[0] if colors else None)
-        personalizations.append((field, text, color))
-        surcharge += field.surcharge
+        layer = design_services.layer_for(product, field.pk, value_ids)
+        look = design_services.ordered_look(layer, finishing.finishing_id if finishing else None)
+        personalizations.append((field, text, look))
+        surcharge += field.surcharge + (finishing.personalization_surcharge if finishing else Decimal("0"))
 
     if errors:
         raise ValidationError(errors)
@@ -75,21 +83,18 @@ def add_to_cart(order_round, user, product, value_ids, personalization_inputs, q
             product=product,
             variant=variant,
             product_name=product.name,
-            variant_label="" if not variant.key else variant.label,
+            variant_label=" · ".join(filter(None, ["" if not variant.key else variant.label, finishing and str(finishing)])),
+            finishing=str(finishing) if finishing else "",
             supplier_sku=variant.supplier_sku or product.supplier_sku,
+            shipper=product.shipper.name if product.shipper else "",
+            shipper_sku=product.shipper_sku if product.shipper else "",
+            external_fee=product.external_item_fee,
             quantity=quantity,
-            unit_price=variant_price(product, variant),
+            unit_price=variant_price(product, variant) + (finishing.surcharge if finishing else Decimal("0")),
             personalization_price=surcharge,
         )
-        for field, text, color in personalizations:
-            OrderItemPersonalization.objects.create(
-                item=item,
-                field=field,
-                label=field.label,
-                text=text,
-                color_name=color.name if color else "",
-                color_hex=color.hex if color else "",
-            )
+        for field, text, look in personalizations:
+            OrderItemPersonalization.objects.create(item=item, field=field, label=field.label, text=text, **look)
     return item
 
 
@@ -131,17 +136,21 @@ def transition_round(order_round, action):
         raise ValidationError("Es ist bereits eine andere Sammelbestellung offen.")
 
 
-def personalization_png(personalization):
-    """Vorschaubild (PNG-Bytes) einer bestellten Personalisierung oder None, wenn das Feld gelöscht wurde."""
+def personalization_image(personalization):
+    """Vorschaubild (JPEG-Bytes) einer bestellten Personalisierung: der Artikel mit allen Namen der Position.
+
+    Gezeichnet wird das Design des Bilds, auf dem das Feld für die bestellte Variante steht, mit dem Effekt
+    der bestellten Veredelung (als Name gespeichert, falls der Artikel sie noch anbietet). None, wenn das
+    Feld gelöscht wurde oder in keinem Design vorkommt.
+    """
     if personalization.field is None:
         return None
     item = personalization.item
-    image = preview_image_for(item.product, item.variant.value_ids)
-    return render_preview(
-        personalization.field,
-        personalization.text,
-        personalization.color_hex or "#000000",
-        image.preview_path if image else None,
+    choice = item.product.finishings.select_related("finishing").filter(finishing__name=item.finishing).first()
+    texts = {p.field_id: p.text for p in item.personalizations.all() if p.field_id}
+    return design_services.personalized_image(
+        item.product, item.variant.value_ids, texts, choice.pk if choice else None, field=personalization.field,
+        max_size=800,
     )
 
 

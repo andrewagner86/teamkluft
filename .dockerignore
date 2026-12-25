@@ -1,9 +1,15 @@
 .git
 .venv
 .env
+.env.*
 __pycache__
 *.pyc
 db.sqlite3
 media
 staticfiles
 docs
+imports
+# Tests gehören nicht ins Image (laufen lokal bzw. mit eingehängtem tests/, siehe docs/DOKUMENTATION.md)
+tests
+**/tests.py
+**/test_*.py

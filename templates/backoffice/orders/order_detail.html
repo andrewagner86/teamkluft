@@ -24,11 +24,11 @@
         <li class="order-item">
           <div class="order-item-main">
             <strong>{{ item.product_name }}</strong>{% if item.variant_label %} <span class="muted">· {{ item.variant_label }}</span>{% endif %}
-            {% if item.supplier_sku %} <span class="muted small">({{ item.supplier_sku }})</span>{% endif %}
+            {% if item.supplier_sku %} <span class="muted small">({{ item.supplier_sku }})</span>{% endif %}{% if item.shipper %}<br><span class="muted small">Versand: {{ item.shipper }}{% if item.shipper_sku %} ({{ item.shipper_sku }}){% endif %}{% if item.external_fee %}, Gebühr {{ item.external_fee|euro }} enthalten{% endif %}</span>{% endif %}
             {% for p in item.personalizations.all %}
               <div class="order-item-pers">
-                {{ p.label }}: <strong>{{ p.text }}</strong>{% if p.color_name %} <span class="muted">({{ p.color_name }})</span>{% endif %}
-                {% if p.field_id %}<img src="{% url 'order_personalization_preview' p.pk %}" alt="Vorschau {{ p.text }}" loading="lazy">{% endif %}
+                {{ p.label }}: <strong>{{ p.text }}</strong>{% if p.font_name or p.color_name or p.color_hex %} <span class="muted">({{ p.font_name|default:"Schrift offen" }}, {{ p.color_name|default:p.color_hex|default:"Farbe offen" }}{% if p.color_cmyk %}, {{ p.color_cmyk_label }}{% endif %}{% if p.color_code %}, Code {{ p.color_code }}{% endif %})</span>{% endif %}
+                {% if p.field_id %}<img src="{% url 'order_personalization_preview' p.pk %}" alt="Vorschau {{ p.text }}" loading="lazy" onerror="this.remove()">{% endif %}
               </div>
             {% endfor %}
             <div class="muted small">{{ item.price_each|euro }} pro Stück{% if item.personalization_price %} (inkl. {{ item.personalization_price|euro }} Personalisierung){% endif %}</div>
@@ -77,7 +77,9 @@
       {% csrf_token %}
       {{ note_form.admin_note }}
       <p class="help">Nur für Admins sichtbar, erscheint auch in der Ausgabe.</p>
-      <button type="submit" class="button button-secondary">{% icon "content-save-outline" %}Speichern</button>
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+      </div>
     </form>
   </section>
 

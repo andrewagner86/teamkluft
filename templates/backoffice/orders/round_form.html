@@ -4,35 +4,37 @@
 
 {% block backoffice_content %}
   <p><a href="{% if order_round %}{% url 'backoffice:round_detail' order_round.pk %}{% else %}{% url 'backoffice:rounds' %}{% endif %}">{% icon "arrow-left" %}zurück</a></p>
-  <h1>{% if order_round %}„{{ order_round.name }}“ bearbeiten{% else %}Neue Sammelbestellung{% endif %}</h1>
-  <p class="help">Die Sammelbestellung wird als Entwurf angelegt und erst mit „Öffnen“ für Besteller sichtbar.</p>
-  <form method="post" class="form form-wide">
-    {% csrf_token %}
-    {% include "includes/form_fields.html" %}
+  <section class="panel">
+    <div class="panel-head"><h1>{% if order_round %}„{{ order_round.name }}“ bearbeiten{% else %}Neue Sammelbestellung{% endif %}</h1></div>
+    <p class="help">Die Sammelbestellung wird als Entwurf angelegt und erst mit „Öffnen“ für Besteller sichtbar.</p>
+    <form method="post" class="form form-columns">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
 
-    <h2>Abholtermine</h2>
-    <p class="help">Können auch später ergänzt werden. Mit „Abholtermine verschicken“ in der Übersicht bekommen alle Besteller eine E-Mail. Für mehr Zeilen einfach speichern.</p>
-    {{ formset.management_form }}
-    {% if formset.non_form_errors %}<div class="errors">{{ formset.non_form_errors }}</div>{% endif %}
-    <div class="table-scroll">
-      <table class="table">
-        <thead><tr><th>Datum</th><th>von</th><th>bis <span class="muted">(optional)</span></th><th>Ort</th><th>Hinweis</th>{% if order_round %}<th>Löschen</th>{% endif %}</tr></thead>
-        <tbody>
-          {% for f in formset %}
-            <tr>
-              <td>{{ f.id }}{{ f.date }}{% for e in f.date.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
-              <td>{{ f.start_time }}{% for e in f.start_time.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
-              <td>{{ f.end_time }}{% for e in f.end_time.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
-              <td>{{ f.location }}</td>
-              <td>{{ f.note }}</td>
-              {% if order_round %}<td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>{% endif %}
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    <div class="form-actions">
-      <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
-    </div>
-  </form>
+      <h2>Abholtermine</h2>
+      <p class="help">Können auch später ergänzt werden. Mit „Abholtermine verschicken“ in der Übersicht bekommen alle Besteller eine E-Mail. Für mehr Zeilen einfach speichern.</p>
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}<div class="errors">{{ formset.non_form_errors }}</div>{% endif %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Datum</th><th>von</th><th>bis <span class="muted">(optional)</span></th><th>Ort</th><th>Hinweis</th>{% if order_round %}<th>Löschen</th>{% endif %}</tr></thead>
+          <tbody>
+            {% for f in formset %}
+              <tr>
+                <td>{{ f.id }}{{ f.date }}{% for e in f.date.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
+                <td>{{ f.start_time }}{% for e in f.start_time.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
+                <td>{{ f.end_time }}{% for e in f.end_time.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
+                <td>{{ f.location }}</td>
+                <td>{{ f.note }}</td>
+                {% if order_round %}<td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>{% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+      </div>
+    </form>
+  </section>
 {% endblock %}

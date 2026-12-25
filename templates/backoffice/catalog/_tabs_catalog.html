@@ -1,0 +1,18 @@
+{% with name=request.resolver_match.url_name %}
+{# Reiter unter „Katalog“: Artikel pflegen │ Gestaltung │ Bezugsquellen │ Import/Export #}
+<nav class="tabs" aria-label="Katalog">
+  <a href="{% url 'backoffice:products' %}" class="{% if 'product' in name or 'personalization' in name or 'design' in name %}active{% endif %}">Artikel</a>
+  <a href="{% url 'backoffice:categories' %}" class="{% if 'categor' in name %}active{% endif %}">Kategorien</a>
+  <a href="{% url 'backoffice:attribute_templates' %}" class="{% if 'attribute_template' in name %}active{% endif %}">Merkmalsvorlagen</a>
+  <span class="tabs-sep" aria-hidden="true"></span>
+  <a href="{% url 'backoffice:finishings' %}" class="{% if 'finishing' in name and 'product' not in name %}active{% endif %}">Veredelungen</a>
+  <a href="{% url 'backoffice:colors' %}" class="{% if 'color' in name %}active{% endif %}">Farben</a>
+  <a href="{% url 'backoffice:fonts' %}" class="{% if 'font' in name %}active{% endif %}">Schriften</a>
+  <a href="{% url 'backoffice:motifs' %}" class="{% if 'motif' in name %}active{% endif %}">Motive</a>
+  <span class="tabs-sep" aria-hidden="true"></span>
+  <a href="{% url 'backoffice:manufacturers' %}" class="{% if 'manufacturer' in name %}active{% endif %}">Hersteller</a>
+  <a href="{% url 'backoffice:suppliers' %}" class="{% if 'supplier' in name %}active{% endif %}">Lieferanten</a>
+  <span class="tabs-sep" aria-hidden="true"></span>
+  <a href="{% url 'backoffice:catalog_transfer' %}" class="{% if 'catalog_' in name %}active{% endif %}">Import/Export</a>
+</nav>
+{% endwith %}

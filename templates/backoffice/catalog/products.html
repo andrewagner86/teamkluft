@@ -4,28 +4,38 @@
 {% block page_title %}Artikel{% endblock %}
 
 {% block backoffice_content %}
-  <div class="page-head">
-    <h1>Artikel</h1>
-    <a class="button" href="{% url 'backoffice:product_create' %}">{% icon "plus" %}Neuer Artikel</a>
-  </div>
-  {% if products %}
-    <div class="table-scroll">
-    <table class="table">
-      <thead><tr><th>Name</th><th>Kategorie</th><th>Grundpreis</th><th>Varianten</th><th>Status</th></tr></thead>
-      <tbody>
-        {% for p in products %}
-          <tr>
-            <td><a href="{% url 'backoffice:product_edit' p.pk %}">{{ p.name }}</a>{% if p.supplier_sku %}<br><span class="muted small">{{ p.supplier }} · {{ p.supplier_sku }}</span>{% endif %}</td>
-            <td>{{ p.category|default:"–" }}</td>
-            <td>{{ p.base_price|euro }}</td>
-            <td>{{ p.variant_count }}</td>
-            <td>{% if p.is_active %}aktiv{% else %}<span class="muted">inaktiv</span>{% endif %}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  {% include "backoffice/catalog/_tabs_catalog.html" %}
+  <section class="panel">
+    <div class="panel-head">
+      <h1>Artikel</h1>
+      <div class="button-row">
+        {% if has_products %}{% include "backoffice/catalog/_sort_alpha.html" with kind="products" question="Artikel innerhalb jeder Kategorie alphabetisch sortieren? Die bisherige Reihenfolge geht dabei verloren." %}{% endif %}
+        <a class="button" href="{% url 'backoffice:product_create' %}">{% icon "plus" %}Neuer Artikel</a>
+      </div>
     </div>
-  {% else %}
-    <p class="muted">Noch keine Artikel. Lege vorher die Merkmale (z. B. Farbe, Größe) und einen Lieferanten an.</p>
-  {% endif %}
+    {% if has_products %}
+      <p class="muted">Wie im Shop: nach Kategorien gruppiert, Artikel ohne Kategorie am Ende. Zum Umsortieren innerhalb einer Kategorie am Griff ziehen; die Reihenfolge der Kategorien legst du unter <a href="{% url 'backoffice:categories' %}">Kategorien</a> fest.</p>
+      <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th class="sort-col"><span class="visually-hidden">Reihenfolge</span></th><th>Name</th><th>Grundpreis</th><th>Varianten</th><th>Status</th></tr></thead>
+        {% for category, items in groups %}
+          <tbody data-sortable="{% url 'backoffice:reorder' 'products' %}">
+            <tr class="group-row"><th colspan="5">{% if category %}{{ category }}{% else %}Ohne Kategorie{% endif %} <span class="muted small count">· {{ items|length }} Artikel</span></th></tr>
+            {% for p in items %}
+              <tr data-sort-id="{{ p.pk }}">
+                <td class="sort-col"><button type="button" class="sort-handle" data-sort-handle title="Ziehen zum Umsortieren" aria-label="{{ p.name }} verschieben (Pfeiltasten)">{% icon "drag-vertical" %}</button></td>
+                <td><a href="{% url 'backoffice:product_edit' p.pk %}">{{ p.name }}</a>{% if p.supplier_sku %}<br><span class="muted small">{{ p.supplier }} · {{ p.supplier_sku }}</span>{% endif %}{% if p.shipper %}<br><span class="muted small">Versand: {{ p.shipper }}{% if p.shipper_sku %} · {{ p.shipper_sku }}{% endif %}</span>{% endif %}</td>
+                <td>{{ p.base_price|euro }}</td>
+                <td>{{ p.variant_count }}</td>
+                <td>{% if p.is_active %}aktiv{% else %}<span class="muted">inaktiv</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        {% endfor %}
+      </table>
+      </div>
+    {% else %}
+      <p class="muted">Noch keine Artikel. Lege vorher die Merkmale (z. B. Farbe, Größe) und einen Lieferanten an.</p>
+    {% endif %}
+  </section>
 {% endblock %}

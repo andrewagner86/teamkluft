@@ -1,0 +1,5 @@
+{% extends "backoffice/catalog/_simple_list.html" %}
+{% block intro %}<p class="muted">Arten der Textilveredelung, z. B. Siebdruck, Flex, Flock oder Bestickung. Welche ein Artikel anbietet und was sie kosten, legst du beim Artikel fest.</p>{% endblock %}
+{% block columns %}<th>Name</th>{% endblock %}
+{% block row %}<td><a href="{% url edit_url obj.pk %}">{{ obj.name }}</a></td>{% endblock %}
+{% block empty %}Noch keine Veredelung angelegt.{% endblock %}

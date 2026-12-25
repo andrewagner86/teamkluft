@@ -1,4 +1,6 @@
 {% extends "backoffice/catalog/_simple_list.html" %}
-{% block columns %}<th>Name</th><th>Reihenfolge</th>{% endblock %}
-{% block row %}<td>{{ obj.name }}</td><td>{{ obj.sort_order }}</td>{% endblock %}
+{% block head_actions %}{% include "backoffice/catalog/_sort_alpha.html" with kind="categories" question="Kategorien alphabetisch sortieren? Die bisherige Reihenfolge geht dabei verloren." %}{% endblock %}
+{% block intro %}<p class="muted">In dieser Reihenfolge erscheinen die Kategorien im Shop – zum Umsortieren am Griff ziehen.</p>{% endblock %}
+{% block columns %}<th>Name</th>{% endblock %}
+{% block row %}<td><a href="{% url edit_url obj.pk %}">{{ obj.name }}</a></td>{% endblock %}
 {% block empty %}Noch keine Kategorien, z. B. Jacken, Shirts, Kinder.{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "backoffice/catalog/_simple_list.html" %}
+{% block intro %}<p class="muted">Wiederkehrende Merkmale mit ihren Werten, z. B. „Größen Erwachsene“ mit XS bis 5XL. Am Artikel übernimmst du eine Vorlage mit einem Klick; die Werte werden kopiert und lassen sich dort anpassen. Spätere Änderungen an der Vorlage ändern bestehende Artikel nicht.</p>{% endblock %}
+{% block columns %}<th>Name</th><th>Merkmal</th><th>Werte</th>{% endblock %}
+{% block row %}<td><a href="{% url edit_url obj.pk %}">{{ obj.name }}</a></td><td>{{ obj.attribute_name }}</td><td>{% for value in obj.value_list %}<span class="chip">{{ value }}</span>{% endfor %}</td>{% endblock %}
+{% block empty %}Noch keine Vorlage angelegt.{% endblock %}

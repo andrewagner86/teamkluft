@@ -1,0 +1,58 @@
+{% extends "backoffice/catalog/product/_base.html" %}
+{% load catalog_tags %}
+
+{% block section %}
+  <section id="merkmale" class="panel">
+    <div class="panel-head">
+      <h2>Merkmale &amp; Aufpreise</h2>
+      <a class="button" href="{% url 'backoffice:product_attribute_create' product.pk %}">{% icon "plus" %}Neues Merkmal</a>
+    </div>
+    <p class="help">Merkmale wie Farbe oder Größe gelten nur für diesen Artikel. Aus allen Kombinationen ihrer Werte entstehen die Varianten.
+       Aufpreise kommen zum Grundpreis von {{ product.base_price|euro }} dazu, negative Werte sind Abschläge.
+       {% if product.external_item_fee %}Die Preise der Varianten enthalten die Gebühr von {{ product.external_item_fee|euro }} je Stück, die {{ product.supplier }} für angelieferte Artikel von {{ product.shipper }} berechnet.{% endif %}</p>
+    {% if attributes %}
+      <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th class="sort-col"><span class="visually-hidden">Reihenfolge</span></th><th>Merkmal</th><th>Werte</th></tr></thead>
+        <tbody data-sortable="{% url 'backoffice:reorder' 'attributes' %}">
+          {% for attribute in attributes %}
+            <tr data-sort-id="{{ attribute.pk }}">
+              <td class="sort-col"><button type="button" class="sort-handle" data-sort-handle title="Ziehen zum Umsortieren" aria-label="{{ attribute.name }} verschieben (Pfeiltasten)">{% icon "drag-vertical" %}</button></td>
+              <td><a href="{% url 'backoffice:product_attribute_edit' product.pk attribute.pk %}">{{ attribute.name }}</a></td>
+              <td>{% for value in attribute.values.all %}<span class="chip">{{ value.value }}{% if value.surcharge %} {% if value.surcharge > 0 %}+{% endif %}{{ value.surcharge|euro }}{% endif %}</span>{% empty %}<span class="muted">Noch keine Werte</span>{% endfor %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% else %}
+      <p class="muted">Noch keine Merkmale. Ohne Merkmale hat der Artikel genau eine Variante.</p>
+    {% endif %}
+    <div class="attribute-tools">
+      {% if attribute_templates %}
+        <form method="post" action="{% url 'backoffice:product_attribute_template' product.pk %}" class="inline-form">
+          {% csrf_token %}
+          <label for="attribute-template">Vorlage übernehmen</label>
+          <select id="attribute-template" name="template" required>
+            <option value="">Bitte wählen</option>
+            {% for template in attribute_templates %}<option value="{{ template.pk }}">{{ template.name }} ({{ template.attribute_name }})</option>{% endfor %}
+          </select>
+          <button type="submit" class="button button-secondary">Übernehmen</button>
+        </form>
+      {% endif %}
+      {% if copy_sources %}
+        <form method="post" action="{% url 'backoffice:product_attribute_copy' product.pk %}" class="inline-form">
+          {% csrf_token %}
+          <label for="attribute-source">Von Artikel kopieren</label>
+          <select id="attribute-source" name="source" required>
+            <option value="">Bitte wählen</option>
+            {% for source in copy_sources %}<option value="{{ source.pk }}">{{ source.name }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="button button-secondary">Kopieren</button>
+        </form>
+      {% endif %}
+    </div>
+    <p class="help">Daraus entstehen {{ variant_count }} Variante{{ variant_count|pluralize:"n" }}. Lieferbarkeit, Artikelnummern und feste Preise pflegst du unter <a href="{% url 'backoffice:product_variants' product.pk %}">Varianten</a>.</p>
+    {% if not attribute_templates %}<p class="help">Tipp: Unter <a href="{% url 'backoffice:attribute_templates' %}">Merkmalsvorlagen</a> legst du wiederkehrende Werte wie Größenläufe einmal an.</p>{% endif %}
+  </section>
+{% endblock %}

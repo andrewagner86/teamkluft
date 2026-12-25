@@ -1,70 +1,47 @@
 {% extends "backoffice/base.html" %}
-{% load static %}
 
 {% block page_title %}Personalisierung – {{ product.name }}{% endblock %}
 
 {% block backoffice_content %}
-  <p><a href="{% url 'backoffice:product_edit' product.pk %}#personalisierung">{% icon "arrow-left" %}{{ product.name }}</a></p>
-  <h1>{% if field.pk %}Personalisierung „{{ field.label }}“{% else %}Neue Personalisierung{% endif %}</h1>
-
-  <form method="post" class="two-col">
-    {% csrf_token %}
-    <div class="panel">
-      <div class="form">
-        {% include "includes/form_fields.html" %}
+  <p><a href="{% url 'backoffice:product_personalization' product.pk %}">{% icon "arrow-left" %}{{ product.name }}</a></p>
+  <section class="panel">
+    <div class="panel-head"><h1>{% if field.pk %}Personalisierung „{{ field.label }}“{% else %}Neue Personalisierung{% endif %}</h1></div>
+    <p class="help">Regeln für die Eingabe und der Aufpreis. Schrift, Farbe und Lage legt die verknüpfte Textebene im Textildesigner fest.</p>
+    <form method="post" class="form form-columns">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
       </div>
-
-      <h2>Schriftfarben</h2>
-      <p class="help">Eine Farbe: fest vorgegeben. Mehrere: der Besteller wählt aus.</p>
-      {{ formset.management_form }}
-      {% if formset.non_form_errors %}<div class="errors">{% for e in formset.non_form_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-      <div class="table-scroll">
-      <table class="table">
-        <thead><tr><th>Name</th><th>Farbe</th><th>Reihenfolge</th>{% if field.pk %}<th>Löschen</th>{% endif %}</tr></thead>
-        <tbody>
-          {% for f in formset %}
-            <tr>
-              <td>{{ f.id }}{{ f.name }}{% for e in f.name.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
-              <td>{{ f.hex }}{% for e in f.hex.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
-              <td>{{ f.sort_order }}</td>
-              {% if field.pk %}<td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>{% endif %}
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      </div>
-      <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
-    </div>
-
-    <div class="panel">
-      <h2>Vorschau-Bereich</h2>
-      {% if preview_image %}
-        <p class="help">Ziehe auf dem Bild ein Rechteck auf, in dem der Name stehen soll. Die Werte links werden dabei ausgefüllt.</p>
-        <div class="area-editor" data-area-editor>
-          <img src="{{ preview_image.large_url }}" alt="" draggable="false">
-          <div class="area-box" data-area-box hidden></div>
-        </div>
-      {% else %}
-        <p class="muted">Markiere bei den <a href="{% url 'backoffice:product_edit' product.pk %}#bilder">Artikelbildern</a> eine Ansicht als „Vorschaubild für Personalisierung“. Ohne Bild zeigt der Shop den Namen auf neutralem Hintergrund.</p>
-      {% endif %}
-
-      {% if field.pk %}
-        <h3>So sieht es aus</h3>
-        <img class="server-preview" src="{% url 'backoffice:personalization_preview' product.pk field.pk %}?text={{ request.GET.text|default:'Mustermann'|urlencode }}" alt="Vorschau">
-        <p class="help">Diese Vorschau zeichnet der Server. So erscheint sie später in Bestellbestätigungen und Listen.</p>
-      {% endif %}
-    </div>
-  </form>
+    </form>
+  </section>
 
   {% if field.pk %}
-    <form method="get" class="form inline-form">
-      <label for="preview-text">Testtext</label>
-      <input id="preview-text" name="text" value="{{ request.GET.text|default:'Mustermann' }}">
-      <button type="submit" class="button button-secondary">{% icon "refresh" %}Vorschau aktualisieren</button>
-    </form>
+    <section class="panel">
+      <h2>Im Design</h2>
+      {% for warning in overview.warnings %}
+        <p class="field-warning">{% icon "alert-outline" %}<span>{{ warning }}</span></p>
+      {% endfor %}
+      {% if overview.images %}
+        <ul class="design-thumbs">
+          {% for image in overview.images %}
+            <li><a href="{% url 'backoffice:design_editor' product.pk image.pk %}" title="Im Designer öffnen"><img src="{{ image.small_url }}" alt="{{ image.alt_text }}"></a></li>
+          {% endfor %}
+        </ul>
+        <h3>So sieht es aus</h3>
+        <form method="get" class="form inline-form">
+          <label for="preview-text">Testtext</label>
+          <input id="preview-text" name="text" value="{{ test_text }}">
+          <button type="submit" class="button button-secondary">{% icon "refresh" %}Vorschau aktualisieren</button>
+        </form>
+        <img class="server-preview" src="{% url 'backoffice:personalization_preview' product.pk field.pk %}?text={{ test_text|urlencode }}" alt="Vorschau mit „{{ test_text }}“">
+        <p class="help">Diese Vorschau zeichnet der Server, so erscheint der Artikel in Bestellungen und Listen.</p>
+      {% else %}
+        <p class="muted">Öffne bei den <a href="{% url 'backoffice:product_images' product.pk %}">Bildern</a> ein Design, setze eine Textebene und wähle dort „Personalisierung: {{ field.label }}“.</p>
+      {% endif %}
+    </section>
     <form method="post" action="{% url 'backoffice:personalization_delete' product.pk field.pk %}" class="danger-zone">
       {% csrf_token %}<button type="submit" class="link danger">{% icon "delete-outline" %}Personalisierung löschen</button>
     </form>
   {% endif %}
-  <script src="{% static 'js/area-editor.js' %}" defer></script>
 {% endblock %}

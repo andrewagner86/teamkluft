@@ -3,27 +3,29 @@
 {% block page_title %}Sammelbestellungen{% endblock %}
 
 {% block backoffice_content %}
-  <div class="page-head">
-    <h1>Sammelbestellungen</h1>
-    <a class="button" href="{% url 'backoffice:round_create' %}">{% icon "plus" %}Neue Sammelbestellung</a>
-  </div>
-  {% if rounds %}
-    <div class="table-scroll">
-    <table class="table">
-      <thead><tr><th>Bezeichnung</th><th>Zeitraum</th><th>Status</th><th>Bestellungen</th></tr></thead>
-      <tbody>
-        {% for r in rounds %}
-          <tr>
-            <td><a href="{% url 'backoffice:round_detail' r.pk %}">{{ r.name }}</a></td>
-            <td>{{ r.starts_at|date:"d.m.Y H:i" }} – {{ r.ends_at|date:"d.m.Y H:i" }}</td>
-            <td>{{ r.get_status_display }}{% if r.status == "open" and r.deadline_passed %} <span class="tag">Bestellschluss erreicht</span>{% endif %}</td>
-            <td>{{ r.submitted_count }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <section class="panel">
+    <div class="panel-head">
+      <h1>Sammelbestellungen</h1>
+      <a class="button" href="{% url 'backoffice:round_create' %}">{% icon "plus" %}Neue Sammelbestellung</a>
     </div>
-  {% else %}
-    <p class="muted">Noch keine Sammelbestellung angelegt.</p>
-  {% endif %}
+    {% if rounds %}
+      <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th>Bezeichnung</th><th>Zeitraum</th><th>Status</th><th>Bestellungen</th></tr></thead>
+        <tbody>
+          {% for r in rounds %}
+            <tr>
+              <td><a href="{% url 'backoffice:round_detail' r.pk %}">{{ r.name }}</a></td>
+              <td>{{ r.starts_at|date:"d.m.Y H:i" }} – {{ r.ends_at|date:"d.m.Y H:i" }}</td>
+              <td>{{ r.get_status_display }}{% if r.status == "open" and r.deadline_passed %} <span class="tag">Bestellschluss erreicht</span>{% endif %}</td>
+              <td>{{ r.submitted_count }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% else %}
+      <p class="muted">Noch keine Sammelbestellung angelegt.</p>
+    {% endif %}
+  </section>
 {% endblock %}

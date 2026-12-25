@@ -28,7 +28,7 @@
             <li>
               <a class="product-card" href="{% url 'product_detail' card.product.pk %}">
                 {% if card.image %}<img src="{{ card.image.url }}" srcset="{{ card.image.srcset }}" sizes="(min-width: 60rem) 20rem, (min-width: 40rem) 33vw, 50vw" alt="{{ card.product.name }}" loading="lazy">{% else %}<div class="no-image">Kein Bild</div>{% endif %}
-                <span class="product-name">{{ card.product.name }}</span>
+                <span class="product-name" title="{{ card.product.name }}">{{ card.product.name }}</span>
                 <span class="product-price">{{ card.price_range|price_range_label }}</span>
               </a>
             </li>

@@ -7,7 +7,6 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import member_required
 from accounts.emails import send_shop_mail
-from catalog.models import Attribute
 from catalog.views import render_product, shop_products
 
 from . import services
@@ -27,16 +26,16 @@ def cart_add(request, product_pk):
     product = get_object_or_404(shop_products(), pk=product_pk)
     order_round = services.current_round()
 
-    attribute_ids = Attribute.objects.filter(values__product_options__product=product).values_list("pk", flat=True).distinct()
+    attribute_ids = product.attributes.values_list("pk", flat=True)
     value_ids = [v for v in (_parse_int(request.POST.get(f"attr_{a}")) for a in attribute_ids) if v is not None]
-    personalization = {
-        field.pk: (request.POST.get(f"pers_{field.pk}", ""), request.POST.get(f"pers_{field.pk}_color", ""))
-        for field in product.personalization_fields.all()
-    }
+    personalization = {field.pk: request.POST.get(f"pers_{field.pk}", "") for field in product.personalization_fields.all()}
     quantity = _parse_int(request.POST.get("quantity"), 0)
+    finishing_id = _parse_int(request.POST.get("finishing"))
 
     try:
-        item = services.add_to_cart(order_round, request.user, product, value_ids, personalization, quantity)
+        item = services.add_to_cart(
+            order_round, request.user, product, value_ids, personalization, quantity, finishing_id=finishing_id
+        )
     except ValidationError as error:
         errors = error.message_dict if hasattr(error, "error_dict") else {"__all__": error.messages}
         return render_product(request, product, errors=errors, posted=request.POST, status=400)
@@ -188,11 +187,11 @@ def personalization_preview(request, pk):
     if not request.user.is_shop_admin:
         lookup["item__order__user"] = request.user
     personalization = get_object_or_404(
-        OrderItemPersonalization.objects.select_related("field__font", "item__variant", "item__product"), pk=pk, **lookup
+        OrderItemPersonalization.objects.select_related("field", "item__variant", "item__product"), pk=pk, **lookup
     )
-    png = services.personalization_png(personalization)
-    if png is None:
+    image = services.personalization_image(personalization)
+    if image is None:
         raise Http404
-    response = HttpResponse(png, content_type="image/png")
+    response = HttpResponse(image, content_type="image/jpeg")
     response["Cache-Control"] = "private, max-age=3600"
     return response

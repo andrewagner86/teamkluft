@@ -1,15 +1,26 @@
 {% load static %}<!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="{{ shop.theme }}" class="{% if shop.accent %}has-accent{% endif %}{% if shop.footer_bg %} has-footer-color{% endif %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ shop.name }}{% endblock %}</title>
+  <meta name="theme-color" content="{{ shop.header_bg }}">
+  {% if shop.favicon %}<link rel="icon" type="image/png" sizes="192x192" href="{{ shop.favicon.url }}">{% endif %}
+  {% if shop.touch_icon %}<link rel="apple-touch-icon" href="{{ shop.touch_icon.url }}">{% endif %}
   <link rel="stylesheet" href="{% static 'css/shop.css' %}">
+  {% if shop.font != "system" %}<link rel="stylesheet" href="{% static 'css/fonts.css' %}">{% endif %}
+  {# Aus den Einstellungen: nur geprüfte #RRGGBB-Werte und Schriften aus einer festen Liste (FONT_STACKS) #}
+  <style>:root { --brand: {{ shop.brand }}; --on-brand: {{ shop.on_brand }}; --header-bg: {{ shop.header_bg }}; --on-header: {{ shop.on_header }};{% if shop.accent %} --accent: {{ shop.accent }}; --on-accent: {{ shop.on_accent }};{% endif %}{% if shop.footer_bg %} --footer-bg: {{ shop.footer_bg }}; --on-footer: {{ shop.on_footer }};{% endif %} --font: {{ shop.font_stack|safe }}; }</style>
+  <script>try { const t = localStorage.getItem("theme"); if (["auto", "light", "dark"].includes(t)) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <script src="{% static 'js/theme.js' %}" defer></script>
   <script src="{% static 'js/menu.js' %}" defer></script>
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="{% url 'home' %}">{{ shop.name }}</a>
+    <a class="brand" href="{% url 'home' %}">
+      {% if shop.logo %}<img class="brand-logo logo-{{ shop.logo_size }}" src="{{ shop.logo.url }}" alt="{% if not shop.show_name_with_logo %}{{ shop.name }}{% endif %}">{% endif %}
+      {% if not shop.logo or shop.show_name_with_logo %}<span class="brand-name">{{ shop.name }}</span>{% endif %}
+    </a>
     {% if user.is_member and current_round %}
       <a href="{% url 'cart' %}" class="cart-link" aria-label="Warenkorb{% if cart_count %}, {{ cart_count }} Artikel{% endif %}">{% icon "cart-outline" %}<span class="wide-only">Warenkorb</span>{% if cart_count %} <span class="badge">{{ cart_count }}</span>{% endif %}</a>
     {% endif %}
@@ -36,8 +47,33 @@
   </main>
 
   <footer class="site-footer">
-    <a href="{% url 'imprint' %}">Impressum</a>
-    <a href="{% url 'privacy' %}">Datenschutz</a>
+    {% if shop.has_footer_content %}
+      <div class="footer-main">
+        <div class="footer-block">
+          <p class="footer-title">{{ shop.name }}</p>
+          {% if shop.address %}<address>{{ shop.address|linebreaksbr }}</address>{% endif %}
+        </div>
+        {% if shop.show_email_in_footer and shop.contact_email %}
+          <div class="footer-block">
+            <p class="footer-title">Kontakt</p>
+            <a href="mailto:{{ shop.contact_email }}">{% icon "email-outline" %}{{ shop.contact_email }}</a>
+          </div>
+        {% endif %}
+        {% if shop.footer_links %}
+          <div class="footer-block">
+            <p class="footer-title">Im Netz</p>
+            <div class="footer-social">
+              {% for icon_name, label, url in shop.footer_links %}<a href="{{ url }}" target="_blank" rel="noopener" title="{{ label }}">{% icon icon_name label=label %}</a>{% endfor %}
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+    <div class="footer-bottom">
+      <a href="{% url 'imprint' %}">Impressum</a>
+      <a href="{% url 'privacy' %}">Datenschutz</a>
+      <button type="button" class="theme-switch" data-theme-switch hidden>{% icon "circle-half-full" %}<span data-theme-label>Darstellung</span></button>
+    </div>
   </footer>
 </body>
 </html>

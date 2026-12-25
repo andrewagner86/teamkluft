@@ -1,0 +1,6 @@
+{% extends "backoffice/catalog/_simple_list.html" %}
+{% block intro %}<p class="muted">Logos und Grafiken für den Textildesigner. Sie lassen sich bei jedem Artikelbild unter „Design“ platzieren.</p>{% endblock %}
+{% block columns %}<th>Name</th><th>Motiv</th>{% endblock %}
+{% block row %}<td><a href="{% url edit_url obj.pk %}">{{ obj.name }}</a></td><td><img class="motif-thumb" src="{{ obj.image.url }}" alt=""></td>{% endblock %}
+{% block usage_label %}Designs{% endblock %}
+{% block empty %}Noch kein Motiv hochgeladen.{% endblock %}

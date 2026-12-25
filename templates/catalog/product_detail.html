@@ -7,15 +7,30 @@
   <p><a href="{% url 'home' %}">{% icon "arrow-left" %}Alle Artikel</a></p>
   <article class="product" data-product>
     <div class="gallery" data-gallery>
-      {% for image in initial_images %}
-        <img src="{{ image.url }}" srcset="{{ image.srcset }}" sizes="(min-width: 48rem) 50vw, 100vw" alt="{{ image.alt }}">
-      {% empty %}
-        <div class="no-image">Kein Bild</div>
-      {% endfor %}
+      {% with main=initial_images.0 %}
+        {% if main %}
+          {# Bühne: großes Bild, darüber setzt product.js die eingegebenen Namen (Textebenen aus dem Designer) #}
+          <div class="gallery-stage" data-gallery-stage data-zoom="{{ main.zoom }}">
+            <img class="gallery-main" data-gallery-main src="{{ main.url }}" srcset="{{ main.srcset }}" sizes="(min-width: 48rem) 50vw, 100vw" alt="{{ main.alt }}">
+            <div class="pers-overlay" data-pers-overlay aria-hidden="true"></div>
+          </div>
+        {% else %}
+          <div class="no-image">Kein Bild</div>
+        {% endif %}
+      {% endwith %}
+      {% if initial_images|length > 1 %}
+        <ul class="gallery-thumbs" data-gallery-thumbs>
+          {% for image in initial_images %}
+            {# Ohne JavaScript öffnet der Link das Bild in groß #}
+            <li><a href="{{ image.url }}" data-gallery-thumb="{{ image.key }}" aria-label="Bild {{ forloop.counter }} anzeigen: {{ image.alt }}"{% if forloop.first %} aria-current="true"{% endif %}><img src="{{ image.thumb }}" alt=""></a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
     </div>
 
     <div class="product-info">
       <h1>{{ product.name }}</h1>
+      {% if product.manufacturer %}<p class="muted">{{ product.manufacturer }}</p>{% endif %}
       <p class="product-price" data-price>{{ price_range|price_range_label }}</p>
       {% if product.description %}<div class="prose">{{ product.description|linebreaks }}</div>{% endif %}
 
@@ -34,34 +49,31 @@
             {% endfor %}
           </select>
         {% endfor %}
+        {% if data.finishings|length > 1 %}
+          <label for="finishing">Veredelung</label>
+          <select id="finishing" name="finishing" data-finishing required>
+            <option value="">Bitte wählen</option>
+            {% for f in data.finishings %}
+              <option value="{{ f.id }}"{% if finishing_selected == f.id %} selected{% endif %}>{{ f.name }}{% if f.surcharge|slice:":1" == "-" %} ({{ f.surcharge|euro }}){% elif f.surcharge != "0.00" %} (+{{ f.surcharge|euro }}){% endif %}</option>
+            {% endfor %}
+          </select>
+        {% elif data.finishings %}
+          <p class="finishing-info">Veredelung: <strong>{{ data.finishings.0.name }}</strong></p>
+          <input type="hidden" name="finishing" value="{{ data.finishings.0.id }}" data-finishing>
+        {% endif %}
         <p class="availability" data-availability aria-live="polite"></p>
 
         {% for field in data.personalization %}
           <fieldset class="personalization" data-personalization="{{ field.id }}">
             <legend>{{ field.label }}{% if not field.required %} <span class="muted">(optional)</span>{% endif %}</legend>
-            <input type="text" id="pers-{{ field.id }}" name="pers_{{ field.id }}" value="{{ field.posted_text }}" data-pers-input
-                   autocomplete="off" spellcheck="false" aria-describedby="pers-{{ field.id }}-hint" {% if field.required %}required{% endif %}>
-            <p class="help" id="pers-{{ field.id }}-hint">
-              Höchstens {{ field.maxLength }} Zeichen.{% if field.surcharge != "0.00" %} Aufpreis {{ field.surcharge|euro }}.{% endif %}
-            </p>
-            {% if field.colors|length > 1 %}
-              <p class="color-choice-label" id="pers-{{ field.id }}-color-label">Schriftfarbe</p>
-              <div class="color-choice" role="radiogroup" aria-labelledby="pers-{{ field.id }}-color-label">
-                {% for color in field.colors %}
-                  <label class="color-option">
-                    <input type="radio" name="pers_{{ field.id }}_color" value="{{ color.hex }}" data-pers-color
-                           {% if field.posted_color == color.hex or not field.posted_color and forloop.first %}checked{% endif %}>
-                    <span class="color-dot" style="background: {{ color.hex }}"></span><span>{{ color.name }}</span>{% icon "check" css="color-check" %}
-                  </label>
-                {% endfor %}
-              </div>
-            {% endif %}
-            <p class="field-error" data-pers-error aria-live="polite">{{ field.error }}</p>
-            <div class="pers-preview" data-pers-preview>
-              <img data-pers-image alt="Vorschau {{ field.label }}" hidden>
-              <span class="pers-text" data-pers-text></span>
+            <div class="pers-field">
+              <input type="text" id="pers-{{ field.id }}" name="pers_{{ field.id }}" value="{{ field.posted_text }}" data-pers-input
+                     autocomplete="off" spellcheck="false" aria-describedby="pers-{{ field.id }}-hint pers-{{ field.id }}-error"
+                     {% if field.error %}aria-invalid="true"{% endif %} {% if field.required %}required{% endif %}>
+              {# Fehler (z. B. nicht erlaubte Zeichen samt Liste der erlaubten) als Tooltip unter dem Feld #}
+              <p class="pers-tooltip" id="pers-{{ field.id }}-error" data-pers-error aria-live="polite">{{ field.error }}</p>
             </div>
-            <p class="help warn" data-pers-warning aria-live="polite"></p>
+            <p class="help" id="pers-{{ field.id }}-hint" data-pers-surcharge>{% if field.shownSurcharge %}Aufpreis {{ field.shownSurcharge|euro }}.{% endif %}</p>
           </fieldset>
         {% endfor %}
 

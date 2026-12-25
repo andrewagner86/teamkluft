@@ -1,0 +1,20 @@
+{% extends "backoffice/catalog/product/_base.html" %}
+{% load catalog_tags %}
+
+{% block section %}
+  <section id="daten" class="panel">
+    <h2>Artikeldaten</h2>
+    <form method="post" action="{% url 'backoffice:product_edit' product.pk %}" enctype="multipart/form-data" class="form form-columns">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button>
+      </div>
+    </form>
+  </section>
+
+  <form method="post" action="{% url 'backoffice:product_delete' product.pk %}" class="danger-zone">
+    {% csrf_token %}
+    <button type="submit" class="link danger">{% icon "delete-outline" %}Artikel löschen</button>
+  </form>
+{% endblock %}

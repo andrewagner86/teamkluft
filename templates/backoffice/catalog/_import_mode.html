@@ -1,0 +1,10 @@
+{# Betriebsart des Imports als Auswahl mit Erklärung; field: Formularfeld „mode“, help: Erklärungen je Wert #}
+<fieldset class="form-section">
+  <legend>{{ field.label }}</legend>
+  <div class="choice-list">
+    {% for choice in field %}
+      <label class="checkbox">{{ choice.tag }} <span><strong>{{ choice.choice_label }}</strong><br><span class="help">{% for value, text in help.items %}{% if value == choice.data.value %}{{ text }}{% endif %}{% endfor %}</span></span></label>
+    {% endfor %}
+  </div>
+  {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+</fieldset>

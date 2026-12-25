@@ -15,9 +15,10 @@ from xml.sax.saxutils import escape
 from django.utils import timezone
 from django.utils.text import slugify
 
+from catalog.colors import cmyk_label
 from catalog.templatetags.catalog_tags import euro
 from orders.models import Order, OrderItem, OrderItemPersonalization
-from orders.services import customers, personalization_png
+from orders.services import customers, personalization_image
 from shop.models import ShopSettings
 
 REPORTS = {
@@ -88,22 +89,40 @@ def _personalization_text(item):
 
 
 def supplier_report(order_round):
-    """Mengen je Lieferant, Artikelnummer und Variante."""
+    """Mengen je Lieferant, Artikelnummer und Variante.
+
+    Kommt ein Artikel von einem anderen Versender, steht er zweimal in der Liste: beim Versender
+    (dort bestellen, mit dessen Artikelnummer, Lieferung an den Veredler) und beim Veredler als
+    angelieferte Rohware.
+    """
     totals = defaultdict(lambda: [0, 0])
     for item in _submitted_items(order_round):
-        key = (item.product.supplier.name, item.supplier_sku, item.product_name, item.variant_label)
-        totals[key][0] += item.quantity
-        if item.personalizations.all():
-            totals[key][1] += item.quantity
+        supplier = item.product.supplier.name
+        personalized = item.quantity if item.personalizations.all() else 0
+        keys = [(supplier, item.supplier_sku, item.product_name, item.variant_label,
+                 f"Rohware von {item.shipper}" if item.shipper else "")]
+        if item.shipper:
+            keys.append((f"{item.shipper} (Lieferung an {supplier})", item.shipper_sku, item.product_name,
+                         item.variant_label, f"an {supplier} liefern"))
+        for key in keys:
+            totals[key][0] += item.quantity
+            totals[key][1] += personalized
     report = Report(
         "Lieferantenliste",
         order_round,
-        [Column("Artikelnummer", 3.2), Column("Artikel", 5.5), Column("Variante", 4.5), Column("Menge", 1.8), Column("davon personalisiert", 2.5)],
+        [
+            Column("Artikelnummer", 3.0),
+            Column("Artikel", 4.5),
+            Column("Variante", 3.5),
+            Column("Menge", 1.6),
+            Column("davon personalisiert", 2.3),
+            Column("Hinweis", 2.6),
+        ],
         section_columns=["Lieferant"],
     )
     by_supplier = defaultdict(list)
-    for (supplier, sku, product, variant), (quantity, personalized) in sorted(totals.items()):
-        by_supplier[supplier].append([sku, product, variant or "–", quantity, personalized or ""])
+    for (supplier, sku, product, variant, note), (quantity, personalized) in sorted(totals.items()):
+        by_supplier[supplier].append([sku, product, variant or "–", quantity, personalized or "", note])
     for supplier, rows in by_supplier.items():
         report.sections.append(
             Section(supplier, [supplier], rows=rows, footer=f"Gesamt: {sum(r[3] for r in rows)} Stück")
@@ -117,14 +136,17 @@ def personalization_report(order_round):
         "Personalisierungsliste",
         order_round,
         [
-            Column("Artikel", 2.8),
-            Column("Variante", 1.8),
-            Column("Feld", 1.6),
-            Column("Text", 2.4),
+            Column("Artikel", 2.3),
+            Column("Variante", 1.5),
+            Column("Feld", 1.5),
+            Column("Text", 2.1),
+            Column("Schrift", 1.6),
             Column("Farbe", 1.5),
-            Column("Menge", 1.4),
-            Column("Besteller", 2.7),
-            Column("Vorschau", 3.8, export=False),
+            Column("CMYK", 1.9),
+            Column("Code", 1.5),
+            Column("Menge", 1.2),
+            Column("Besteller", 2.0),
+            Column("Vorschau", 2.5, export=False),
         ],
         section_columns=["Lieferant"],
         empty_text="Keine personalisierten Artikel bestellt.",
@@ -133,7 +155,8 @@ def personalization_report(order_round):
         OrderItemPersonalization.objects.filter(
             item__order__order_round=order_round, item__order__status=Order.Status.SUBMITTED
         )
-        .select_related("field__font", "item__order__user", "item__product__supplier", "item__variant")
+        .select_related("field", "item__order__user", "item__product__supplier", "item__variant")
+        .prefetch_related("item__personalizations")
         .order_by("item__product__supplier__name", "item__product_name", "item__variant_label", "text", "pk")
     )
     sections = {}
@@ -142,10 +165,13 @@ def personalization_report(order_round):
         supplier = item.product.supplier.name
         section = sections.setdefault(supplier, Section(supplier, [supplier]))
         section.rows.append(
-            [item.product_name, item.variant_label or "–", p.label, p.text, p.color_name, item.quantity, item.order.customer_name, Preview(p)]
+            [
+                item.product_name, item.variant_label or "–", p.label, p.text, p.font_name, p.color_name,
+                cmyk_label(p.color_cmyk), p.color_code, item.quantity, item.order.customer_name, Preview(p),
+            ]
         )
     for section in sections.values():
-        section.footer = f"{sum(r[5] for r in section.rows)} Stück"
+        section.footer = f"{sum(r[8] for r in section.rows)} Stück"
     report.sections = list(sections.values())
     return report
 
@@ -270,7 +296,7 @@ def to_pdf(report):
 
     def cell(value, column):
         if isinstance(value, Preview):
-            png = personalization_png(value.personalization)
+            png = personalization_image(value.personalization)
             if not png:
                 return ""
             image = Image(io.BytesIO(png))

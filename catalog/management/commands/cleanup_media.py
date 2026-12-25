@@ -14,18 +14,25 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from catalog.images import rendition_names
-from catalog.models import UPLOAD_FOLDERS, Font, Product, ProductImage
+from catalog.models import UPLOAD_FOLDERS, FinishingImage, Font, Product, ProductImage
+from designer.models import Design, Motif
 
 MIN_AGE_SECONDS = 3600  # gerade hochgeladene Dateien nicht anfassen
 
 
 def referenced_files():
     names = set()
-    for name in ProductImage._base_manager.exclude(image="").values_list("image", flat=True):
+    product_images = ProductImage._base_manager.exclude(image="").values_list("image", flat=True)
+    finishing_images = FinishingImage._base_manager.exclude(image="").values_list("image", flat=True)
+    for name in [*product_images, *finishing_images]:
         names.add(name)
         names.update(rendition_names(name))
+    names.update(ProductImage._base_manager.exclude(original="").values_list("original", flat=True))
     names.update(Product._base_manager.exclude(size_chart="").values_list("size_chart", flat=True))
     names.update(Font._base_manager.exclude(file="").values_list("file", flat=True))
+    for source, image in Motif._base_manager.values_list("source", "image"):
+        names.update(name for name in (source, image) if name)
+    names.update(Design._base_manager.exclude(template="").values_list("template", flat=True))
     return names
 
 

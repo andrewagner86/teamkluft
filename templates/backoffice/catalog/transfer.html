@@ -1,0 +1,122 @@
+{% extends "backoffice/base.html" %}
+{% load static %}
+
+{% block page_title %}Import/Export{% endblock %}
+
+{% block backoffice_content %}
+  {% include "backoffice/catalog/_tabs_catalog.html" %}
+  <section class="panel">
+    <div class="panel-head"><h1>Katalog exportieren</h1></div>
+    <p class="muted">Der Katalog als ZIP-Datei: zum Sichern oder um ihn in einen anderen Shop zu übertragen. Bestellungen, Konten und Einstellungen sind nicht enthalten. Oder nur die Preise als Excel-Datei, um sie dort gesammelt zu bearbeiten und wieder einzuspielen.</p>
+
+    <form method="post" action="{% url 'backoffice:catalog_export' %}" class="form form-wide transfer-form" data-export-form data-summary-url="{% url 'backoffice:catalog_export_summary' %}">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="errors">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+
+      <fieldset class="form-section">
+        <legend>{{ form.format.label }}</legend>
+        <div class="choice-list">
+          {% for choice in form.format %}<label class="checkbox">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}
+        </div>
+        <p class="help" data-price-help {% if form.format.value != "prices" %}hidden{% endif %}>Je Artikel eine Zeile mit Grundpreis und Artikelnummer, darunter seine Varianten mit festem Preis, Lieferbarkeit und Artikelnummer. Nur diese Felder lassen sich ändern; neue Artikel entstehen über die Preisliste nicht.</p>
+      </fieldset>
+
+      <fieldset class="form-section" data-catalog-only>
+        <legend>{{ form.sections.label }}</legend>
+        <div class="choice-list">
+          {% for choice in form.sections %}<label class="checkbox">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}
+        </div>
+        {% for error in form.sections.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        <p class="help">Was die Artikel brauchen, kommt immer mit, auch wenn der Bereich nicht gewählt ist: ihr Lieferant, ihre Kategorie, ihre Veredelungen und die Motive, Schriften und Farben ihrer Designs.</p>
+      </fieldset>
+
+      <fieldset class="form-section" data-product-options>
+        <legend>Artikel</legend>
+        <div class="choice-list">
+          {% for choice in form.scope %}<label class="checkbox">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}
+        </div>
+        <div class="choice-list choice-indent" data-category-list {% if form.scope.value != "categories" %}hidden{% endif %}>
+          {% for choice in form.categories %}<label class="checkbox">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}
+          <label class="checkbox">{{ form.uncategorized }} {{ form.uncategorized.label }}</label>
+        </div>
+        <label class="checkbox">{{ form.include_inactive }} {{ form.include_inactive.label }}</label>
+        <fieldset class="choice-fieldset" data-catalog-only>
+          <label class="checkbox">{{ form.include_media }} {{ form.include_media.label }}</label>
+          <p class="help">{{ form.include_media.help_text }}</p>
+        </fieldset>
+      </fieldset>
+
+      <fieldset class="form-section" data-catalog-only>
+        <legend>Vertrauliches</legend>
+        <div>
+          <label class="checkbox">{{ form.include_contacts }} {{ form.include_contacts.label }}</label>
+          <p class="help">{{ form.include_contacts.help_text }}</p>
+        </div>
+      </fieldset>
+
+      <p class="field-warning" data-rights-hint hidden>{% icon "information-outline" %}<span>Die Datei enthält Schriften oder Motive. Bitte vor dem Weitergeben prüfen, ob Lizenzen oder Rechte Dritter das erlauben, z. B. bei gekauften Schriften oder fremden Logos.</span></p>
+      <p class="field-warning" data-missing-hint hidden>{% icon "alert-outline" %}<span data-missing-text></span></p>
+
+      <div class="form-actions transfer-actions">
+        <button type="submit" class="button">{% icon "tray-arrow-down" %}<span data-export-label data-catalog="Katalog herunterladen" data-prices="Preisliste herunterladen">{% if form.format.value == "prices" %}Preisliste herunterladen{% else %}Katalog herunterladen{% endif %}</span></button>
+        <span class="muted" data-export-summary aria-live="polite"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" id="import">
+    <div class="panel-head"><h2>Katalog importieren</h2></div>
+    <p class="muted">Eine Datei aus „Katalog herunterladen“ einspielen, aus diesem oder einem anderen Shop, eine bearbeitete Preisliste oder die Artikelliste eines Lieferanten. Zuerst zeigt eine Vorschau, was sich ändert; übernommen wird erst danach.</p>
+    {% if pending %}
+      <ul class="pending-imports">
+        {% for imp in pending %}
+          <li>{% icon "information-outline" %}<span>Noch nicht übernommen: <a href="{% url 'backoffice:catalog_import' imp.pk %}">{{ imp.filename }}</a> <span class="muted">({{ imp.created_at|date:"d.m.Y H:i" }}{% if imp.user %}, {{ imp.user }}{% endif %})</span></span></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <form method="post" action="{% url 'backoffice:catalog_import_upload' %}" enctype="multipart/form-data" class="form form-wide transfer-form">
+      {% csrf_token %}
+      <div class="field">
+        <label for="{{ upload_form.file.id_for_label }}">{{ upload_form.file.label }}</label>
+        {{ upload_form.file }}
+        <p class="help">{{ upload_form.file.help_text }}</p>
+        {% for error in upload_form.file.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      {% include "backoffice/catalog/_import_mode.html" with field=upload_form.mode help=mode_help %}
+      <p class="help">Bei einer Preisliste gilt die Betriebsart nicht: Sie ändert nur Preise, Lieferbarkeit und Artikelnummern vorhandener Artikel.</p>
+      <div class="form-actions">
+        <button type="submit" class="button">{% icon "upload" %}Prüfen</button>
+      </div>
+    </form>
+  </section>
+  <section class="panel" id="history">
+    <div class="panel-head"><h2>Verlauf</h2></div>
+    {% if history %}
+      <div class="table-scroll">
+        <table class="table import-history">
+          <thead><tr><th>Übernommen</th><th>Datei</th><th>Format</th><th>Betriebsart</th><th>Bereiche</th><th>Ergebnis</th><th></th></tr></thead>
+          <tbody>
+            {% for row in history %}
+              <tr>
+                <td>{{ row.imp.finished_at|date:"d.m.Y H:i" }}{% if row.imp.user %}<br><span class="muted small">{{ row.imp.user }}</span>{% endif %}</td>
+                <td><a href="{% url 'backoffice:catalog_import' row.imp.pk %}">{{ row.imp.filename }}</a></td>
+                <td>{{ row.imp.get_kind_display }}</td>
+                <td>{{ row.mode }}</td>
+                <td>{{ row.sections }}</td>
+                <td>{{ row.summary }}{% if row.warnings %}<br><span class="muted small">{{ row.warnings }} Hinweis{{ row.warnings|pluralize:"e" }}</span>{% endif %}</td>
+                <td class="import-history-links">
+                  <a href="{% url 'backoffice:catalog_import_protocol' row.imp.pk %}" title="Protokoll herunterladen">{% icon "tray-arrow-down" %}Protokoll</a>
+                  {% if row.imp.backup %}<a href="{% url 'backoffice:catalog_import_backup' row.imp.pk %}" title="Sicherung vom Stand davor herunterladen">{% icon "tray-arrow-down" %}Sicherung</a>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="help">Die letzten {{ history|length }} übernommenen Importe. Von den Sicherungen bleiben die letzten zehn.</p>
+    {% else %}
+      <p class="muted">Noch kein Import übernommen.</p>
+    {% endif %}
+  </section>
+  <script src="{% static 'js/catalog-export.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,4 @@
+<span class="color-input" data-color-input>
+  <input type="color" value="{{ widget.picker_value }}" aria-label="{{ widget.attrs.aria_label|default:'Farbe wählen' }}" data-color-picker>
+  <input type="text" name="{{ widget.name }}"{% if widget.value != None %} value="{{ widget.value }}"{% endif %}{% include "django/forms/widgets/attrs.html" %} data-color-text>
+</span>

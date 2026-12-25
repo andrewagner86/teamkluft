@@ -3,8 +3,8 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-onlineshop}
-      POSTGRES_USER: ${POSTGRES_USER:-onlineshop}
+      POSTGRES_DB: ${POSTGRES_DB:-teamkluft}
+      POSTGRES_USER: ${POSTGRES_USER:-teamkluft}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}
     volumes:
       - db-data:/var/lib/postgresql/data
@@ -19,7 +19,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-onlineshop}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-onlineshop}
+      DATABASE_URL: postgres://${POSTGRES_USER:-teamkluft}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-teamkluft}
     depends_on:
       db:
         condition: service_healthy

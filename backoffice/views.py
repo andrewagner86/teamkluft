@@ -87,26 +87,30 @@ def member_action(request, pk, action):
 
 
 @admin_required
-def invites(request, pk=None):
-    """Liste der Einladungscodes, daneben das Formular zum Anlegen oder Bearbeiten."""
-    codes = InviteCode.objects.annotate(use_count=Count("users"))
-    editing = get_object_or_404(codes, pk=pk) if pk else None
-    form = InviteCodeForm(request.POST or None, instance=editing)
-    if request.method == "POST" and form.is_valid():
-        if editing is None:
-            form.instance.created_by = request.user
-        invite = form.save()
-        messages.success(request, f"Einladungscode {invite.code} wurde gespeichert.")
-        return redirect("backoffice:invites")
-
+def invites(request):
+    # Mit Count (GROUP BY) gilt Meta.ordering nicht – die Reihenfolge also ausdrücklich angeben
+    codes = InviteCode.objects.annotate(use_count=Count("users")).order_by(*InviteCode._meta.ordering)
     register_url = request.build_absolute_uri(reverse("register"))
     for code in codes:
         code.link = f"{register_url}?code={code.code}"
     return render(
         request,
         "backoffice/invites.html",
-        {"codes": codes, "form": form, "editing": editing, "registration_open": ShopSettings.load().registration_open},
+        {"codes": codes, "registration_open": ShopSettings.load().registration_open},
     )
+
+
+@admin_required
+def invite_edit(request, pk=None):
+    invite = get_object_or_404(InviteCode.objects.annotate(use_count=Count("users")), pk=pk) if pk else None
+    form = InviteCodeForm(request.POST or None, instance=invite)
+    if request.method == "POST" and form.is_valid():
+        if invite is None:
+            form.instance.created_by = request.user
+        saved = form.save()
+        messages.success(request, f"Einladungscode {saved.code} wurde gespeichert.")
+        return redirect("backoffice:invites")
+    return render(request, "backoffice/invite_form.html", {"form": form, "invite": invite})
 
 
 @require_POST
@@ -115,9 +119,9 @@ def invite_delete(request, pk):
     invite = get_object_or_404(InviteCode.objects.annotate(use_count=Count("users")), pk=pk)
     if invite.use_count:
         messages.error(request, "Mit diesem Code haben sich schon Personen registriert. Deaktiviere ihn stattdessen.")
-    else:
-        invite.delete()
-        messages.success(request, f"Einladungscode {invite.code} wurde gelöscht.")
+        return redirect("backoffice:invite_edit", pk=pk)
+    invite.delete()
+    messages.success(request, f"Einladungscode {invite.code} wurde gelöscht.")
     return redirect("backoffice:invites")
 
 
@@ -126,7 +130,7 @@ def invite_delete(request, pk):
 
 @admin_required
 def shop_settings(request):
-    form = ShopSettingsForm(request.POST or None, instance=ShopSettings.load())
+    form = ShopSettingsForm(request.POST or None, request.FILES or None, instance=ShopSettings.load())
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Die Einstellungen wurden gespeichert.")

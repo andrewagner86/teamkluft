@@ -12,7 +12,7 @@ urlpatterns = [
     path("orders/<int:pk>/submit/", views.order_submit, name="order_submit"),
     path("orders/<int:pk>/cancel/", views.order_cancel, name="order_cancel"),
     path(
-        "orders/personalizations/<int:pk>/preview.png",
+        "orders/personalizations/<int:pk>/preview.jpg",
         views.personalization_preview,
         name="order_personalization_preview",
     ),
