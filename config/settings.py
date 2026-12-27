@@ -15,6 +15,10 @@ def env_bool(name: str, default: bool = False) -> bool:
 
 DEBUG = env_bool("DJANGO_DEBUG", False)
 
+# Version des Images, beim Bauen gesetzt (siehe Dockerfile und .github/workflows/docker.yml).
+# Ein lokaler Build ohne Version heißt „dev“.
+TEAMKLUFT_VERSION = os.environ.get("TEAMKLUFT_VERSION", "").strip() or "dev"
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if not DEBUG:

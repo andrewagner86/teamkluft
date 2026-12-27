@@ -345,25 +345,32 @@ Falsche Passwörter auf der Profilseite zählen wie fehlgeschlagene Anmeldungen.
 
 Teamkluft läuft als zwei Container: `web` (Django mit Gunicorn) und `db` (PostgreSQL 17). Uploads liegen im Volume `media`, die Datenbank im Volume `db-data`. Beim Start laufen die Migrationen automatisch.
 
+Das Image `andrewagner86/teamkluft` liegt fertig auf Docker Hub, für `linux/amd64` und `linux/arm64`. Für den Betrieb braucht man den Quellcode nicht: Jedes [Release](https://github.com/andrewagner86/teamkluft/releases) hat als Anhänge eine `docker-compose.yml` und die Vorlagen `env.example` und `env.demo`. Unter Windows in PowerShell `curl.exe` statt `curl` schreiben.
+
 #### Zum Ausprobieren
 
-`.env.demo` ist fertig eingestellt für http://localhost:8000/, ohne Reverse Proxy und mit `DJANGO_DEBUG=1`:
+`env.demo` ist fertig eingestellt für http://localhost:8000/, ohne Reverse Proxy und mit `DJANGO_DEBUG=1`:
 
 ```sh
-cp .env.demo .env
-docker compose up -d --build
+mkdir teamkluft && cd teamkluft
+curl -LO https://github.com/andrewagner86/teamkluft/releases/latest/download/docker-compose.yml
+curl -L -o .env https://github.com/andrewagner86/teamkluft/releases/latest/download/env.demo
+docker compose up -d
 docker compose exec web python manage.py seed_demo
 ```
 
 `seed_demo` macht daraus den „TSV Musterstadt“: fünf Artikel mit gezeichneten Platzhalterbildern, Namensdruck auf Trainingsjacke und Funktionsshirt, eine offene und eine gelieferte Sammelbestellung (für Auswertungen und Ausgabe). Dazu kommen Testkonten (`verein@`, `anna@`, `ben@`, `clara@`, `david@`, `system@demo.example`, Passwort `Demo-Passwort-1`), der Einladungscode `TSV-WILLKOMMEN` (60 Tage gültig) und ein abgelaufener Code. Der Befehl läuft nur mit `DJANGO_DEBUG=1`. Ohne `--reset` bricht er ab, wenn es schon Katalog- oder Bestelldaten gibt; mit `--reset` löscht er alle Shop-Daten und Demo-Konten und legt sie frisch an. Die Platzhalterschrift kennt keine Umlaute, für echte Namen die richtige Schrift hochladen. E-Mails stehen im Log: `docker compose logs -f web`.
 
-Aufräumen samt Daten: `docker compose down -v`. Für den echten Betrieb nie `.env.demo` verwenden: Debug-Modus, bekanntes Passwort, kein HTTPS.
+Aufräumen samt Daten: `docker compose down -v`. Für den echten Betrieb nie `env.demo` verwenden: Debug-Modus, bekanntes Passwort, kein HTTPS.
 
 #### Im Verein
 
 ```sh
-cp .env.example .env    # SHOP_DOMAIN, DJANGO_SECRET_KEY, POSTGRES_PASSWORD setzen
-docker compose up -d --build
+mkdir teamkluft && cd teamkluft
+curl -LO https://github.com/andrewagner86/teamkluft/releases/latest/download/docker-compose.yml
+curl -L -o .env https://github.com/andrewagner86/teamkluft/releases/latest/download/env.example
+# in .env: SHOP_DOMAIN, DJANGO_SECRET_KEY, POSTGRES_PASSWORD setzen
+docker compose up -d
 docker compose logs web    # zeigt den Einrichtungscode
 ```
 
@@ -380,11 +387,24 @@ Davor gehört ein Reverse Proxy (z. B. Traefik oder Caddy), der
 
 **Weiterer Verein:** eigenes Verzeichnis mit eigener `.env` (andere `SHOP_DOMAIN`, `SHOP_PORT` und eigenes Passwort) und eigenem Compose-Projekt, z. B. `docker compose -p tsv-neustadt up -d`. Datenbank, Uploads und Konten sind so vollständig getrennt.
 
-**Update:** neuen Stand holen und `docker compose up -d --build`. Die Migrationen laufen beim Start.
+**Update:** `docker compose pull && docker compose up -d`. Die Migrationen laufen beim Start. Vorher die Hinweise im [Release](https://github.com/andrewagner86/teamkluft/releases) lesen und ein Backup machen.
+
+**Versionen:** `TEAMKLUFT_TAG` in der `.env` legt fest, welches Image `docker compose pull` holt:
+
+| `TEAMKLUFT_TAG` | Image |
+|---|---|
+| `latest` (Standard) | neuestes Release |
+| `0.3` oder ab 1.0 z. B. `1` | neuestes Release dieser Reihe |
+| `0.3.1` | genau diese Version, ändert sich nie |
+| `edge` | aktueller Stand von `main`, nur zum Testen |
+
+Bis 1.0.0 sind alle Releases Vorabversionen: Ein Update kann eine Neuinstallation erfordern, das steht dann im Release. Wer nicht überrascht werden will, legt sich mit `TEAMKLUFT_TAG` auf eine Version fest. Ab 1.0.0 lassen sich Updates innerhalb einer Hauptversion ohne Weiteres einspielen. Welche Version läuft, steht unten in der Verwaltung.
 
 **Backup:** Datenbank (`docker compose exec db pg_dump -U teamkluft teamkluft`) und Volume `media`.
 
-**Tests im Container** (gegen PostgreSQL): Das Image enthält keine Tests, `tests/` wird dafür eingehängt. Der Testlauf legt eine eigene Testdatenbank an; die Daten des Shops bleiben unberührt.
+**Aus dem Quellcode bauen:** Im geklonten Repository baut `docker compose up -d --build` das Image selbst, statt es zu ziehen (z. B. mit `cp .env.demo .env`). Die Verwaltung zeigt dann die Version `dev`.
+
+**Tests im Container** (gegen PostgreSQL, im geklonten Repository): Das Image enthält keine Tests, `tests/` wird dafür eingehängt. Der Testlauf legt eine eigene Testdatenbank an; die Daten des Shops bleiben unberührt.
 
 ```sh
 docker compose run --rm --entrypoint python -e DJANGO_DEBUG=1 -v "$PWD/tests:/app/tests:ro" web manage.py test
@@ -410,6 +430,39 @@ Tests liegen in `tests/` (je App ein Unterordner) und gehören nicht ins Docker-
 ```powershell
 $env:DJANGO_DEBUG = "1"; .\.venv\Scripts\python manage.py test
 ```
+
+### Releases und Docker-Image
+
+Der Workflow `.github/workflows/docker.yml` testet, baut und veröffentlicht:
+
+| Ereignis | Was passiert | Tags auf Docker Hub |
+|---|---|---|
+| Pull Request (z. B. von Dependabot) | Tests, Build für beide Plattformen, Rauchtest | – |
+| Push auf `main` | dazu veröffentlichen | `edge`, `sha-<commit>` |
+| Tag `v0.3.0` | dazu Docker-Hub-Beschreibung und GitHub-Release | `0.3.0`, `0.3`, `latest` (ab 1.0 auch `1`) |
+| Tag `v0.3.0-rc.1` | wie oben, Release als Vorabversion | nur `0.3.0-rc.1` |
+
+Ablauf:
+
+1. **Tests** mit Python 3.14 und PostgreSQL 17, dazu `check` und `makemigrations --check`. Bei einem Tag wird außerdem geprüft, dass er auf einem Commit von `main` liegt.
+2. **Bauen** je Plattform auf eigener Hardware (amd64 und arm64, ohne Emulation). Ein Rauchtest startet das Image mit PostgreSQL und prüft Health-Check, Einrichtungscode im Log und Versionsnummer. Das Image wird nur unter seiner Prüfsumme hochgeladen, mit Herkunftsnachweis (Provenance) und SBOM.
+3. **Veröffentlichen** setzt die Tags erst, wenn beide Plattformen fertig sind. Ein halbfertiges Release landet so nie auf `latest`.
+4. **Release** (nur bei Tags): Beschreibung auf Docker Hub aus `docker/DOCKERHUB.md`, GitHub-Release mit den Commit-Betreffs seit dem letzten Tag und den Anhängen `docker-compose.yml` (ohne `build:`), `env.example` und `env.demo`.
+
+Ein Release erstellen:
+
+```sh
+git tag -a v0.3.0 -m "Teamkluft 0.3.0"
+git push origin v0.3.0
+```
+
+Die Versionsnummer folgt [Semantic Versioning](https://semver.org/lang/de/): Fehlerbehebungen erhöhen die letzte Stelle, neue Funktionen die mittlere, inkompatible Änderungen die erste. Die Commit-Betreffs bilden die Änderungsliste, deshalb sollten sie für Vereine verständlich sein. Den Text des Releases kann man danach auf GitHub noch ergänzen, etwa um Hinweise zum Update.
+
+**Migrationen:** Bis 1.0.0 dürfen Migrationen noch zu einer `0001_initial` je App zusammengefasst werden; ein solches Release braucht den Hinweis auf eine Neuinstallation. Ab 1.0.0 kommen nur noch neue Migrationen hinzu, bestehende werden nie mehr geändert.
+
+**Einmalig einzurichten:** auf Docker Hub das Repository `andrewagner86/teamkluft` und ein Personal Access Token mit „Read, Write, Delete“ („Delete“ braucht das Aktualisieren der Beschreibung). In GitHub unter *Settings → Secrets and variables → Actions* die Variable `DOCKERHUB_USERNAME` und das Secret `DOCKERHUB_TOKEN`. Empfohlen: ein Ruleset für Tags `v*`, das Verschieben und Löschen verbietet. Solange `DOCKERHUB_USERNAME` fehlt, wird auf `main` nur getestet und gebaut; ein Release-Tag schlägt dann mit einem Hinweis fehl.
+
+Dependabot (`.github/dependabot.yml`) schlägt wöchentlich Updates für die Actions und die Python-Pakete vor. Python selbst (Basis-Image und CI) wird von Hand angehoben.
 
 ### Lizenzen
 

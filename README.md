@@ -26,11 +26,13 @@ Eine Installation ist ein Shop für einen Verein, mit eigener Domain, Datenbank 
 
 ## In fünf Minuten ausprobieren
 
-Du brauchst nur [Docker](https://docs.docker.com/get-docker/). Im Projektordner:
+Du brauchst nur [Docker](https://docs.docker.com/get-docker/). Unter Windows in PowerShell `curl.exe` statt `curl` schreiben.
 
 ```sh
-cp .env.demo .env
-docker compose up -d --build
+mkdir teamkluft && cd teamkluft
+curl -LO https://github.com/andrewagner86/teamkluft/releases/latest/download/docker-compose.yml
+curl -L -o .env https://github.com/andrewagner86/teamkluft/releases/latest/download/env.demo
+docker compose up -d
 docker compose exec web python manage.py seed_demo
 ```
 
@@ -46,14 +48,19 @@ Fertig geschaut? `docker compose down -v` räumt alles wieder ab.
 ## Im Verein betreiben
 
 ```sh
-cp .env.example .env    # SHOP_DOMAIN, DJANGO_SECRET_KEY und POSTGRES_PASSWORD eintragen
-docker compose up -d --build
+mkdir teamkluft && cd teamkluft
+curl -LO https://github.com/andrewagner86/teamkluft/releases/latest/download/docker-compose.yml
+curl -L -o .env https://github.com/andrewagner86/teamkluft/releases/latest/download/env.example
+# in .env: SHOP_DOMAIN, DJANGO_SECRET_KEY und POSTGRES_PASSWORD eintragen
+docker compose up -d
 docker compose logs web    # zeigt den Einrichtungscode
 ```
 
 Davor gehört ein Reverse Proxy wie Caddy oder Traefik, der HTTPS für deine Domain übernimmt. Dann `https://deine-domain/setup/` öffnen, den Einrichtungscode aus dem Log eingeben und dein Admin-Konto anlegen. Logo, Impressum und Datenschutzerklärung trägst du danach unter *Verwaltung → Einstellungen* ein.
 
-Proxy, Updates, Backup und mehrere Vereine: [Betrieb mit Docker](docs/DOKUMENTATION.md#betrieb-mit-docker).
+Update auf die neueste Version: `docker compose pull && docker compose up -d`. Das Image gibt es für `amd64` und `arm64`, also auch für Raspberry Pi und viele NAS. Was sich geändert hat, steht unter [Releases](https://github.com/andrewagner86/teamkluft/releases).
+
+Proxy, Versionen, Backup und mehrere Vereine: [Betrieb mit Docker](docs/DOKUMENTATION.md#betrieb-mit-docker).
 
 ## Mehr erfahren
 

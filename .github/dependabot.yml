@@ -1,0 +1,17 @@
+# Wöchentliche Update-Vorschläge als Pull Requests; jeder läuft durch Tests und Build.
+# Python selbst (Basis-Image python:3.14-slim, CI) wird bewusst von Hand angehoben.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

@@ -7,6 +7,7 @@
 {% block content %}
   {% include "backoffice/_nav.html" %}
   {% block backoffice_content %}{% endblock %}
+  <p class="app-version">Teamkluft {{ teamkluft_version }}</p>
   {# Reihenfolge per Drag & Drop überall in der Verwaltung, wo eine Liste data-sortable trägt #}
   <script src="{% static 'js/sortable.js' %}" defer></script>
 {% endblock %}

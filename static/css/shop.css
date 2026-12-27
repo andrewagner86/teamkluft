@@ -133,6 +133,7 @@ body {
 .form .checkbox { display: flex; gap: 0.5rem; align-items: flex-start; }
 .help { margin: 0; font-size: 0.875rem; color: var(--muted); }
 .small { font-size: 0.875rem; }
+.app-version { margin: 3rem 0 0; font-size: 0.8rem; color: var(--muted); text-align: right; }
 .warn { color: var(--error); }
 
 .container-wide { max-width: 96rem; }

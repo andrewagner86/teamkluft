@@ -20,7 +20,9 @@ imports
 .vscode
 .idea
 .claude
+.github
 docs
+docker/*.md
 # Tests gehören nicht ins Image (laufen lokal bzw. mit eingehängtem tests/, siehe docs/DOKUMENTATION.md)
 tests
 **/tests.py
