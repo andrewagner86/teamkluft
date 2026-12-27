@@ -1,14 +1,26 @@
+# Muster ohne **/ gelten in Docker nur im Hauptordner.
 .git
-.venv
+.gitignore
+.venv*
 .env
 .env.*
-__pycache__
-*.pyc
+**/__pycache__
+**/*.py[cod]
+.ruff_cache
+.pytest_cache
+.mypy_cache
+.coverage
+htmlcov
 db.sqlite3
+db.sqlite3-journal
 media
 staticfiles
-docs
 imports
+**/*.log
+.vscode
+.idea
+.claude
+docs
 # Tests gehören nicht ins Image (laufen lokal bzw. mit eingehängtem tests/, siehe docs/DOKUMENTATION.md)
 tests
 **/tests.py
