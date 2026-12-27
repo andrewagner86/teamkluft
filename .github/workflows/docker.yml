@@ -196,13 +196,16 @@ jobs:
             [ "$status" = healthy ] || [ "$running" != true ] && break
             sleep 3
           done
-          docker logs smoke-web
+          # Log einmal einlesen: Mit „docker logs | grep -q“ bricht grep nach dem Treffer ab,
+          # docker logs stirbt dann je nach Timing an SIGPIPE und pipefail meldet einen Fehler.
+          log=$(docker logs smoke-web 2>&1)
+          printf '%s\n' "$log"
           if [ "$status" != healthy ]; then
             echo "::error::Der Container ist nicht gesund geworden (Status: $status)."
             exit 1
           fi
           # Ohne Admin muss der Einrichtungscode im Log stehen
-          docker logs smoke-web 2>&1 | grep -Eq '[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}' \
+          [[ "$log" =~ [A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4} ]] \
             || { echo "::error::Kein Einrichtungscode im Log."; exit 1; }
           actual=$(docker exec smoke-web printenv TEAMKLUFT_VERSION)
           [ "$actual" = "$VERSION" ] \
