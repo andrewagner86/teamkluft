@@ -7,7 +7,7 @@ die die JSON-Datei und die Bilder enthält (Bildpfade relativ zur JSON-Datei).
 Aufbau:
 
     {
-      "supplier": "Shirtschleuder Ilmenau",
+      "supplier": "Textildruck Beispiel",
       "font": "Vereinsschrift",                 # optional, Schrift der Namen (bei „name_area“)
       "name_color": "Weiß",                     # optional, Palettenfarbe der Namen (sonst Schwarz)
       "name_field": {                           # optional, Einstellungen aller Namensfelder
@@ -19,11 +19,11 @@ Aufbau:
       "products": [
         {
           "name": "College Hoodie",
-          "sku": "JH001",
+          "sku": "HO-100",
           "category": "Hoodies",
-          "manufacturer": "Just Hoods",
+          "manufacturer": "Beispielmarke",
           "shipper": "Textilgroßhandel",         # optional: Versender, wenn der Lieferant den Artikel
-          "shipper_sku": "JH001-B",              # nicht selbst besorgt, mit Artikelnummer und
+          "shipper_sku": "HO-100-B",             # nicht selbst besorgt, mit Artikelnummer und
           "external_fee": "1.50",                # Gebühr je Stück (leer: die des Lieferanten)
           "price": "36.00",
           "description": "Inklusive Aufdruck.",
@@ -33,7 +33,7 @@ Aufbau:
           "name_area": [55, 27, 24, 7],          # optional: Bereich für den Namen auf den Bildern,
                                                  # in Prozent (links, oben, Breite, Höhe)
           "colors": [
-            {"name": "Lime Green", "sizes": ["XS", "S"], "image": "bilder/jh001-lime-green.jpg"}
+            {"name": "Lime Green", "sizes": ["XS", "S"], "image": "bilder/ho-100-lime-green.jpg"}
           ]
         }
       ]

@@ -71,12 +71,12 @@ class Supplier(models.Model):
     phone = models.CharField("Telefon", max_length=50, blank=True)
     customer_number = models.CharField("Kundennummer des Vereins", max_length=100, blank=True)
     external_item_fee = models.DecimalField(
-        "Gebühr für angelieferte Artikel (€ je Stück)",
+        "Anlieferungsgebühr (€)",
         max_digits=8,
         decimal_places=2,
         default=Decimal("0"),
         validators=price_validators,
-        help_text="Berechnet der Veredler, wenn ein Artikel von einem anderen Versender kommt. "
+        help_text="Berechnet der Veredler je Stück, wenn ein Artikel von einem anderen Versender kommt. "
         "Gilt für alle Artikel mit Versender, lässt sich am Artikel abweichend festlegen.",
     )
 
@@ -91,7 +91,7 @@ class Supplier(models.Model):
 
 
 class Manufacturer(models.Model):
-    """Hersteller bzw. Marke eines Artikels, z. B. James & Nicholson."""
+    """Hersteller bzw. Marke eines Artikels."""
 
     uid = uid_field()
     name = models.CharField("Name", max_length=200)
@@ -175,13 +175,13 @@ class Product(models.Model):
     )
     shipper_sku = models.CharField("Artikelnummer beim Versender", max_length=100, blank=True)
     external_fee = models.DecimalField(
-        "Gebühr für angelieferte Artikel (€ je Stück)",
+        "Anlieferungsgebühr (€)",
         max_digits=8,
         decimal_places=2,
         null=True,
         blank=True,
         validators=price_validators,
-        help_text="Nur mit Versender. Leer: die Gebühr, die beim Lieferanten hinterlegt ist. Kommt auf den Preis im Shop.",
+        help_text="Nur mit Versender. Leer: die Gebühr, die beim Lieferanten hinterlegt ist. Kommt je Stück auf den Preis im Shop.",
     )
     base_price = models.DecimalField("Grundpreis (€)", max_digits=8, decimal_places=2, validators=price_validators)
     is_active = models.BooleanField("aktiv", default=True, help_text="Inaktive Artikel sind im Shop nicht sichtbar.")
@@ -583,7 +583,7 @@ class ResolvedColor:
 
 
 class ColorShade(models.Model):
-    """Eine Palettenfarbe bei einer Veredelung, z. B. „Vereinsrot“ gestickt als Madeira 1147."""
+    """Eine Palettenfarbe bei einer Veredelung, z. B. „Vereinsrot“ gestickt mit Garn 1147."""
 
     color = models.ForeignKey(Color, on_delete=models.CASCADE, related_name="shades", verbose_name="Farbe")
     finishing = models.ForeignKey(
@@ -594,7 +594,7 @@ class ColorShade(models.Model):
     )
     code = models.CharField(
         "Code beim Veredler", max_length=50, blank=True,
-        help_text="z. B. Garnnummer (Madeira 1147), Folie oder Pantone. Steht in Bestellung und Personalisierungsliste.",
+        help_text="z. B. Garnnummer, Foliennummer oder Sonderfarbe. Steht in Bestellung und Personalisierungsliste.",
     )
 
     @property

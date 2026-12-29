@@ -140,7 +140,7 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('cmyk', models.CharField(blank=True, help_text='Farbwert der Druckerei in Prozent, z. B. 0/0/0/100.', max_length=20, verbose_name='CMYK')),
-                ('code', models.CharField(blank=True, help_text='z. B. Garnnummer (Madeira 1147), Folie oder Pantone. Steht in Bestellung und Personalisierungsliste.', max_length=50, verbose_name='Code beim Veredler')),
+                ('code', models.CharField(blank=True, help_text='z. B. Garnnummer, Foliennummer oder Sonderfarbe. Steht in Bestellung und Personalisierungsliste.', max_length=50, verbose_name='Code beim Veredler')),
                 ('color', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='shades', to='catalog.color', verbose_name='Farbe')),
                 ('finishing', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='color_shades', to='catalog.finishing', verbose_name='Veredelung')),
             ],
@@ -190,7 +190,7 @@ class Migration(migrations.Migration):
                 ('description', models.TextField(blank=True, verbose_name='Beschreibung')),
                 ('supplier_sku', models.CharField(blank=True, max_length=100, verbose_name='Artikelnummer beim Lieferanten')),
                 ('shipper_sku', models.CharField(blank=True, max_length=100, verbose_name='Artikelnummer beim Versender')),
-                ('external_fee', models.DecimalField(blank=True, decimal_places=2, help_text='Nur mit Versender. Leer: die Gebühr, die beim Lieferanten hinterlegt ist. Kommt auf den Preis im Shop.', max_digits=8, null=True, validators=[django.core.validators.MinValueValidator(Decimal('0'))], verbose_name='Gebühr für angelieferte Artikel (€ je Stück)')),
+                ('external_fee', models.DecimalField(blank=True, decimal_places=2, help_text='Nur mit Versender. Leer: die Gebühr, die beim Lieferanten hinterlegt ist. Kommt je Stück auf den Preis im Shop.', max_digits=8, null=True, validators=[django.core.validators.MinValueValidator(Decimal('0'))], verbose_name='Anlieferungsgebühr (€)')),
                 ('base_price', models.DecimalField(decimal_places=2, max_digits=8, validators=[django.core.validators.MinValueValidator(Decimal('0'))], verbose_name='Grundpreis (€)')),
                 ('is_active', models.BooleanField(default=True, help_text='Inaktive Artikel sind im Shop nicht sichtbar.', verbose_name='aktiv')),
                 ('sort_order', models.PositiveIntegerField(default=0, verbose_name='Reihenfolge')),
@@ -291,7 +291,7 @@ class Migration(migrations.Migration):
                 ('email', models.EmailField(blank=True, max_length=254, verbose_name='E-Mail')),
                 ('phone', models.CharField(blank=True, max_length=50, verbose_name='Telefon')),
                 ('customer_number', models.CharField(blank=True, max_length=100, verbose_name='Kundennummer des Vereins')),
-                ('external_item_fee', models.DecimalField(decimal_places=2, default=Decimal('0'), help_text='Berechnet der Veredler, wenn ein Artikel von einem anderen Versender kommt. Gilt für alle Artikel mit Versender, lässt sich am Artikel abweichend festlegen.', max_digits=8, validators=[django.core.validators.MinValueValidator(Decimal('0'))], verbose_name='Gebühr für angelieferte Artikel (€ je Stück)')),
+                ('external_item_fee', models.DecimalField(decimal_places=2, default=Decimal('0'), help_text='Berechnet der Veredler je Stück, wenn ein Artikel von einem anderen Versender kommt. Gilt für alle Artikel mit Versender, lässt sich am Artikel abweichend festlegen.', max_digits=8, validators=[django.core.validators.MinValueValidator(Decimal('0'))], verbose_name='Anlieferungsgebühr (€)')),
             ],
             options={
                 'verbose_name': 'Lieferant',

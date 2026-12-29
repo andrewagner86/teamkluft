@@ -210,10 +210,10 @@ class Command(BaseCommand):
         white = Color.objects.create(name="Weiß", hex="#ffffff", sort_order=0)
         gold = Color.objects.create(name="Gold", hex="#d4a72c", sort_order=1)
         ColorShade.objects.bulk_create([
-            ColorShade(color=white, finishing=flex, cmyk="0/0/0/0", code="Poli-Flex 4400"),
-            ColorShade(color=white, finishing=stitch, code="Madeira 1001"),
-            ColorShade(color=gold, finishing=flex, cmyk="0/21/79/17", code="Poli-Flex 4426"),
-            ColorShade(color=gold, finishing=stitch, code="Madeira 1024"),
+            ColorShade(color=white, finishing=flex, cmyk="0/0/0/0", code="Folie 4400"),
+            ColorShade(color=white, finishing=stitch, code="Garn 1001"),
+            ColorShade(color=gold, finishing=flex, cmyk="0/21/79/17", code="Folie 4426"),
+            ColorShade(color=gold, finishing=stitch, code="Garn 1024"),
         ])
         self.palette = {c.name: c for c in (white, gold)}
 

@@ -1,5 +1,5 @@
 {% extends "backoffice/catalog/_simple_list.html" %}
-{% block intro %}<p class="muted">Hersteller bzw. Marke der Artikel, z. B. James &amp; Nicholson. Die Angabe am Artikel ist freiwillig.</p>{% endblock %}
+{% block intro %}<p class="muted">Hersteller bzw. Marke der Artikel. Die Angabe am Artikel ist freiwillig.</p>{% endblock %}
 {% block columns %}<th>Name</th><th>Website</th>{% endblock %}
 {% block row %}<td><a href="{% url edit_url obj.pk %}">{{ obj.name }}</a></td><td>{% if obj.website %}<a href="{{ obj.website }}" rel="noopener noreferrer" target="_blank">{{ obj.website }}</a>{% endif %}</td>{% endblock %}
 {% block empty %}Noch kein Hersteller angelegt.{% endblock %}

@@ -535,20 +535,20 @@ Ausschnitt aus `catalog.json`:
   "finishings": [{"uid": "a91d…", "name": "Stick", "effect": "embroidery", "sort_order": 2}],
   "colors": [{"uid": "c40f…", "name": "Vereinsrot", "hex": "#c8102e",
               "shades": [{"finishing": "a91d…", "finishing_name": "Stick",
-                          "cmyk": "0/100/80/5", "code": "Madeira 1147"}]}],
+                          "cmyk": "0/100/80/5", "code": "Garn 1147"}]}],
   "fonts": [{"uid": "5e22…", "name": "Vereinsschrift", "file": "files/3f/3f9a….ttf"}],
   "motifs": [{"uid": "d8c1…", "name": "Wappen", "source": "files/…/….pdf", "image": "files/…/….png",
               "remove_background": false}],
   "products": [{
     "uid": "6f1c…", "name": "College Hoodie",
     "category": "3b7e…", "category_name": "Hoodies",
-    "manufacturer": "…", "manufacturer_name": "Just Hoods",
-    "supplier": "…", "supplier_name": "Shirtschleuder Ilmenau",
-    "supplier_sku": "JH001", "base_price": "36.00",
+    "manufacturer": "…", "manufacturer_name": "Beispielmarke",
+    "supplier": "…", "supplier_name": "Textildruck Beispiel",
+    "supplier_sku": "HO-100", "base_price": "36.00",
     "attributes": [{"name": "Farbe", "values": [{"value": "Rot", "surcharge": "0.00"}]},
                    {"name": "Größe", "values": [{"value": "XXL", "surcharge": "2.00"}]}],
     "variants": [{"values": {"Farbe": "Rot", "Größe": "XXL"}, "is_available": true,
-                  "supplier_sku": "JH001-RD-XXL", "price_override": null}],
+                  "supplier_sku": "HO-100-RD-XXL", "price_override": null}],
     "finishings": [{"finishing": "a91d…", "finishing_name": "Stick",
                     "surcharge": "4.00", "personalization_surcharge": "0.00"}],
     "personalization_fields": [{"uid": "77ab…", "label": "Name auf dem Rücken", "max_length": 15, "…": "…"}],
@@ -651,8 +651,8 @@ Für die Massenbearbeitung ist das ZIP unpraktisch. Dafür gibt es eine **Excel-
 
 | uid | Artikel | Variante | Grundpreis | fester Preis | lieferbar | Artikelnummer |
 |---|---|---|---|---|---|---|
-| 6f1c… | College Hoodie | (Artikel) | 36,00 | | | JH001 |
-| 6f1c… | College Hoodie | Rot / XXL | | 38,00 | ja | JH001-RD-XXL |
+| 6f1c… | College Hoodie | (Artikel) | 36,00 | | | HO-100 |
+| 6f1c… | College Hoodie | Rot / XXL | | 38,00 | ja | HO-100-RD-XXL |
 
 - Je Artikel eine Zeile, darunter je Variante eine. Name und Variante dienen nur der Orientierung. Gesperrte Spalten und eine Dropdown-Liste für „lieferbar“ verhindern Tippfehler.
 - Der Import übernimmt nur diese Spalten und nur bei vorhandener `uid`. Er legt nie etwas an und löscht nie etwas. Auch er zeigt erst eine Vorschau der Änderungen.

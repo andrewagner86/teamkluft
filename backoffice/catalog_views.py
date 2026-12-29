@@ -130,7 +130,7 @@ COLORS = Section(
     sortable="colors",
     formset_class=ColorShadeFormSet,
     formset_title="Je Veredelung",
-    formset_help="Wie der Veredler die Farbe umsetzt, z. B. gestickt als Madeira 1147 oder gedruckt mit einem "
+    formset_help="Wie der Veredler die Farbe umsetzt, z. B. gestickt mit Garn 1147 oder gedruckt mit einem "
     "CMYK-Wert. Nur bei Veredelungen mit Zeile ist die Farbe wählbar; leere Zeilen werden ignoriert.",
 )
 ATTRIBUTE_TEMPLATES = Section(

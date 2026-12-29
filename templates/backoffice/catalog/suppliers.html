@@ -1,5 +1,5 @@
 {% extends "backoffice/catalog/_simple_list.html" %}
 {% load catalog_tags %}
-{% block columns %}<th>Name</th><th>Ansprechpartner</th><th>Kundennummer</th><th>Gebühr Fremdartikel</th>{% endblock %}
+{% block columns %}<th>Name</th><th>Ansprechpartner</th><th>Kundennummer</th><th>Anlieferungsgebühr</th>{% endblock %}
 {% block row %}<td><a href="{% url edit_url obj.pk %}">{{ obj.name }}</a></td><td>{{ obj.contact_person }}{% if obj.email %}<br><span class="muted small">{{ obj.email }}</span>{% endif %}</td><td>{{ obj.customer_number }}</td><td>{% if obj.external_item_fee %}{{ obj.external_item_fee|euro }}{% else %}–{% endif %}</td>{% endblock %}
 {% block empty %}Noch kein Lieferant angelegt. Jeder Artikel braucht einen Lieferanten.{% endblock %}
