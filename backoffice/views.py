@@ -3,9 +3,11 @@ from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.emails import send_shop_mail
+from accounts import throttle
+from accounts.emails import send_shop_mail, send_verification_mail
 from accounts.forms import InviteCodeForm
 from accounts.models import InviteCode, User
 from shop.forms import ShopSettingsForm
@@ -27,6 +29,7 @@ ACTION_MESSAGES = {
     "make_admin": "{user} ist jetzt Admin.",
     "make_customer": "{user} ist jetzt Besteller.",
 }
+VERIFY_ACTIONS = {"resend_verification", "verify_email"}
 
 
 @admin_required
@@ -54,12 +57,35 @@ def members(request):
     )
 
 
+def _verify_action(request, member, action):
+    """Bestätigungslink erneut senden oder die Adresse von Hand bestätigen."""
+    if not member.can_verify_by_admin:
+        messages.error(request, "Diese Aktion ist nicht möglich: Die E-Mail-Adresse ist schon bestätigt oder der Zugang nicht mehr offen.")
+    elif action == "verify_email":
+        member.email_verified_at = timezone.now()
+        member.save(update_fields=["email_verified_at"])
+        hint = "Der Zugang wartet noch auf die Freischaltung." if member.status == Status.PENDING else "Die Anmeldung ist jetzt möglich."
+        messages.success(request, f"Die E-Mail-Adresse von {member} ist bestätigt. {hint}")
+    elif not throttle.check_and_hit([("mail_address", member.email)]):
+        messages.error(request, f"An {member.email} gingen gerade schon mehrere E-Mails. Bitte versuche es in einer Stunde erneut.")
+    else:
+        try:
+            send_verification_mail(request, member)
+        except OSError:  # auch SMTPException: Mailserver nicht erreichbar oder lehnt ab
+            messages.error(request, "Die E-Mail konnte nicht verschickt werden. Bitte die Einstellungen des Mailservers prüfen lassen.")
+        else:
+            messages.success(request, f"Der Bestätigungslink ging noch einmal an {member.email}.")
+
+
 @require_POST
 @admin_required
 def member_action(request, pk, action):
     member = get_object_or_404(User, pk=pk)
     back = request.POST.get("next") or reverse("backoffice:members")
 
+    if action in VERIFY_ACTIONS:
+        _verify_action(request, member, action)
+        return redirect(back)
     if action not in ACTION_MESSAGES:
         raise Http404
     if member.pk == request.user.pk and action in SELF_FORBIDDEN:

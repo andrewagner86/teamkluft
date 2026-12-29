@@ -22,9 +22,11 @@
       {% for m in members %}
         <li class="card">
           <div class="card-main">
-            <strong>{{ m.get_full_name|default:m.email }}</strong>
-            {% if m.role == "admin" %}<span class="tag">Admin</span>{% endif %}
-            {% if m == user %}<span class="tag">du</span>{% endif %}
+            <div>
+              <strong>{{ m.get_full_name|default:m.email }}</strong>
+              {% if m.role == "admin" %}<span class="tag">Admin</span>{% endif %}
+              {% if m == user %}<span class="tag">du</span>{% endif %}
+            </div>
             <div class="muted">{{ m.email }}{% if not m.email_verified %} · <span class="warn">E-Mail noch nicht bestätigt</span>{% endif %}</div>
             <div class="muted small">
               {{ m.get_status_display }} · registriert {{ m.date_joined|date:"d.m.Y" }}{% if m.invite_code %} mit Einladungscode {{ m.invite_code.code }}{% endif %}
@@ -33,6 +35,10 @@
           </div>
           <div class="card-actions">
             {% with next=request.get_full_path %}
+              {% if m.can_verify_by_admin %}
+                {% include "backoffice/_action.html" with action="resend_verification" label="Link erneut senden" style="button button-secondary" confirm="" %}
+                {% include "backoffice/_action.html" with action="verify_email" label="E-Mail als bestätigt markieren" style="button button-secondary" confirm="Gehört die Adresse "|add:m.email|add:" sicher zu dieser Person? Bei einem Tippfehler gehen Bestellbestätigungen und Links zum Zurücksetzen des Passworts an jemand anderen." %}
+              {% endif %}
               {% if m.status == "pending" or m.status == "rejected" %}
                 {% include "backoffice/_action.html" with action="approve" label="Freischalten" style="button" %}
               {% endif %}

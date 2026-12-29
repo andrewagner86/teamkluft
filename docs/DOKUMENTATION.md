@@ -317,6 +317,8 @@ Einladungscodes (`/manage/members/invites/`): Wer bei der Registrierung einen g�
 
 Der erste Admin entsteht auf der Einrichtungsseite `/setup/`. Solange es kein aktives Admin-Konto gibt, leiten Startseite, Anmeldung und Registrierung dorthin um. Wer die Seite nutzen will, braucht den Einrichtungscode. Den schreibt der Container beim Start ins Log (`docker compose logs web`), ohne Docker zeigt ihn `python manage.py setup_code`. Der Code wird aus `DJANGO_SECRET_KEY` abgeleitet, steht also nirgends gespeichert, und Fehlversuche sind auf 10 pro Stunde und IP begrenzt. So kann niemand, der die frisch gestartete Seite zufällig vor dem Betreiber findet, sich zum Admin machen. Das neue Konto ist bestätigt, freigeschaltet, Admin und zugleich Superuser für die Systemverwaltung. Gibt es die E-Mail-Adresse schon, wird dieses Konto hochgestuft. Sobald ein Admin existiert, ist die Seite gesperrt. `createsuperuser` funktioniert weiterhin: Superuser sind bestätigt, freigeschaltet und haben die Rolle Admin. Weitere Admins ernennt man unter *Verwaltung → Zugänge* („Zum Admin machen“). In der Systemverwaltung angelegte Konten gelten als bestätigt und freigeschaltet.
 
+Kommt die Bestätigungsmail nicht an, helfen Admins unter *Verwaltung → Zugänge*: „Link erneut senden“ (höchstens 3 Mails pro Stunde und Adresse) oder „E-Mail als bestätigt markieren“. Die Bestätigung von Hand wirkt wie der Klick auf den Link, schickt aber keine Freischaltungs-Bitte an die Admins. Bei abgelehnten und gesperrten Zugängen gibt es beide Aktionen nicht.
+
 Ohne `EMAIL_HOST` werden Mails nur in die Konsole bzw. ins Container-Log geschrieben. Dort findet man in der Entwicklung die Bestätigungslinks.
 
 #### Eigenes Profil

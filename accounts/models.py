@@ -107,6 +107,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.email_verified_at is not None
 
     @property
+    def can_verify_by_admin(self):
+        """Adresse noch offen und Zugang nicht abgelehnt oder gesperrt: Admins können beim Bestätigen helfen."""
+        return not self.email_verified and self.status in {self.Status.PENDING, self.Status.ACTIVE}
+
+    @property
     def is_member(self):
         """Freigeschaltet: darf sich im Shop anmelden und bestellen."""
         return self.status == self.Status.ACTIVE
