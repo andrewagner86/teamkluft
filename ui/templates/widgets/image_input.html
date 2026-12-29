@@ -1,0 +1,9 @@
+<div class="image-input">
+  <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+  {% if widget.is_initial %}
+    <div class="image-current{% if widget.noun == "Logo" %} image-current-logo{% endif %}">
+      <img src="{{ widget.value.url }}" alt="{{ widget.noun }}: aktueller Stand">
+      {% if not widget.required %}<label class="checkbox"><input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}> {{ widget.noun }} entfernen</label>{% endif %}
+    </div>
+  {% endif %}
+</div>

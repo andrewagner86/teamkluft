@@ -3,6 +3,8 @@ from decimal import Decimal
 from django import forms
 from django.forms import inlineformset_factory, modelformset_factory
 
+from ui.widgets import ImageInput
+
 from .models import (
     Attribute,
     AttributeTemplate,
@@ -185,7 +187,7 @@ class ProductForm(AppendToEndMixin, forms.ModelForm):
             "is_active",
             "size_chart",
         ]
-        widgets = {"description": forms.Textarea(attrs={"rows": 4})}
+        widgets = {"description": forms.Textarea(attrs={"rows": 4}), "size_chart": ImageInput("Größentabelle")}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -336,7 +338,7 @@ class ColorShadeForm(forms.ModelForm):
         fields = ["finishing", "cmyk", "code"]
         widgets = {
             "cmyk": forms.TextInput(attrs={"placeholder": "z. B. 0/0/0/100", "size": 14}),
-            "code": forms.TextInput(attrs={"placeholder": "z. B. Madeira 1147"}),
+            "code": forms.TextInput(attrs={"placeholder": "z. B. Garn 1147"}),
         }
 
     def __init__(self, *args, **kwargs):

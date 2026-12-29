@@ -31,7 +31,7 @@ class Migration(migrations.Migration):
                 ('logo_size', models.CharField(choices=[('small', 'Klein'), ('medium', 'Mittel'), ('large', 'Groß')], default='medium', max_length=6, verbose_name='Größe des Logos')),
                 ('show_name_with_logo', models.BooleanField(default=True, help_text='Aus, wenn der Vereinsname schon im Logo steht.', verbose_name='Name neben dem Logo anzeigen')),
                 ('address', models.TextField(blank=True, help_text='Straße und Ort, z. B. „Hauptstraße 1, 12345 Musterstadt“. Der Name des Shops steht in der Fußzeile schon darüber.', verbose_name='Anschrift')),
-                ('show_email_in_footer', models.BooleanField(default=False, help_text='Zeigt die Kontakt-E-Mail aus „Allgemein“.', verbose_name='Kontakt-E-Mail in der Fußzeile zeigen')),
+                ('show_email_in_footer', models.BooleanField(default=False, help_text='Zeigt die Kontakt-E-Mail aus „Allgemein“.', verbose_name='E-Mail in der Fußzeile zeigen')),
                 ('website_url', models.URLField(blank=True, verbose_name='Webseite des Vereins')),
                 ('instagram_url', models.URLField(blank=True, help_text='Vollständiger Link, z. B. https://www.instagram.com/…', verbose_name='Instagram')),
                 ('facebook_url', models.URLField(blank=True, help_text='Vollständiger Link, z. B. https://www.facebook.com/…', verbose_name='Facebook')),

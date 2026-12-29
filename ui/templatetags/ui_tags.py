@@ -3,6 +3,8 @@
 Die Pfade stammen aus Material Design Icons (siehe ui/icons.py). Inline statt
 Icon-Schrift: keine zusätzliche Datei, keine externen Anfragen, Farbe über
 currentColor.
+
+Dazu Schalter für Ja/Nein-Felder: {{ field|switch }}.
 """
 
 from django import template
@@ -37,6 +39,12 @@ def icon(name, label="", css=""):
     return format_html(
         '<svg class="{}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="{}"/></svg>', classes, path
     )
+
+
+@register.filter
+def switch(field):
+    """Ja/Nein-Feld eines Formulars als Schalter: {{ form.is_active|switch }}. Zum Auswählen aus Listen: Checkbox."""
+    return field.as_widget(attrs={"class": "switch", "role": "switch"})
 
 
 @register.filter

@@ -114,7 +114,7 @@ class ShopSettings(models.Model):
         "Anschrift", blank=True, help_text="Straße und Ort, z. B. „Hauptstraße 1, 12345 Musterstadt“. Der Name des Shops steht in der Fußzeile schon darüber."
     )
     show_email_in_footer = models.BooleanField(
-        "Kontakt-E-Mail in der Fußzeile zeigen", default=False, help_text="Zeigt die Kontakt-E-Mail aus „Allgemein“."
+        "E-Mail in der Fußzeile zeigen", default=False, help_text="Zeigt die Kontakt-E-Mail aus „Allgemein“."
     )
     website_url = models.URLField("Webseite des Vereins", blank=True)
     instagram_url = models.URLField("Instagram", blank=True, help_text="Vollständiger Link, z. B. https://www.instagram.com/…")

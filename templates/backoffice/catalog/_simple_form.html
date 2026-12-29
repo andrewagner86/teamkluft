@@ -20,7 +20,7 @@
           {% if formset.non_form_errors %}<div class="errors">{% for e in formset.non_form_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
           <div class="table-scroll">
           <table class="table">
-            <thead><tr>{% for field in formset.empty_form.visible_fields %}<th>{% if field.name == "DELETE" %}Löschen{% else %}{{ field.label }}{% endif %}</th>{% endfor %}</tr></thead>
+            <thead><tr>{% for field in formset.empty_form.visible_fields %}<th>{% if field.name == "DELETE" %}Löschen{% else %}{{ field.label }}{% if field.field.required %}&nbsp;<span class="required-mark" title="Pflichtfeld">*</span>{% endif %}{% endif %}</th>{% endfor %}</tr></thead>
             <tbody>
               {% for f in formset %}
                 <tr>

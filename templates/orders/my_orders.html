@@ -10,7 +10,9 @@
       {% for order in orders %}
         <li class="card">
           <div class="card-main">
-            <a href="{% url 'order_detail' order.pk %}"><strong>Bestellung Nr. {{ order.pk }}</strong></a> <span class="muted">· {{ order.order_round.name }}</span>
+            <div>
+              <a href="{% url 'order_detail' order.pk %}"><strong>Bestellung Nr. {{ order.pk }}</strong></a> <span class="muted">· {{ order.order_round.name }}</span>
+            </div>
             <div class="muted">{{ order.get_status_display }}{% if order.submitted_at %} am {{ order.submitted_at|date:"d.m.Y" }}{% endif %} · {{ order.item_count }} Artikel · {{ order.total|euro }}</div>
           </div>
         </li>

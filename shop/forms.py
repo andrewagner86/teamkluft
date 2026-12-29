@@ -4,6 +4,8 @@ from django import forms
 from django.core.files.base import ContentFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from ui.widgets import ImageInput
+
 from .branding import refresh_icons
 from .models import FONT_STACKS, ShopSettings
 
@@ -23,15 +25,6 @@ class ColorInput(forms.TextInput):
         context = super().get_context(name, value, attrs)
         context["widget"]["picker_value"] = value if value and len(str(value)) == 7 else self.fallback
         return context
-
-
-class LogoInput(forms.ClearableFileInput):
-    """Aktuelles Logo als Bild statt als Dateiname, darunter „Logo entfernen“ und die Dateiauswahl."""
-
-    template_name = "widgets/logo_input.html"
-
-    def __init__(self, attrs=None):
-        super().__init__({"accept": "image/png,image/jpeg,image/webp", **(attrs or {})})
 
 
 def normalized_logo(upload):
@@ -69,7 +62,7 @@ class ShopSettingsForm(forms.ModelForm):
             "accent_color": ColorInput(fallback="#a7fd1d", attrs={"placeholder": "keine"}),
             "footer_color": ColorInput(fallback="#404040", attrs={"placeholder": "keine"}),
             "address": forms.Textarea(attrs={"rows": 3}),
-            "logo": LogoInput(),
+            "logo": ImageInput("Logo"),
         }
 
     # Abschnitte der Seite: (Überschrift, Felder)

@@ -9,11 +9,11 @@
   <div class="profile-sections">
     <section class="panel">
       <h2>Name</h2>
-      <form method="post" class="form">
+      <form method="post" class="form form-columns">
         {% csrf_token %}
         <input type="hidden" name="action" value="name">
         {% include "includes/form_fields.html" with form=forms.name %}
-        <div class="form-actions"><button type="submit" class="button">{% icon "content-save-outline" %}Name speichern</button></div>
+        <div class="form-actions"><button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button></div>
       </form>
     </section>
 
@@ -21,21 +21,21 @@
       <h2>E-Mail-Adresse</h2>
       <p>Deine Adresse: <strong>{{ user.email }}</strong></p>
       <p class="muted small">Du bekommst einen Bestätigungslink an die neue Adresse. Erst nach dem Klick darauf gilt sie, und du meldest dich mit ihr an.</p>
-      <form method="post" class="form">
+      <form method="post" class="form form-columns">
         {% csrf_token %}
         <input type="hidden" name="action" value="email">
         {% include "includes/form_fields.html" with form=forms.email %}
-        <div class="form-actions"><button type="submit" class="button">{% icon "email-outline" %}Adresse ändern</button></div>
+        <div class="form-actions"><button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button></div>
       </form>
     </section>
 
     <section class="panel">
       <h2>Passwort</h2>
-      <form method="post" class="form">
+      <form method="post" class="form form-columns">
         {% csrf_token %}
         <input type="hidden" name="action" value="password">
         {% include "includes/form_fields.html" with form=forms.password %}
-        <div class="form-actions"><button type="submit" class="button">{% icon "content-save-outline" %}Passwort ändern</button></div>
+        <div class="form-actions"><button type="submit" class="button">{% icon "content-save-outline" %}Speichern</button></div>
       </form>
     </section>
   </div>

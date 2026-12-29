@@ -102,7 +102,7 @@ body {
   .menu-toggle { display: none; }
 }
 
-.container { max-width: 72rem; margin: 0 auto; padding: 1.25rem 1rem; }
+.container { max-width: 96rem; margin: 0 auto; padding: 1.25rem 1rem; }
 @media (min-width: 48rem) { .container { padding: 1.5rem 2rem; } }
 
 .muted { color: var(--muted); }
@@ -130,13 +130,24 @@ body {
 .button-secondary { background: var(--surface); color: var(--brand-text); border: 1px solid var(--brand-text); }
 .button-danger { background: var(--danger); }
 .form select, .form textarea { padding: 0.65rem; font: inherit; border: 1px solid var(--border); border-radius: var(--radius); }
+/* Dropdowns: eigener Pfeil mit Abstand zum Rand, der des Browsers klebt rechts. Das Grau passt zu hell und dunkel. */
+select:not([multiple]):not([size]) {
+  appearance: none; padding-right: 2.25rem; text-overflow: ellipsis; background-color: var(--surface); color: var(--text);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2385858d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 0.75rem auto;
+}
+/* Datum und Uhrzeit bringen im Browser eine eigene Höhe mit: so hoch wie die anderen Felder */
+.form .field > input:is([type="date"], [type="time"], [type="datetime-local"]) { box-sizing: border-box; height: calc(1.5em + 1.3rem + 2px); }
 .form .checkbox { display: flex; gap: 0.5rem; align-items: flex-start; }
 .help { margin: 0; font-size: 0.875rem; color: var(--muted); }
+/* Pflichtfelder tragen ein Sternchen; die Erklärung steht nur, wo es auch freiwillige Felder gibt */
+.required-mark { color: var(--error); }
+.required-note { display: none; }
+form:has(.required-mark):has(.field-optional) .required-note { display: block; }
 .small { font-size: 0.875rem; }
 .app-version { margin: 3rem 0 0; font-size: 0.8rem; color: var(--muted); text-align: right; }
 .warn { color: var(--error); }
 
-.container-wide { max-width: 96rem; }
 .page-head { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
 .product-facts { margin: -0.25rem 0 0; }
 
@@ -144,7 +155,7 @@ body {
 .tabs a { padding: 0.5rem 0.75rem; text-decoration: none; color: var(--text); border-bottom: 2px solid transparent; }
 .tabs a.active { border-bottom-color: var(--brand-text); font-weight: 600; }
 .tabs-sep { align-self: center; width: 1px; height: 1.25rem; margin: 0 0.4rem; background: var(--border); }
-.badge { display: inline-block; min-width: 1.5em; padding: 0 0.4em; border-radius: 999px; background: var(--chip); font-size: 0.8rem; text-align: center; }
+.badge { display: inline-block; min-width: 1.5em; padding: 0 0.4em; border-radius: 999px; background: var(--chip); font-size: 0.8rem; text-align: center; vertical-align: 0.1em; }
 
 .plain-list { list-style: none; padding: 0; margin: 0 0 0.75rem; display: grid; gap: 0.4rem; }
 .cards { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
@@ -153,7 +164,7 @@ body {
 .card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
 .card-actions form { margin: 0; }
 .card-actions .button { padding: 0.5rem 0.9rem; }
-.tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.45rem; border-radius: 4px; background: var(--tint); color: var(--brand-text); font-size: 0.8rem; }
+.tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.45rem; border-radius: 4px; background: var(--tint); color: var(--brand-text); font-size: 0.8rem; vertical-align: 0.1em; }  /* kleinere Schrift: angehoben, damit sie mittig zum Text steht */
 .note { font-style: italic; }
 
 .container { flex: 1 0 auto; width: 100%; }
@@ -184,7 +195,11 @@ body {
 .two-col { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
 @media (min-width: 60rem) { .two-col { grid-template-columns: 2fr 1fr; align-items: start; } }
 .table { width: 100%; border-collapse: collapse; background: var(--surface); }
-.table th, .table td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table th, .table td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+/* Mit Fehlermeldungen oben ausrichten, damit die Felder einer Zeile in einer Linie bleiben */
+.table tr:has(.field-error) > td { vertical-align: top; }
+.table td input[type="checkbox"] { vertical-align: middle; }
+.table .design-thumbs { margin-bottom: 0; }
 .table input[type="text"], .table input[type="number"], .table select {
   width: 100%; min-width: 6rem; padding: 0.4rem; font: inherit; border: 1px solid var(--border); border-radius: 6px; background: var(--surface);
 }
@@ -203,12 +218,11 @@ body {
   .form-columns > :not(.field), .form-columns > .field-wide { grid-column: 1 / -1; }
   .form-columns > .field-long { grid-column: span 2; }
   .form-columns > .button { justify-self: start; }
-  /* Checkbox ohne Beschriftung darüber: auf Höhe der Eingabefelder der Nachbarspalten */
-  .form-columns > .field-checkbox { padding-top: calc(1.5em + 0.35rem); }
 }
 
-/* Checkbox als Feld: gleiche Höhe, Rahmen und Rundung wie die Eingabefelder */
+/* Checkbox (Zustimmung) als Feld: gleiche Höhe, Rahmen und Rundung wie die Eingabefelder */
 .form .field-checkbox .checkbox {
+  display: flex; gap: 0.6rem;
   align-items: center; min-height: calc(1.5em + 1.3rem + 2px); padding: 0 0.65rem;
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer;
 }
@@ -387,7 +401,7 @@ a { color: var(--brand-text); }
 .site-footer a { color: var(--muted); }
 
 /* Profil */
-.profile-sections { display: grid; gap: 1rem; max-width: 34rem; }
+.profile-sections { display: grid; gap: 1.25rem; }
 .site-nav a.user { color: var(--on-header); opacity: 1; }
 .profile-sections .panel { margin: 0; }
 
@@ -459,6 +473,37 @@ a { color: var(--brand-text); }
 .form .checkbox > input[type="checkbox"] { margin-top: 0.2em; }
 .form .field-checkbox .checkbox > input[type="checkbox"] { margin-top: 0; }
 
+/* Schalter für Ja/Nein ({{ field|switch }}); Checkboxen bleiben zum Auswählen, Löschen und Zustimmen */
+input[type="checkbox"].switch, .form input[type="checkbox"].switch {
+  appearance: none; position: relative; flex: none; box-sizing: border-box; width: 2.5rem; height: 1.4rem; margin: 0; padding: 0;
+  border: 2px solid var(--muted); border-radius: 0.4rem; background: transparent; cursor: pointer; vertical-align: middle;
+  transition: background 0.15s, border-color 0.15s;
+}
+.switch::before {
+  content: ""; position: absolute; top: 50%; left: 0.2rem; width: 0.8rem; height: 0.8rem; border-radius: 0.2rem;
+  background: var(--muted); transform: translateY(-50%); transition: left 0.15s, background 0.15s;
+}
+input[type="checkbox"].switch:checked, .form input[type="checkbox"].switch:checked { background: var(--brand-text); border-color: var(--brand-text); }
+.switch:checked::before { left: calc(100% - 1rem); background: var(--surface); }
+.switch:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+.switch:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Als Formularfeld: so groß wie die Eingabefelder, „Nein“ und „Ja“ im Schalter, die gewählte Hälfte gefüllt */
+.switch-box { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; height: calc(1.5em + 1.3rem + 2px); text-align: center; cursor: pointer; }
+.switch-box input[type="checkbox"].switch, .form .switch-box input[type="checkbox"].switch {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+}
+.switch-box .switch::before {
+  top: 0.2rem; bottom: 0.2rem; left: 0.2rem; width: calc(50% - 0.2rem); height: auto; transform: none;
+  border-radius: calc(var(--radius) - 0.2rem); background: var(--chip);
+}
+.switch-box .switch:checked::before { left: 50%; background: var(--brand); }
+.switch-box > span { position: relative; color: var(--muted); pointer-events: none; transition: color 0.15s; }
+.switch-box .switch:not(:checked) ~ .switch-off { color: var(--text); }
+.switch-box .switch:checked ~ .switch-on { color: var(--on-brand); }
+.form .checkbox:has(> .switch) { align-items: center; }
+.form .checkbox > input[type="checkbox"].switch { margin-top: 0; }
+@media (forced-colors: active) { .switch::before, .switch:checked::before { background: ButtonText; } }
+
 /* Bild-Upload: Ablage für Drag & Drop (static/js/upload.js) */
 .dropzone {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; margin-bottom: 1rem;
@@ -498,6 +543,7 @@ a { color: var(--brand-text); }
 .sort-dragging { opacity: 0.55; background: var(--tint); }
 .sort-saving { cursor: progress; }
 th.sort-col, td.sort-col { width: 2.5rem; padding-right: 0; }
+td.sort-col .sort-handle { display: flex; }
 .sort-toast {
   position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 50; padding: 0.6rem 1rem; border-radius: var(--radius);
   background: #1e7a3a; color: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / 0.2); font-size: 0.95rem;
@@ -522,10 +568,11 @@ th.sort-col, td.sort-col { width: 2.5rem; padding-right: 0; }
 /* Einstellungen in Abschnitten */
 .form-section { display: grid; gap: 0.85rem; margin: 0 0 1.25rem; padding: 0; border: 0; min-width: 0; }
 .form-section > legend { padding: 0; margin-bottom: 0.75rem; font-size: 1.15rem; font-weight: 600; }
-.logo-input { display: grid; gap: 0.6rem; }
-.logo-current { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.image-input { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.image-current { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .form select { max-width: 100%; min-width: 0; }
-.logo-current img { height: 3rem; width: auto; max-width: 12rem; object-fit: contain; padding: 0.25rem; border-radius: 6px; background: var(--header-bg); }
+.image-current img { height: 3rem; width: auto; max-width: 12rem; object-fit: contain; padding: 0.25rem; border-radius: 6px; background: var(--surface-2); }
+.image-current-logo img { background: var(--header-bg); }  /* wie in der Kopfzeile */
 .header-preview { display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem; border-radius: var(--radius); font-weight: 700; }
 .header-preview img { height: 3rem; width: auto; max-width: 14rem; object-fit: contain; }
 .header-preview img.logo-small { height: 2.25rem; }
@@ -562,7 +609,6 @@ th.sort-col, td.sort-col { width: 2.5rem; padding-right: 0; }
 .pending-imports { list-style: none; padding: 0; margin: 0 0 1rem; }
 .pending-imports li { display: flex; gap: 0.4rem; align-items: flex-start; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: var(--notice-bg); color: var(--notice-text); }
 .pending-imports a { color: inherit; font-weight: 600; }
-.import-history td { vertical-align: top; }
 .import-history-links { white-space: nowrap; }
 .import-history-links a { display: inline-flex; gap: 0.3rem; align-items: center; margin-right: 0.75rem; }
 .import-box { margin: 0 0 1.25rem; padding: 0.75rem 1rem; border-radius: var(--radius); }

@@ -39,9 +39,9 @@
           {% for choice in form.categories %}<label class="checkbox">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}
           <label class="checkbox">{{ form.uncategorized }} {{ form.uncategorized.label }}</label>
         </div>
-        <label class="checkbox">{{ form.include_inactive }} {{ form.include_inactive.label }}</label>
+        <label class="checkbox">{{ form.include_inactive|switch }} {{ form.include_inactive.label }}</label>
         <fieldset class="choice-fieldset" data-catalog-only>
-          <label class="checkbox">{{ form.include_media }} {{ form.include_media.label }}</label>
+          <label class="checkbox">{{ form.include_media|switch }} {{ form.include_media.label }}</label>
           <p class="help">{{ form.include_media.help_text }}</p>
         </fieldset>
       </fieldset>
@@ -49,7 +49,7 @@
       <fieldset class="form-section" data-catalog-only>
         <legend>Vertrauliches</legend>
         <div>
-          <label class="checkbox">{{ form.include_contacts }} {{ form.include_contacts.label }}</label>
+          <label class="checkbox">{{ form.include_contacts|switch }} {{ form.include_contacts.label }}</label>
           <p class="help">{{ form.include_contacts.help_text }}</p>
         </div>
       </fieldset>

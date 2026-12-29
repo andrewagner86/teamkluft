@@ -4,7 +4,7 @@
 {% block section %}
   <section id="varianten" class="panel">
     <h2>Varianten</h2>
-    <p class="help">Die Varianten entstehen aus den <a href="{% url 'backoffice:product_attributes' product.pk %}">Merkmalen</a>. Nicht lieferbare Kombinationen abwählen. Ein fester Preis ersetzt Grundpreis und Aufpreise.</p>
+    <p class="help">Die Varianten entstehen aus den <a href="{% url 'backoffice:product_attributes' product.pk %}">Merkmalen</a>. Nicht lieferbare Kombinationen ausschalten. Ein fester Preis ersetzt Grundpreis und Aufpreise.</p>
     <form method="post" action="{% url 'backoffice:product_variants' product.pk %}">
       {% csrf_token %}
       {{ variant_formset.management_form }}
@@ -15,7 +15,7 @@
           {% for f, label, price in variant_rows %}
             <tr>
               <td>{{ f.id }}{{ label }}</td>
-              <td>{{ f.is_available }}</td>
+              <td>{{ f.is_available|switch }}</td>
               <td>{{ f.supplier_sku }}</td>
               <td>{{ f.price_override }}{% for e in f.price_override.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</td>
               <td>{{ price|euro }}</td>

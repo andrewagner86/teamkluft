@@ -2,14 +2,18 @@
   <div class="errors">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
 {% endif %}
 {% for field in fields|default:form %}{% if field.name != skip %}
-  <div class="field{% if field.widget_type == 'textarea' or field.widget_type == 'checkboxselectmultiple' %} field-wide{% elif field.name in form.long_fields %} field-long{% endif %}{% if field.widget_type == 'checkbox' %} field-checkbox{% endif %}">
-    {% if field.widget_type == "checkbox" %}
-      <label class="checkbox">{{ field }} {{ field.label }}{% if checkbox_link %} <a href="{{ checkbox_link }}" target="_blank">ansehen</a>{% endif %}</label>
+  <div class="field{% if field.widget_type == 'textarea' or field.widget_type == 'checkboxselectmultiple' %} field-wide{% elif field.name in form.long_fields %} field-long{% endif %}{% if field.widget_type == 'checkbox' and field.field.required %} field-checkbox{% endif %}{% if not field.field.required %} field-optional{% endif %}">
+    {% if field.widget_type == "checkbox" and field.field.required %}{# Zustimmung #}
+      <label class="checkbox">{{ field }} <span>{{ field.label }}{% if field.field.required %}&nbsp;<span class="required-mark" title="Pflichtfeld">*</span>{% endif %}{% if checkbox_link %} <a href="{{ checkbox_link }}" target="_blank">ansehen</a>{% endif %}</span></label>
+    {% elif field.widget_type == "checkbox" %}
+      <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}</label>
+      <label class="switch-box">{{ field|switch }}<span class="switch-off" aria-hidden="true">Nein</span><span class="switch-on" aria-hidden="true">Ja</span></label>
     {% else %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="muted">(optional)</span>{% endif %}</label>
+      <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}&nbsp;<span class="required-mark" title="Pflichtfeld">*</span>{% endif %}</label>
       {{ field }}
     {% endif %}
     {% if field.help_text %}<p class="help">{{ field.help_text|safe }}</p>{% endif %}
     {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
   </div>
 {% endif %}{% endfor %}
+{% if not fields %}<p class="help required-note">* Pflichtfeld</p>{% endif %}

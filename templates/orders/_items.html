@@ -4,7 +4,9 @@
   {% for item in order.items.all %}
     <li class="order-item">
       <div class="order-item-main">
-        <strong>{{ item.product_name }}</strong>{% if item.variant_label %} <span class="muted">· {{ item.variant_label }}</span>{% endif %}
+        <div>
+          <strong>{{ item.product_name }}</strong>{% if item.variant_label %} <span class="muted">· {{ item.variant_label }}</span>{% endif %}
+        </div>
         {% for p in item.personalizations.all %}
           <div class="order-item-pers">
             {{ p.label }}: <strong>{{ p.text }}</strong>{% if p.color_name %} <span class="muted">({{ p.color_name }})</span>{% endif %}

@@ -226,7 +226,7 @@
     const items = layers
       .map((layer, index) => {
         const visible = h("input", {
-          type: "checkbox", checked: layer.visible, "aria-label": "sichtbar",
+          type: "checkbox", class: "switch", role: "switch", checked: layer.visible, "aria-label": "sichtbar",
           onchange: (e) => { layer.visible = e.target.checked; changed(); },
         });
         const name = h("button", {
@@ -359,7 +359,7 @@
       colorRow.hidden = !layer.color;
       parts.push(h("label", { class: "checkbox" },
         h("input", {
-          type: "checkbox", checked: Boolean(layer.color),
+          type: "checkbox", class: "switch", role: "switch", checked: Boolean(layer.color),
           onchange: (e) => {
             layer.color = e.target.checked ? colorInput.value : "";
             if (!e.target.checked) { layer.cmyk = ""; layer.paletteColor = null; }

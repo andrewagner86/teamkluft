@@ -75,7 +75,10 @@ class OrderNoteForm(forms.Form):
 class OrderItemCorrectionForm(forms.ModelForm):
     """Korrektur einer Position durch einen Admin, inklusive Personalisierungstexten."""
 
-    notify = forms.BooleanField(label="Besteller per E-Mail über die Korrektur informieren", required=False)
+    notify = forms.BooleanField(
+        label="Besteller per E-Mail informieren", required=False,
+        help_text="Schickt eine Nachricht über die Korrektur.",
+    )
 
     class Meta:
         model = OrderItem

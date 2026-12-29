@@ -23,8 +23,10 @@
       {% for item in order.items.all %}
         <li class="order-item">
           <div class="order-item-main">
-            <strong>{{ item.product_name }}</strong>{% if item.variant_label %} <span class="muted">· {{ item.variant_label }}</span>{% endif %}
-            {% if item.supplier_sku %} <span class="muted small">({{ item.supplier_sku }})</span>{% endif %}{% if item.shipper %}<br><span class="muted small">Versand: {{ item.shipper }}{% if item.shipper_sku %} ({{ item.shipper_sku }}){% endif %}{% if item.external_fee %}, Gebühr {{ item.external_fee|euro }} enthalten{% endif %}</span>{% endif %}
+            <div>
+              <strong>{{ item.product_name }}</strong>{% if item.variant_label %} <span class="muted">· {{ item.variant_label }}</span>{% endif %}
+              {% if item.supplier_sku %} <span class="muted small">({{ item.supplier_sku }})</span>{% endif %}{% if item.shipper %}<br><span class="muted small">Versand: {{ item.shipper }}{% if item.shipper_sku %} ({{ item.shipper_sku }}){% endif %}{% if item.external_fee %}, Gebühr {{ item.external_fee|euro }} enthalten{% endif %}</span>{% endif %}
+            </div>
             {% for p in item.personalizations.all %}
               <div class="order-item-pers">
                 {{ p.label }}: <strong>{{ p.text }}</strong>{% if p.font_name or p.color_name or p.color_hex %} <span class="muted">({{ p.font_name|default:"Schrift offen" }}, {{ p.color_name|default:p.color_hex|default:"Farbe offen" }}{% if p.color_cmyk %}, {{ p.color_cmyk_label }}{% endif %}{% if p.color_code %}, Code {{ p.color_code }}{% endif %})</span>{% endif %}

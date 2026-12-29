@@ -37,7 +37,7 @@
     </nav>
   </header>
 
-  <main class="container{% block container_class %}{% endblock %}">
+  <main class="container">
     {% if messages %}
       <ul class="messages">
         {% for message in messages %}<li class="msg msg-{{ message.tags }}">{% icon message|message_icon %}<span>{{ message }}</span></li>{% endfor %}

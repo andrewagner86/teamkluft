@@ -43,7 +43,7 @@ def convert(data, filename, remove_background=False):
     if suffix not in RASTER | JPEG | VECTOR:
         raise ValidationError(f"Dieses Format wird nicht unterstützt. Erlaubt: {', '.join(EXTENSIONS)}.")
     if suffix in JPEG and not remove_background:
-        raise ValidationError("JPG-Dateien haben keinen transparenten Hintergrund. Bitte „Hintergrund entfernen“ ankreuzen.")
+        raise ValidationError("JPG-Dateien haben keinen transparenten Hintergrund. Bitte „Hintergrund entfernen“ einschalten.")
     try:
         if suffix in RASTER | JPEG:
             image = _open_raster(data)
